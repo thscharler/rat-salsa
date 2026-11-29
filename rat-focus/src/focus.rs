@@ -462,9 +462,9 @@ impl Focus {
 
     /// Returns the debug name of the focused widget.
     #[inline(always)]
-    pub fn focused_name(&self) -> Option<String> {
+    pub fn focused_name(&self) -> Option<Box<str>> {
         let core = self.core.borrow();
-        core.focused().map(|v| v.name().to_string())
+        core.focused().map(|v| v.name())
     }
 
     /// Returns the [Navigation] flag for the focused widget.
