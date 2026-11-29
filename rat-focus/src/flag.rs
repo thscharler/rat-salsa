@@ -134,23 +134,27 @@ impl Debug for FocusFlag {
         if f.alternate() {
             write!(
                 f,
-                "{:?} {}{}{}{} on_gained={} on_lost={} in_focus={}",
+                "{:?} {}{}{}{}{}{}{}",
                 self.name(),
                 if self.0.focus.get() { "focused " } else { "" },
-                if self.0.lost.get() { "->on_lost " } else { "" },
-                if self.0.gained.get() {
+                if self.0.lost.get() { "lost " } else { "" },
+                if self.0.gained.get() { "gained " } else { "" },
+                if self.0.obscured.get() {
+                    "obscured "
+                } else {
+                    "visible "
+                },
+                if self.has_on_gained() {
                     "->on_gained "
                 } else {
                     ""
                 },
-                if self.0.obscured.get() {
-                    "obscured"
+                if self.has_on_lost() { "->on_lost " } else { "" },
+                if self.is_part_of_focus() {
+                    "part_of_focus"
                 } else {
-                    "visible"
+                    ""
                 },
-                self.has_on_gained(),
-                self.has_on_lost(),
-                self.is_part_of_focus()
             )
         } else {
             f.debug_struct("FocusFlag")
