@@ -197,6 +197,9 @@ impl Focus {
             // a single widget or a container, so like this.
             focus_debug!(core, "    | build focus for widget and focus first");
             let mut builder = FocusBuilder::new(None);
+            if core.log.get() {
+                builder.enable_log();
+            }
             builder.widget(widget_state);
             let focus = builder.build();
             if core.log.get() {
