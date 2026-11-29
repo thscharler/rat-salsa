@@ -110,7 +110,7 @@ impl Debug for FieldFlags<'_> {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         write!(
             f,
-            "{:?}{} [{} {} {}] {:?} keys={:?} id={} {}{}{}",
+            "{:?}{} [{} {} {}] {:?} keys={:?} id={} {}{}",
             self.w.name(),
             if self.dup { "*" } else { " " },
             if self.w.get() { "focused" } else { "" },
@@ -128,11 +128,6 @@ impl Debug for FieldFlags<'_> {
                 "->on_lost "
             } else {
                 ""
-            },
-            if self.w.is_part_of_focus() {
-                "part of focus"
-            } else {
-                "not part of focus"
             },
         )
     }
