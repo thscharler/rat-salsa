@@ -423,10 +423,11 @@ impl FocusBuilder {
                 panic!("FocusBuilder: Unclosed container {:?}", c.container_flag);
             }
         }
+        let log = self.log.get();
 
         // build new core
         FocusCore {
-            log: Default::default(),
+            log: Cell::new(log),
             focus_ids: self.focus_ids,
             focus_flags: self.focus_flags,
             duplicate: self.duplicate,
