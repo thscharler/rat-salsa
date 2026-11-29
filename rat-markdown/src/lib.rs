@@ -32,12 +32,12 @@ mod xz0 {}
 ///     # use rat_event::crossterm::event::Event;
 ///     # use rat_event::{event_flow, HandleEvent};
 ///     # use rat_text::text_area::TextAreaState;
-///     # use crate::MarkDown;
+///     # use rat_markdown::MarkDown;
 ///
 ///     # let mut state = TextAreaState::default();
 ///     #     let mut event = Event::FocusGained;
 ///
-///     event_flow!(state.handle(&event, MarkDown::new(65)));
+///     state.handle(&event, MarkDown::new(65));
 /// ```
 ///
 #[derive(Debug)]
