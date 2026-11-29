@@ -14,6 +14,7 @@ pub mod parser;
 pub mod styles;
 mod util;
 
+/// Text editing functions used by `HandleEvent`.
 pub mod op {
     pub use crate::format::{md_format, reformat};
     pub use crate::operations::{
@@ -21,7 +22,24 @@ pub mod op {
     };
 }
 
-/// Event qualifier.
+mod xz0 {}
+
+/// Event qualifier for [HandleEvent].
+///
+/// Use as
+///
+/// ```
+///     # use rat_event::crossterm::event::Event;
+///     # use rat_event::{event_flow, HandleEvent};
+///     # use rat_text::text_area::TextAreaState;
+///     # use crate::MarkDown;
+///
+///     # let mut state = TextAreaState::default();
+///     #     let mut event = Event::FocusGained;
+///
+///     event_flow!(state.handle(&event, MarkDown::new(65)));
+/// ```
+///
 #[derive(Debug)]
 pub struct MarkDown {
     text_width: u16,

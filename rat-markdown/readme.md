@@ -7,8 +7,17 @@
 
 This crate is a part of [rat-salsa][refRatSalsa].
 
-This adds an event-handler for [TextArea]() to support markdown editing.
+This adds an event-handler that supports Markdown editing
+for a [TextArea][rat-text::TextArea].
 
-TODO: more info
+* Alt-1..6 - Change the header 
+* '*', '_', '~' - Envelop selection with markup.
+* Alt-C - Insert code block.
+* Alt-I - Insert image link.
+* Alt-L - Insert link.
+* Alt-K - Insert reference link.
+* Alt-F - Insert footmark.
+* Enter - Inside a table this adds a new table row.
+* Tab, Shift-Tab - Navigate inside a table.
 
 [refRatSalsa]: https://docs.rs/rat-salsa/latest/rat_salsa/

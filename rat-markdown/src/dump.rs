@@ -1,4 +1,4 @@
-#![allow(clippy::uninlined_format_args)]
+/// Debug functions.
 
 use crate::styles::MDStyle;
 use log::info;

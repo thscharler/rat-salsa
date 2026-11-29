@@ -1,3 +1,7 @@
+//!
+//! Parses the text and returns a list of byte-slices and style.
+//!
+
 use crate::parser::parse_md_item;
 use pulldown_cmark::{Event, HeadingLevel, Options, Parser, Tag};
 use std::num::ParseIntError;

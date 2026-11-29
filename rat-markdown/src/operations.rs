@@ -418,7 +418,7 @@ fn md_prev_item(state: &TextAreaState) -> Option<(Range<usize>, TextRange)> {
 }
 
 /// Add a prefix and a suffix around the current selection.
-/// Allows to set the cursor somewhere within either.
+/// Allows to place the cursor at the same time.
 pub fn md_surround(
     state: &mut TextAreaState,
     prefix: &str,
