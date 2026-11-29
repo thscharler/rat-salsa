@@ -773,13 +773,13 @@ impl PopupMenuState {
     }
 }
 
-impl HandleEvent<Event, Regular, MenuOutcome> for PopupMenuState {
-    fn handle(&mut self, event: &Event, _qualifier: Regular) -> MenuOutcome {
-        self.handle(event, Popup)
+impl HandleEvent<Event, Popup, MenuOutcome> for PopupMenuState {
+    fn handle(&mut self, event: &Event, _qualifier: Popup) -> MenuOutcome {
+        self.handle(event, Regular)
     }
 }
 
-impl HandleEvent<Event, Popup, MenuOutcome> for PopupMenuState {
+impl HandleEvent<Event, Regular, MenuOutcome> for PopupMenuState {
     /// Handle all events.
     ///
     /// Key-events are only handled when the popup menu
@@ -789,8 +789,8 @@ impl HandleEvent<Event, Popup, MenuOutcome> for PopupMenuState {
     /// The popup menu will return MenuOutcome::Hide if it
     /// thinks it should be hidden.
     ///
-    fn handle(&mut self, event: &Event, _qualifier: Popup) -> MenuOutcome {
-        let r0 = match self.popup.handle(event, Popup) {
+    fn handle(&mut self, event: &Event, _qualifier: Regular) -> MenuOutcome {
+        let r0 = match self.popup.handle(event, Regular) {
             PopupOutcome::Hide => MenuOutcome::Hide,
             r => r.into(),
         };
@@ -916,7 +916,7 @@ impl HandleEvent<Event, MouseOnly, MenuOutcome> for PopupMenuState {
 
 /// Same as handle_popup_events.
 pub fn handle_events(state: &mut PopupMenuState, _focus: bool, event: &Event) -> MenuOutcome {
-    state.handle(event, Popup)
+    state.handle(event, Regular)
 }
 
 /// Handle all events.
@@ -929,7 +929,7 @@ pub fn handle_events(state: &mut PopupMenuState, _focus: bool, event: &Event) ->
 /// thinks it should be hidden.
 ///
 pub fn handle_popup_events(state: &mut PopupMenuState, event: &Event) -> MenuOutcome {
-    state.handle(event, Popup)
+    state.handle(event, Regular)
 }
 
 /// Handle only mouse-events.

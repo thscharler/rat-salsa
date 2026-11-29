@@ -448,7 +448,7 @@ impl HandleEvent<Event, Regular, MenuOutcome> for MenubarState {
 
 impl HandleEvent<Event, Popup, MenuOutcome> for MenubarState {
     fn handle(&mut self, event: &Event, _qualifier: Popup) -> MenuOutcome {
-        handle_menubar(self, event, Popup, Regular)
+        handle_menubar(self, event, Regular, Regular)
     }
 }
 
@@ -526,7 +526,7 @@ where
 /// focus - is the menubar focused?
 pub fn handle_events(state: &mut MenubarState, focus: bool, event: &Event) -> MenuOutcome {
     state.bar.focus.set(focus);
-    state.handle(event, Popup)
+    state.handle(event, Regular)
 }
 
 /// Handle menu events for the popup-menu.
