@@ -1,4 +1,4 @@
-# 3.1.4
+# 3.2.0
 
 * fix: don't need build_nav() in the end.
 

@@ -1,6 +1,6 @@
-# 2.1.4
+# 2.2.0
 
-* add clear_hover() and clear_drag()
+* add clear_hover() and clear_drag(). works better with the new obscured flag.
 
 # 2.1.3
 

@@ -1,3 +1,9 @@
+# 3.2.0
+
+* fix: a change in format_num_pattern lead to the leading 0 being
+  left visible. 
+* feat: add overwrite_text() as a proper function.
+
 # 3.1.5
 
 * fix: textarea scrolling should detect changes. avoids a repaint.
@@ -19,27 +25,27 @@
 * fix: #39
   relocate_dark_offset needs to use the original value of self.inner.
 * fix: Focus breaking change.
-* fix: cloning the state for the text-widgets cloned 
-the Rc for the cursor position, this is wrong.  
+* fix: cloning the state for the text-widgets cloned
+  the Rc for the cursor position, this is wrong.
 * fix: cloning the state rebuilt the focus callbacks
-for the wrong instance. 
+  for the wrong instance.
 
 # 3.1.0
 
 * feat: support for mouse-focus.
-* feat: add Paste event handling. Doesn't seem to work with any terminal 
+* feat: add Paste event handling. Doesn't seem to work with any terminal
   I could find on Windows, but otherwise ...
 
 # 3.0.3
 
 * feat: TextInput: add bidi(). This renders bidi isolates for the text-field.
-  This allows for proper bidi rendering with ratatui-wgpu. 
+  This allows for proper bidi rendering with ratatui-wgpu.
   I'm not aware of any terminal supporting this.
 
 # 3.0.2
 
 * feat: add cli_clipboard as optional dependency and add a function to set it up.
-* feat: TextInputState::new_focused() initializes the state as focused widget. 
+* feat: TextInputState::new_focused() initializes the state as focused widget.
   Useful for minimal, one-widget ui's. Don't need to set up the full focus system.
 
 # 3.0.1
