@@ -5,6 +5,11 @@
   for event-handling.
 * fix: Remove Popup event handling.
 
+## Focus
+
+* fix: Adding tests showed a number of small bugs.
+* feat: More legible debug output.
+
 # 3.4.0
 
 * fix: hover doesn't work with new obscured-flag.
