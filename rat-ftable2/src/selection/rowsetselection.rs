@@ -284,3 +284,20 @@ impl HandleEvent<Event, MouseOnly, TableOutcome> for TableState<RowSetSelection>
         }
     }
 }
+
+/// Handle all events.
+/// Table events are only processed if focus is true.
+/// Mouse events are processed if they are in range.
+pub fn handle_events(
+    state: &mut TableState<RowSetSelection>,
+    focus: bool,
+    event: &Event,
+) -> TableOutcome {
+    state.focus.set(focus);
+    state.handle(event, Regular)
+}
+
+/// Handle only mouse-events.
+pub fn handle_mouse_events(state: &mut TableState<RowSetSelection>, event: &Event) -> TableOutcome {
+    state.handle(event, MouseOnly)
+}

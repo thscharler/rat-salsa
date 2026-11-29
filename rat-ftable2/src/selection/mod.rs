@@ -1,9 +1,9 @@
 //! Different selection models for Table.
 
-mod cellselection;
-mod noselection;
-mod rowselection;
-mod rowsetselection;
+pub mod cellselection;
+pub mod noselection;
+pub mod rowselection;
+pub mod rowsetselection;
 
 pub use rat_ftable::selection::CellSelection;
 pub use rat_ftable::selection::NoSelection;
