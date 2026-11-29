@@ -270,6 +270,9 @@ impl FocusCore {
                 .map(|(c, r)| (c, Self::shift(start, r))),
         );
         self.container_ids.extend(container.container_ids.iter());
+
+        // rebuild container flags
+        self.__accumulate(false);
     }
 
     /// Remove everything for the given container.
@@ -407,16 +410,18 @@ impl FocusCore {
 
     /// Accumulate all container flags.
     #[allow(clippy::collapsible_if)]
-    fn __accumulate(&self) {
-        for (n, f) in self.focus_flags.iter().enumerate() {
-            if f.gained() && !self.duplicate[n] {
-                if f.call_on_gained() {
-                    focus_debug!(self, "    -> notify_on_gained {}:{:?}", n, f.name());
+    fn __accumulate(&self, notify: bool) {
+        if notify {
+            for (n, f) in self.focus_flags.iter().enumerate() {
+                if f.gained() && !self.duplicate[n] {
+                    if f.call_on_gained() {
+                        focus_debug!(self, "    -> notify_on_gained {}:{:?}", n, f.name());
+                    }
                 }
-            }
-            if f.lost() && !self.duplicate[n] {
-                if f.call_on_lost() {
-                    focus_debug!(self, "    -> notify_on_lost {}:{:?}", n, f.name());
+                if f.lost() && !self.duplicate[n] {
+                    if f.call_on_lost() {
+                        focus_debug!(self, "    -> notify_on_lost {}:{:?}", n, f.name());
+                    }
                 }
             }
         }
@@ -433,8 +438,9 @@ impl FocusCore {
             }
 
             f.container_flag.set(any_focused);
+            let was_lost = f.container_flag.lost();
             f.container_flag.set_lost(any_lost && !any_gained);
-            if any_lost && !any_gained {
+            if !was_lost && any_lost && !any_gained {
                 if f.container_flag.call_on_lost() {
                     focus_debug!(
                         self,
@@ -443,8 +449,9 @@ impl FocusCore {
                     );
                 }
             }
+            let was_gained = f.container_flag.gained();
             f.container_flag.set_gained(any_gained && !any_lost);
-            if any_gained && !any_lost {
+            if !was_gained && any_gained && !any_lost {
                 if f.container_flag.call_on_gained() {
                     focus_debug!(
                         self,
@@ -473,7 +480,7 @@ impl FocusCore {
         if let Some(n) = self.first_navigable(0) {
             self.__start_change(true);
             self.__focus(n, true);
-            self.__accumulate();
+            self.__accumulate(true);
             focus_debug!(self, "    -> first focus set");
         } else {
             focus_debug!(self, "    -> no navigable widget");
@@ -485,7 +492,7 @@ impl FocusCore {
         if let Some(n) = self.last_navigable(self.focus_flags.len()) {
             self.__start_change(true);
             self.__focus(n, true);
-            self.__accumulate();
+            self.__accumulate(true);
             focus_debug!(self, "    -> last focus set");
         } else {
             focus_debug!(self, "    -> no navigable widget");
@@ -495,7 +502,7 @@ impl FocusCore {
     /// Clear the focus.
     pub(crate) fn none(&self) {
         self.__start_change(true);
-        self.__accumulate();
+        self.__accumulate(true);
         focus_debug!(self, "    -> focus set to `None`",);
     }
 
@@ -504,14 +511,14 @@ impl FocusCore {
         if let Some(n) = self.index_of(widget) {
             self.__start_change(set_lost);
             self.__focus(n, set_lost);
-            self.__accumulate();
+            self.__accumulate(true);
             focus_debug!(self, "    -> focus set to {:?}", self.focus_flags[n].name());
         } else if let Some((_idx, range)) = self.container_index_of(widget) {
             if let Some(n) = self.first_navigable(range.start) {
                 if n < range.end {
                     self.__start_change(set_lost);
                     self.__focus(n, set_lost);
-                    self.__accumulate();
+                    self.__accumulate(true);
                     focus_debug!(self, "    -> focus set to {:?}", self.focus_flags[n].name());
                 } else {
                     focus_debug!(self, "    -> no navigable widget for container");
@@ -704,7 +711,7 @@ impl FocusCore {
                     if self.navigable[idx] != Navigation::None {
                         self.__start_change(true);
                         let r = self.__focus(idx, true);
-                        self.__accumulate();
+                        self.__accumulate(true);
                         focus_debug!(
                             self,
                             "    -> focus set to {:?}",
@@ -725,7 +732,7 @@ impl FocusCore {
                     if let Some(n) = self.first_navigable(range.start) {
                         self.__start_change(true);
                         let r = self.__focus(n, true);
-                        self.__accumulate();
+                        self.__accumulate(true);
                         focus_debug!(
                             self,
                             "    -> container focus set to {:?}",
@@ -762,7 +769,7 @@ impl FocusCore {
                 self.__start_change(true);
                 let n = self.next_navigable(range.end);
                 self.__focus(n, true);
-                self.__accumulate();
+                self.__accumulate(true);
 
                 // still focused?
                 if flag.get() {
@@ -786,7 +793,7 @@ impl FocusCore {
             if p.lost() {
                 let n = self.next_navigable(n);
                 self.__focus(n, true);
-                self.__accumulate();
+                self.__accumulate(true);
                 return true;
             }
         }
@@ -798,7 +805,7 @@ impl FocusCore {
                 self.focus_flags[n].name()
             );
             self.__focus(n, true);
-            self.__accumulate();
+            self.__accumulate(true);
             return true;
         }
         focus_debug!(self, "    -> no next");
@@ -812,7 +819,7 @@ impl FocusCore {
             if p.lost() {
                 let n = self.prev_navigable(i);
                 self.__focus(n, true);
-                self.__accumulate();
+                self.__accumulate(true);
                 return true;
             }
         }
@@ -824,7 +831,7 @@ impl FocusCore {
                 self.focus_flags[n].name()
             );
             self.__focus(n, true);
-            self.__accumulate();
+            self.__accumulate(true);
             return true;
         }
         focus_debug!(self, "    -> no prev");

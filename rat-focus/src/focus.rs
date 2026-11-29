@@ -559,6 +559,9 @@ impl Focus {
                 let removed = core.remove_container(cidx);
 
                 let mut b = FocusBuilder::new_from_core(removed);
+                if core.log.get() {
+                    b.enable_log();
+                }
                 b.cleanup();
 
                 focus_debug!(core, "    -> removed");
@@ -589,6 +592,9 @@ impl Focus {
                 let removed = core.remove_container(cidx);
 
                 let mut b = FocusBuilder::new_from_core(removed);
+                if core.log.get() {
+                    b.enable_log();
+                }
                 b.widget(container);
                 b.cleanup();
                 core.insert_container(range.start, cidx, b.build_core());
@@ -629,6 +635,9 @@ impl Focus {
                 let removed = core.remove_container(cidx);
 
                 let mut b = FocusBuilder::new_from_core(removed);
+                if core.log.get() {
+                    b.enable_log();
+                }
                 b.widget(new);
                 b.cleanup();
                 core.insert_container(range.start, cidx, b.build_core());
