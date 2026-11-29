@@ -4,13 +4,11 @@ use ratatui_core::widgets::StatefulWidget;
 
 /// Render a hover.
 ///
-/// The state contains a buffer which can be used to render the hover
-/// wherever needed.
+/// Holds a [Buffer] in its state that can be used to render
+/// the content for the hover.
 ///
 /// At the very end of rendering the Hover widget itself is rendered
-/// and uses the stored buffer.
-///
-/// **unstable**
+/// and copies the stored buffer to the target buffer.
 #[derive(Debug, Default)]
 pub struct Hover {}
 
@@ -48,6 +46,12 @@ impl HoverState {
         Self { hover_buf: None }
     }
 
+    /// Get the buffer for the hover area.
+    ///
+    /// __Note__
+    ///
+    /// Resizes the buffer, any previous content will be
+    /// (partially) lost.
     pub fn buffer_mut(&mut self, area: Rect) -> &mut Buffer {
         self.hover_buf = match self.hover_buf.take() {
             None => Some(Buffer::empty(area)),
