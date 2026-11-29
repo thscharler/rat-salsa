@@ -3,6 +3,7 @@
 * fix: Choice: handle_events should use Regular
 * feat: Toolbar: add MouseOnly event handler and free functions
   for event-handling.
+* fix: Remove Popup event handling.
 
 # 3.4.0
 

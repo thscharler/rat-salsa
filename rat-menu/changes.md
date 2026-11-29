@@ -1,3 +1,7 @@
+# 3.2.1
+
+* fix: Remove Popup event handling.
+
 # 3.2.0
 
 * fix: don't need build_nav() in the end.
@@ -8,14 +12,14 @@
 
 # 3.1.2
 
-* fix: Focus: rename mouse-focus to 'obscured', makes the 
-intention clearer and more describable.
+* fix: Focus: rename mouse-focus to 'obscured', makes the
+  intention clearer and more describable.
 
 # 3.1.1
 
 * fix: PopupMenu doesn't work as widget. fixed.
 * fix: Menubar should operate as a single widget, not a container.
-       Distribute the single FocusFlag correctly.
+  Distribute the single FocusFlag correctly.
 
 # 3.1.0
 

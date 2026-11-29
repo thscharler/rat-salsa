@@ -1,3 +1,7 @@
+# 3.1.0
+
+* feat: add Regular event handling.
+
 # 3.0.2
 
 use workspace dependencies

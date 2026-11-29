@@ -1,3 +1,7 @@
+# 2.0.3
+
+* fix: Remove Popup event handling.
+
 # 2.0.2
 
 * use workspace dependencies

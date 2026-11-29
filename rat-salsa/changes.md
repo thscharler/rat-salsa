@@ -1,3 +1,7 @@
+# 4.0.6
+
+* fix: Remove Popup event handling.
+
 # 4.0.5
 
 * fix: sync code with rat-salsa-wgpu. minor.
@@ -11,11 +15,11 @@
 # 4.0.3
 
 * move old theme crates from the main repo to rat-experimental.
-  rat-theme4 is the only actively supported theme crate now. 
+  rat-theme4 is the only actively supported theme crate now.
 * move rat-vim to rat-experimental repo.
 * move pal-edit to its own repo.
 
-* #23: reorg dependencies to workspace dependencies. 
+* #23: reorg dependencies to workspace dependencies.
 
 * example: uni_blocks_term
 
