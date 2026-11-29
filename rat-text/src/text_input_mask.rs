@@ -1764,6 +1764,26 @@ impl MaskedInputState {
         self.set_default_cursor();
     }
 
+    /// Clears the content if the overwrite flag is set.
+    ///
+    /// The overwrite flag is set when the widget gains focus
+    /// if the `on_focus_gained` mode is set to `Overwrite`.
+    ///
+    /// __Note__
+    ///
+    /// This works if you are using [Focus][rat-focus::Focus].
+    ///
+    #[inline]
+    pub fn overwrite_text(&mut self) -> bool {
+        if self.overwrite.get() {
+            self.set_overwrite(false);
+            self.delete_range(0..self.len());
+            true
+        } else {
+            false
+        }
+    }
+
     /// Insert a char at the current position.
     #[inline]
     pub fn insert_char(&mut self, c: char) -> bool {
@@ -2172,10 +2192,7 @@ impl HandleEvent<Event, Regular, TextOutcome> for MaskedInputState {
                 ct_event!(key press c)
                 | ct_event!(key press SHIFT-c)
                 | ct_event!(key press CONTROL_ALT-c) => {
-                    if self.overwrite() {
-                        self.set_overwrite(false);
-                        self.delete_range(0..self.len());
-                    }
+                    self.overwrite_text();
                     self.insert_char(*c).into_text_changed()
                 }
                 ct_event!(keycode press Backspace) | ct_event!(keycode press SHIFT-Backspace) => {
@@ -2200,17 +2217,11 @@ impl HandleEvent<Event, Regular, TextOutcome> for MaskedInputState {
                     self.cut_to_clip().into_text_changed()
                 }
                 ct_event!(key press CONTROL-'v') => {
-                    if self.overwrite() {
-                        self.set_overwrite(false);
-                        self.delete_range(0..self.len());
-                    }
+                    self.overwrite_text();
                     self.paste_from_clip().into_text_changed()
                 }
                 ct_event!(paste v) => {
-                    if self.overwrite() {
-                        self.set_overwrite(false);
-                        self.delete_range(0..self.len());
-                    }
+                    self.overwrite_text();
                     for c in v.chars() {
                         self.insert_char(c);
                     }

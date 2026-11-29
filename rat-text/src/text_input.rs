@@ -18,7 +18,7 @@ use crate::clipboard::{Clipboard, global_clipboard};
 use crate::core::core_op::*;
 use crate::core::{TextCore, TextString};
 use crate::cursor::{CursorType, cursor_type};
-use crate::event::{ReadOnly, TextOutcome};
+use crate::event::{ReadOnly, TextBool, TextOutcome};
 use crate::glyph2::{Glyph2, TextWrap2};
 use crate::text_store::TextStore;
 use crate::undo_buffer::{UndoBuffer, UndoEntry, UndoVec};
@@ -1169,6 +1169,26 @@ impl TextInputState {
         self.value.set_text(TextString::new_string(s.into()));
     }
 
+    /// Clears the content if the overwrite flag is set.
+    ///
+    /// The overwrite flag is set when the widget gains focus
+    /// if the `on_focus_gained` mode is set to `Overwrite`.
+    ///
+    /// __Note__
+    ///
+    /// This works if you are using [Focus][rat-focus::Focus].
+    ///
+    #[inline]
+    pub fn overwrite_text(&mut self) -> bool {
+        if self.overwrite.get() {
+            self.set_overwrite(false);
+            self.delete_range(0..self.len());
+            true
+        } else {
+            false
+        }
+    }
+
     /// Insert a char at the current position.
     #[inline]
     pub fn insert_char(&mut self, c: char) -> bool {
@@ -1580,72 +1600,55 @@ impl TextInputState {
 
 impl HandleEvent<Event, Regular, TextOutcome> for TextInputState {
     fn handle(&mut self, event: &Event, _keymap: Regular) -> TextOutcome {
-        // small helper ...
-        fn tc(r: bool) -> TextOutcome {
-            if r {
-                TextOutcome::TextChanged
-            } else {
-                TextOutcome::Unchanged
-            }
-        }
-        fn overwrite(state: &mut TextInputState) {
-            if state.overwrite.get() {
-                state.overwrite.set(false);
-                state.delete_range(0..state.len());
-            }
-        }
-        fn clear_overwrite(state: &mut TextInputState) {
-            state.overwrite.set(false);
-        }
-
         let mut r = if self.is_focused() {
             match event {
                 ct_event!(key press c)
                 | ct_event!(key press SHIFT-c)
                 | ct_event!(key press CONTROL_ALT-c) => {
-                    overwrite(self);
-                    tc(self.insert_char(*c))
+                    self.overwrite_text();
+                    self.insert_char(*c).into_text_changed()
                 }
                 ct_event!(keycode press Backspace) | ct_event!(keycode press SHIFT-Backspace) => {
-                    clear_overwrite(self);
-                    tc(self.delete_prev_char())
+                    self.set_overwrite(false);
+                    self.set_overwrite(false);
+                    self.delete_prev_char().into_text_changed()
                 }
                 ct_event!(keycode press Delete) | ct_event!(keycode press SHIFT-Delete) => {
-                    clear_overwrite(self);
-                    tc(self.delete_next_char())
+                    self.set_overwrite(false);
+                    self.delete_next_char().into_text_changed()
                 }
                 ct_event!(keycode press CONTROL-Backspace)
                 | ct_event!(keycode press ALT-Backspace) => {
-                    clear_overwrite(self);
-                    tc(self.delete_prev_word())
+                    self.set_overwrite(false);
+                    self.delete_prev_word().into_text_changed()
                 }
                 ct_event!(keycode press CONTROL-Delete) => {
-                    clear_overwrite(self);
-                    tc(self.delete_next_word())
+                    self.set_overwrite(false);
+                    self.delete_next_word().into_text_changed()
                 }
                 ct_event!(key press CONTROL-'x') => {
-                    clear_overwrite(self);
-                    tc(self.cut_to_clip())
+                    self.set_overwrite(false);
+                    self.cut_to_clip().into_text_changed()
                 }
                 ct_event!(key press CONTROL-'v') => {
-                    overwrite(self);
-                    tc(self.paste_from_clip())
+                    self.overwrite_text();
+                    self.paste_from_clip().into_text_changed()
                 }
                 ct_event!(paste v) => {
-                    overwrite(self);
-                    tc(self.insert_str(v))
+                    self.overwrite_text();
+                    self.insert_str(v).into_text_changed()
                 }
                 ct_event!(key press CONTROL-'d') => {
-                    clear_overwrite(self);
-                    tc(self.clear())
+                    self.set_overwrite(false);
+                    self.clear().into_text_changed()
                 }
                 ct_event!(key press CONTROL-'z') => {
-                    clear_overwrite(self);
-                    tc(self.undo())
+                    self.set_overwrite(false);
+                    self.undo().into_text_changed()
                 }
                 ct_event!(key press CONTROL_SHIFT-'Z') => {
-                    clear_overwrite(self);
-                    tc(self.redo())
+                    self.set_overwrite(false);
+                    self.redo().into_text_changed()
                 }
 
                 ct_event!(key release _)
@@ -1678,74 +1681,70 @@ impl HandleEvent<Event, Regular, TextOutcome> for TextInputState {
 
 impl HandleEvent<Event, ReadOnly, TextOutcome> for TextInputState {
     fn handle(&mut self, event: &Event, _keymap: ReadOnly) -> TextOutcome {
-        fn clear_overwrite(state: &mut TextInputState) {
-            state.overwrite.set(false);
-        }
-
         let mut r = if self.is_focused() {
             match event {
                 ct_event!(keycode press Left) => {
-                    clear_overwrite(self);
+                    self.set_overwrite(false);
                     self.move_left(false).into()
                 }
                 ct_event!(keycode press Right) => {
-                    clear_overwrite(self);
+                    self.set_overwrite(false);
                     self.move_right(false).into()
                 }
                 ct_event!(keycode press CONTROL-Left) => {
-                    clear_overwrite(self);
+                    self.set_overwrite(false);
                     self.move_to_prev_word(false).into()
                 }
                 ct_event!(keycode press CONTROL-Right) => {
-                    clear_overwrite(self);
+                    self.set_overwrite(false);
                     self.move_to_next_word(false).into()
                 }
                 ct_event!(keycode press Home) => {
-                    clear_overwrite(self);
+                    self.set_overwrite(false);
                     self.move_to_line_start(false).into()
                 }
                 ct_event!(keycode press End) => {
-                    clear_overwrite(self);
+                    self.set_overwrite(false);
                     self.move_to_line_end(false).into()
                 }
                 ct_event!(keycode press SHIFT-Left) => {
-                    clear_overwrite(self);
+                    self.set_overwrite(false);
                     self.move_left(true).into()
                 }
                 ct_event!(keycode press SHIFT-Right) => {
-                    clear_overwrite(self);
+                    self.set_overwrite(false);
                     self.move_right(true).into()
                 }
                 ct_event!(keycode press CONTROL_SHIFT-Left) => {
-                    clear_overwrite(self);
+                    self.set_overwrite(false);
                     self.move_to_prev_word(true).into()
                 }
                 ct_event!(keycode press CONTROL_SHIFT-Right) => {
-                    clear_overwrite(self);
+                    self.set_overwrite(false);
                     self.move_to_next_word(true).into()
                 }
                 ct_event!(keycode press SHIFT-Home) => {
-                    clear_overwrite(self);
+                    self.set_overwrite(false);
                     self.move_to_line_start(true).into()
                 }
                 ct_event!(keycode press SHIFT-End) => {
-                    clear_overwrite(self);
+                    self.set_overwrite(false);
                     self.move_to_line_end(true).into()
                 }
                 ct_event!(keycode press ALT-Left) => {
-                    clear_overwrite(self);
+                    self.set_overwrite(false);
                     self.scroll_left(1).into()
                 }
                 ct_event!(keycode press ALT-Right) => {
-                    clear_overwrite(self);
+                    self.set_overwrite(false);
                     self.scroll_right(1).into()
                 }
                 ct_event!(key press CONTROL-'a') => {
-                    clear_overwrite(self);
+                    self.set_overwrite(false);
                     self.select_all().into()
                 }
                 ct_event!(key press CONTROL-'c') => {
-                    clear_overwrite(self);
+                    self.set_overwrite(false);
                     self.copy_to_clip().into()
                 }
 
@@ -1783,26 +1782,22 @@ impl HandleEvent<Event, MouseOnly, TextOutcome> for TextInputState {
             return TextOutcome::Continue;
         }
 
-        fn clear_overwrite(state: &mut TextInputState) {
-            state.overwrite.set(false);
-        }
-
         match event {
             ct_event!(mouse any for m) if self.mouse.drag(self.inner, m) => {
                 let c = (m.column as i16) - (self.inner.x as i16);
-                clear_overwrite(self);
+                self.set_overwrite(false);
                 self.set_screen_cursor(c, true).into()
             }
             ct_event!(mouse any for m) if self.mouse.drag2(self.inner, m, KeyModifiers::ALT) => {
                 let cx = m.column as i16 - self.inner.x as i16;
-                clear_overwrite(self);
+                self.set_overwrite(false);
                 self.set_screen_cursor_words(cx, true).into()
             }
             ct_event!(mouse any for m) if self.mouse.doubleclick(self.inner, m) => {
                 let tx = self.screen_to_col(m.column as i16 - self.inner.x as i16);
                 let start = self.word_start(tx);
                 let end = self.word_end(tx);
-                clear_overwrite(self);
+                self.set_overwrite(false);
                 self.set_selection(start, end).into()
             }
             ct_event!(mouse down Left for column,row) => {
@@ -1812,7 +1807,7 @@ impl HandleEvent<Event, MouseOnly, TextOutcome> for TextInputState {
                     TextOutcome::Unchanged
                 } else if self.inner.contains((*column, *row).into()) {
                     let c = (column - self.inner.x) as i16;
-                    clear_overwrite(self);
+                    self.set_overwrite(false);
                     self.set_screen_cursor(c, false).into()
                 } else {
                     TextOutcome::Continue
@@ -1821,7 +1816,7 @@ impl HandleEvent<Event, MouseOnly, TextOutcome> for TextInputState {
             ct_event!(mouse down CONTROL-Left for column,row) => {
                 if self.inner.contains((*column, *row).into()) {
                     let cx = (column - self.inner.x) as i16;
-                    clear_overwrite(self);
+                    self.set_overwrite(false);
                     self.set_screen_cursor(cx, true).into()
                 } else {
                     TextOutcome::Continue
@@ -1830,7 +1825,7 @@ impl HandleEvent<Event, MouseOnly, TextOutcome> for TextInputState {
             ct_event!(mouse down ALT-Left for column,row) => {
                 if self.inner.contains((*column, *row).into()) {
                     let cx = (column - self.inner.x) as i16;
-                    clear_overwrite(self);
+                    self.set_overwrite(false);
                     self.set_screen_cursor_words(cx, true).into()
                 } else {
                     TextOutcome::Continue
