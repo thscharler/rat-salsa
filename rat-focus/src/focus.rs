@@ -281,8 +281,8 @@ impl Focus {
         let core = self.core.borrow();
         match core.navigation() {
             None => {
-                focus_debug!(core, "focus first");
-                core.first();
+                focus_debug!(core, "focus last");
+                core.last();
                 true
             }
             Some(Navigation::Leave | Navigation::ReachLeaveFront | Navigation::Regular) => {

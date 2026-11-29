@@ -485,6 +485,18 @@ impl FocusCore {
         }
     }
 
+    /// Set the initial focus.
+    pub(crate) fn last(&self) {
+        if let Some(n) = self.last_navigable(self.focus_flags.len()) {
+            self.__start_change(true);
+            self.__focus(n, true);
+            self.__accumulate();
+            focus_debug!(self, "    -> last focus set");
+        } else {
+            focus_debug!(self, "    -> no navigable widget");
+        }
+    }
+
     /// Clear the focus.
     pub(crate) fn none(&self) {
         self.__start_change(true);
@@ -626,7 +638,7 @@ impl FocusCore {
             w.set_obscured(false);
         }
         r
-    }    
+    }
 
     /// Set the focus at the given screen position.
     /// Traverses the list to find the matching widget.
@@ -804,10 +816,10 @@ impl FocusCore {
                 return true;
             }
         }
-        if let Some(n) = self.first_navigable(0) {
+        if let Some(n) = self.last_navigable(self.focus_flags.len()) {
             focus_debug!(
                 self,
-                "    | use first_navigable {}:{:?}",
+                "    | use last_navigable {}:{:?}",
                 n,
                 self.focus_flags[n].name()
             );
@@ -868,6 +880,35 @@ impl FocusCore {
             }
         }
         focus_debug!(self, "    -> no first");
+        None
+    }
+
+    /// First navigable flag starting at n.
+    fn last_navigable(&self, end: usize) -> Option<usize> {
+        assert!(end <= self.focus_flags.len());
+        focus_debug!(
+            self,
+            "    | find last navigable. start at {}:{:?} ",
+            end,
+            if end < self.focus_flags.len() {
+                self.focus_flags[end].name()
+            } else {
+                "end".into()
+            }
+        );
+        for n in (0..end).rev() {
+            if matches!(
+                self.navigable[n],
+                Navigation::Reach
+                    | Navigation::ReachLeaveBack
+                    | Navigation::ReachLeaveFront
+                    | Navigation::Regular
+            ) {
+                focus_debug!(self, "    -> {}:{:?}", n, self.focus_flags[n].name());
+                return Some(n);
+            }
+        }
+        focus_debug!(self, "    -> no last");
         None
     }
 
