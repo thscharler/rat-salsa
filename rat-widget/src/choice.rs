@@ -1940,7 +1940,7 @@ pub fn handle_events<T: PartialEq + Clone + Default>(
     event: &Event,
 ) -> ChoiceOutcome {
     state.focus.set(focus);
-    HandleEvent::handle(state, event, Popup)
+    HandleEvent::handle(state, event, Regular)
 }
 
 /// Handle only mouse-events.
