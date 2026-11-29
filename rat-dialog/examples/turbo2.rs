@@ -348,7 +348,7 @@ pub mod menu {
     use crate::app::Scenery;
     use crate::{Global, TurboEvent};
     use anyhow::Error;
-    use rat_event::{HandleEvent, Popup, ct_event, try_flow};
+    use rat_event::{HandleEvent, Regular, ct_event, try_flow};
     use rat_salsa::{Control, SalsaContext};
     use rat_widget::event::MenuOutcome;
     use rat_widget::menu::{
@@ -443,7 +443,7 @@ pub mod menu {
                     });
                 }
                 if state.menu_environment.is_active() {
-                    try_flow!(match state.menu_environment.handle(event, Popup) {
+                    try_flow!(match state.menu_environment.handle(event, Regular) {
                         MenuOutcome::Activated(_) => {
                             state.menu.popup.set_active(false);
                             Control::Changed
@@ -452,8 +452,7 @@ pub mod menu {
                     });
                 } else {
                     try_flow!({
-                        let rr = state.menu.handle(event, Popup);
-                        match rr {
+                        match state.menu.handle(event, Regular) {
                             MenuOutcome::MenuActivated(0, 0) => {
                                 Control::Event(TurboEvent::NewDialog)
                             }

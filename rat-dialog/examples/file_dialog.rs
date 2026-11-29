@@ -1,7 +1,7 @@
 use crate::moving::MovingState;
 use anyhow::Error;
 use rat_dialog::{DialogStack, WindowControl, handle_dialog_stack};
-use rat_event::{Outcome, Popup, break_flow, try_flow};
+use rat_event::{Outcome, Regular, break_flow, try_flow};
 use rat_focus::impl_has_focus;
 use rat_salsa::event::RenderedEvent;
 use rat_salsa::poll::{PollCrossterm, PollRendered, PollTasks, PollTimers};
@@ -244,7 +244,7 @@ pub fn event(event: &AppEvent, state: &mut Scenery, ctx: &mut Global) -> AppResu
 fn handle_menu(event: &AppEvent, state: &mut Scenery, ctx: &mut Global) -> AppResult {
     match event {
         AppEvent::Event(event) => {
-            try_flow!(match state.menu.handle(event, Popup) {
+            try_flow!(match state.menu.handle(event, Regular) {
                 MenuOutcome::MenuActivated(0, 0) => {
                     moving::show_moveable_filedlg(ctx)?
                 }
