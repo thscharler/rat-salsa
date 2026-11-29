@@ -399,6 +399,7 @@ impl FocusBuilder {
                     f.set_gained(false);
                     f.set_obscured(false);
                     f.set_focus_core(None);
+                    focus_debug!(self, "reset widget {:#?}", f);
                 }
             }
             for (f, _) in &last.containers {
@@ -408,6 +409,7 @@ impl FocusBuilder {
                     f.container_flag.set_gained(false);
                     f.container_flag.set_obscured(false);
                     f.container_flag.set_focus_core(None);
+                    focus_debug!(self, "reset container {:#?}", f);
                 }
             }
 
