@@ -3,11 +3,11 @@ use rat_focus::{FocusBuilder, FocusFlag, HasFocus, Navigation};
 use ratatui_core::layout::Rect;
 
 fn init_log() {
-    _ = fern::Dispatch::new()
-        .format(|out, message, _record| out.finish(format_args!("{}", message)))
-        .level(log::LevelFilter::Debug)
-        .chain(std::io::stderr())
-        .apply();
+    // _ = fern::Dispatch::new()
+    //     .format(|out, message, _record| out.finish(format_args!("{}", message)))
+    //     .level(log::LevelFilter::Debug)
+    //     .chain(std::io::stderr())
+    //     .apply();
 }
 
 struct C0 {
