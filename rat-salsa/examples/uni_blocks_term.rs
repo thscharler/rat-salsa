@@ -3,7 +3,7 @@ use crate::glyphs::{Glyphs, GlyphsState};
 use crate::uni_blocks_data::BLOCKS;
 use anyhow::Error;
 use log::{debug, error};
-use rat_event::{HandleEvent, Outcome, Popup, Regular, ct_event, event_flow};
+use rat_event::{HandleEvent, Outcome, Regular, ct_event, event_flow};
 use rat_focus::{FocusBuilder, FocusFlag, HasFocus};
 use rat_salsa::event::{QuitEvent, RenderedEvent};
 use rat_salsa::poll::PollCrossterm;
@@ -378,7 +378,7 @@ pub fn event(
             _ => {}
         }
 
-        event_flow!(state.blocks.handle(event, Popup));
+        event_flow!(state.blocks.handle(event, Regular));
 
         event_flow!(state.underline.handle(event, Regular));
         event_flow!(state.bold.handle(event, Regular));

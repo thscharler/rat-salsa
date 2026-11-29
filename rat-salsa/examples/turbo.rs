@@ -244,9 +244,10 @@ pub fn error(
 pub mod turbo {
     use crate::{TurboEvent, TurboGlobal};
     use anyhow::Error;
+    use rat_event::Regular;
     use rat_salsa::{Control, SalsaContext};
     use rat_theme4::{StyleName, WidgetStyle};
-    use rat_widget::event::{HandleEvent, MenuOutcome, Popup, ct_event, try_flow};
+    use rat_widget::event::{HandleEvent, MenuOutcome, ct_event, try_flow};
     use rat_widget::focus::impl_has_focus;
     use rat_widget::menu::{
         MenuBuilder, MenuStructure, Menubar, MenubarState, PopupConstraint, PopupMenu,
@@ -522,7 +523,7 @@ pub mod turbo {
                     });
                 }
                 if state.menu_environment.is_active() {
-                    try_flow!(match state.menu_environment.handle(event, Popup) {
+                    try_flow!(match state.menu_environment.handle(event, Regular) {
                         MenuOutcome::Activated(_) => {
                             state.menu.popup.set_active(false);
                             Control::Changed
@@ -531,7 +532,7 @@ pub mod turbo {
                     });
                 } else {
                     try_flow!({
-                        let rr = state.menu.handle(event, Popup);
+                        let rr = state.menu.handle(event, Regular);
                         match rr {
                             MenuOutcome::MenuActivated(0, 9) => Control::Quit,
                             MenuOutcome::MenuActivated(7, 6) => {

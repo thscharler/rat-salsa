@@ -216,7 +216,7 @@ pub mod themes {
     use rat_salsa::Control;
     use rat_theme4::{WidgetStyle, create_salsa_theme, salsa_themes};
     use rat_widget::checkbox::{Checkbox, CheckboxState};
-    use rat_widget::event::{HandleEvent, MenuOutcome, Popup, Regular, TableOutcome, try_flow};
+    use rat_widget::event::{HandleEvent, MenuOutcome, Regular, TableOutcome, try_flow};
     use rat_widget::menu::{MenuBuilder, MenuStructure, Menubar, MenubarState};
     use rat_widget::popup::Placement;
     use rat_widget::scrolled::Scroll;
@@ -392,7 +392,7 @@ pub mod themes {
         ctx: &mut GlobalState,
     ) -> Result<Control<ThemesEvent>, Error> {
         if let ThemesEvent::Event(event) = event {
-            try_flow!(match state.menu.handle(event, Popup) {
+            try_flow!(match state.menu.handle(event, Regular) {
                 MenuOutcome::Activated(0) => {
                     Control::Quit
                 }
