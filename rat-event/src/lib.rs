@@ -17,18 +17,22 @@ pub struct Regular;
 #[derive(Debug, Default, Clone, Copy)]
 pub struct MouseOnly;
 
-/// With the latest enhancement of `Focus` this is obsolete.
+/// **With the latest enhancement of `Focus` this is obsolete**.
 ///
 /// Focus collects all the areas of widgets and containers and can set a z-index
 /// for each area. With this information it runs a hit-test for each mouse event
 /// and sets and sets the `obscured` flag for each widget and container that is
 /// not hit. This works well with popups and overlapping widgets. This makes the
-/// differentiation between regular widgets and widgets that might show a popup
-/// that overlaps other widgets obsolete.
+/// differentiation between regular widgets and widgets that might show an
+/// overlapping popup obsolete.
 ///
-/// If you don't use Focus you will still have to consider the information below.
+/// __Note__
 ///
-/// __Obsoleted__
+/// If you don't use Focus you will still have to call the event handling
+/// for widgets with temporary popups before any other widgets that
+/// might be obscured to simulate some z-order.
+///
+/// ... some more notes ...
 ///
 /// Popup/Overlays are a bit difficult to handle, as there is no z-order/area tree,
 /// which would direct mouse interactions. We can simulate a z-order in the
@@ -36,20 +40,20 @@ pub struct MouseOnly;
 ///
 /// If a widget might show a popup, you have to call its event-handling
 /// before any other widgets that might be (partially) hidden behind the
-/// widget. This applies for e.g. Menubar, Choice and ComboBox.
-/// To make this difference visible in the application code, these widgets
-/// use `Popup` as marker for their event-handling instead of `Regular`.
+/// widget. This applies for e.g. Menubar, Choice and ComboBox etc.
 ///
 /// If you implement a widget with a popup, you must make sure to consume __all__
 /// mouse-events within the widget area to prevent any interaction with
 /// a hidden widget.
+///
 #[derive(Debug, Default, Clone, Copy)]
 pub struct Popup;
 
 /// Event-handling for a dialog like widget.
 ///
-/// Similar to [Popup] but with the extra that it consumes _all_ events when active.
-/// No regular widget gets any event, and we have modal behaviour.
+/// A dialog consumes all events when it's active.
+/// When called before other event-handling we get modal
+/// behaviour with this.
 #[derive(Debug, Default, Clone, Copy)]
 pub struct Dialog;
 
