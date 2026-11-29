@@ -1,9 +1,15 @@
+# 3.4.1
+
+* fix: Choice: handle_events should use Regular
+* feat: Toolbar: add MouseOnly event handler and free functions
+  for event-handling.
+
 # 3.4.0
 
 * fix: hover doesn't work with new obscured-flag.
   used by Button, Form, Splitter and Tabbed.
 * fix: Tabbed: Navigation didn't yield the correct Outcome.
-* fix: Tabbed: rendering tabs looked a bit off. 
+* fix: Tabbed: rendering tabs looked a bit off.
 * fix: Tabbed: use more precise area for Focus.
 * fix: Splitter: use more precise areas for Focus.
 

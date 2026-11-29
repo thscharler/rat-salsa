@@ -1,3 +1,7 @@
+# 2.0.2
+
+* tests: added
+
 # 2.0.1
 
 * docs

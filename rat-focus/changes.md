@@ -1,7 +1,31 @@
+# 2.4.0
+
+* break: minor: focused_name() should return Box<str> not String.
+
+* fix: prev() will set the focus to the last widget if no widget
+  is currently focused. Everything else would be surprising.
+* fix: forward log flag from FocusBuilder to Focus.
+* fix: log builder clean-up process.
+* fix: expel focus ignored first widget after the container. off by 1
+
+* refactor: improve memory layout of FocusFlagCore.
+  Don't need RefCell, Cell is sufficient.
+
+* feat: Add a few query functions to FocusFlag.
+* feat: FocusFlag::name() now always returns something.
+  If no explicit name is set it returns part of the memory address
+  of the backing Rc as hex-string.
+* feat: nicer debug output for Focus and FocusFlag.
+* feat: more precise notifies when dynamically changing a container.
+
+* docs: improve
+
+* tests: write automated tests for most features.
+
 # 2.3.1
 
 * feat: better alternate debug format {:#?}
-* fix: obscured is not applicable for drag events. 
+* fix: obscured is not applicable for drag events.
 
 # 2.3.0
 
