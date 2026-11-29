@@ -51,7 +51,7 @@ use crate::choice::{Choice, ChoicePopup, ChoiceState, ChoiceStyle, ChoiceWidget}
 use crate::event::{ButtonOutcome, CheckOutcome, ChoiceOutcome};
 use crate::paired::{PairSplit, Paired, PairedState, PairedWidget};
 use crate::util::block_size;
-use rat_event::{ConsumedEvent, HandleEvent, Outcome, Popup, Regular, event_flow};
+use rat_event::{ConsumedEvent, HandleEvent, MouseOnly, Outcome, Popup, Regular, event_flow};
 use rat_focus::{FocusBuilder, FocusFlag, HasFocus, Navigation};
 use rat_reloc::RelocatableState;
 use rat_scrolled::Scroll;
@@ -743,6 +743,9 @@ impl<'a> HandleEvent<Event, Regular, ToolbarOutcome> for ToolbarState {
                                 if event.kind == KeyEventKind::Press {
                                     if let Some(focus) = self.container.focus() {
                                         focus.flip_focus(w, &mut self.focus_before);
+                                    } else {
+                                        self.container.set(true);
+                                        w.focus.set(true);
                                     }
                                     ToolbarOutcome::Changed
                                 } else {
@@ -772,7 +775,56 @@ impl<'a> HandleEvent<Event, Regular, ToolbarOutcome> for ToolbarState {
                     }
                 ),
                 ToolState::BasicChoice(w, _) => event_flow!(
-                    return match w.handle(event, Popup) {
+                    return match w.handle(event, Regular) {
+                        ChoiceOutcome::Value | ChoiceOutcome::Changed => {
+                            if !w.is_popup_active() {
+                                if let Some(focus) = self.container.focus() {
+                                    if let Some(focus_before) = self.focus_before.as_ref() {
+                                        focus.focus(focus_before);
+                                    } else {
+                                        focus.next();
+                                    }
+                                } else {
+                                    self.container.set(false);
+                                    w.focus.set(false);
+                                }
+                                ToolbarOutcome::Selected(n, w.value())
+                            } else {
+                                ToolbarOutcome::Changed
+                            }
+                        }
+                        r => {
+                            ToolbarOutcome::from(Outcome::from(r))
+                        }
+                    }
+                ),
+                ToolState::Text => {}
+            }
+        }
+
+        ToolbarOutcome::Continue
+    }
+}
+
+impl<'a> HandleEvent<Event, MouseOnly, ToolbarOutcome> for ToolbarState {
+    fn handle(&mut self, event: &Event, _: MouseOnly) -> ToolbarOutcome {
+        for (n, w) in self.tools.iter_mut().enumerate() {
+            match w {
+                ToolState::None => {}
+                ToolState::BasicButton(w, _) => event_flow!(
+                    return match w.handle(event, MouseOnly) {
+                        ButtonOutcome::Pressed => ToolbarOutcome::Pressed(n),
+                        r => ToolbarOutcome::from(Outcome::from(r)),
+                    }
+                ),
+                ToolState::BasicCheckbox(w, _) => event_flow!(
+                    return match w.handle(event, MouseOnly) {
+                        CheckOutcome::Value => ToolbarOutcome::Checked(n, w.value()),
+                        r => ToolbarOutcome::from(Outcome::from(r)),
+                    }
+                ),
+                ToolState::BasicChoice(w, _) => event_flow!(
+                    return match w.handle(event, MouseOnly) {
                         ChoiceOutcome::Value | ChoiceOutcome::Changed => {
                             if !w.is_popup_active() {
                                 if let Some(focus) = self.container.focus() {
@@ -798,4 +850,16 @@ impl<'a> HandleEvent<Event, Regular, ToolbarOutcome> for ToolbarState {
 
         ToolbarOutcome::Continue
     }
+}
+
+/// Handle all events.
+/// Key events are only processed if focus is true.
+/// Mouse events are processed if they are in range.
+pub fn handle_events(state: &mut ToolbarState, _focus: bool, event: &Event) -> ToolbarOutcome {
+    HandleEvent::handle(state, event, Regular)
+}
+
+/// Handle only mouse-events.
+pub fn handle_mouse_events(state: &mut ToolbarState, event: &Event) -> ToolbarOutcome {
+    HandleEvent::handle(state, event, MouseOnly)
 }
