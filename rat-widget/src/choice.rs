@@ -1591,14 +1591,14 @@ where
     }
 }
 
-impl<T: PartialEq + Clone + Default> HandleEvent<Event, Regular, ChoiceOutcome> for ChoiceState<T> {
-    fn handle(&mut self, event: &Event, _qualifier: Regular) -> ChoiceOutcome {
-        self.handle(event, Popup)
+impl<T: PartialEq + Clone + Default> HandleEvent<Event, Popup, ChoiceOutcome> for ChoiceState<T> {
+    fn handle(&mut self, event: &Event, _qualifier: Popup) -> ChoiceOutcome {
+        self.handle(event, Regular)
     }
 }
 
-impl<T: PartialEq + Clone + Default> HandleEvent<Event, Popup, ChoiceOutcome> for ChoiceState<T> {
-    fn handle(&mut self, event: &Event, _qualifier: Popup) -> ChoiceOutcome {
+impl<T: PartialEq + Clone + Default> HandleEvent<Event, Regular, ChoiceOutcome> for ChoiceState<T> {
+    fn handle(&mut self, event: &Event, _qualifier: Regular) -> ChoiceOutcome {
         let r = if self.is_focused() {
             match event {
                 ct_event!(key press ' ') | ct_event!(keycode press Enter) => {
@@ -1680,7 +1680,7 @@ fn handle_mouse<T: PartialEq + Clone + Default>(
             if !state.item_area.contains((*x, *y).into())
                 && !state.button_area.contains((*x, *y).into()) =>
         {
-            match state.popup.handle(event, Popup) {
+            match state.popup.handle(event, Regular) {
                 PopupOutcome::Hide => {
                     state.set_popup_active(false);
                     return ChoiceOutcome::Changed;

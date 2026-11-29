@@ -51,7 +51,7 @@ use crate::choice::{Choice, ChoicePopup, ChoiceState, ChoiceStyle, ChoiceWidget}
 use crate::event::{ButtonOutcome, CheckOutcome, ChoiceOutcome};
 use crate::paired::{PairSplit, Paired, PairedState, PairedWidget};
 use crate::util::block_size;
-use rat_event::{ConsumedEvent, HandleEvent, MouseOnly, Outcome, Popup, Regular, event_flow};
+use rat_event::{ConsumedEvent, HandleEvent, MouseOnly, Outcome, Regular, event_flow};
 use rat_focus::{FocusBuilder, FocusFlag, HasFocus, Navigation};
 use rat_reloc::RelocatableState;
 use rat_scrolled::Scroll;

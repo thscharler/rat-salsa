@@ -1,5 +1,5 @@
 use crate::mini_salsa::{MiniSalsaState, layout_grid};
-use rat_event::{HandleEvent, MouseOnly, Outcome, Popup, Regular, try_flow};
+use rat_event::{HandleEvent, MouseOnly, Outcome, Regular, try_flow};
 use rat_focus::{Focus, FocusBuilder, FocusFlag, HasFocus};
 use rat_ftable::event::EditOutcome;
 use rat_menu::StaticMenu;
@@ -212,7 +212,7 @@ fn event(
 ) -> Result<Outcome, anyhow::Error> {
     ctx.focus_outcome = focus(state).handle(event, Regular);
 
-    try_flow!(match state.menu.handle(event, Popup) {
+    try_flow!(match state.menu.handle(event, Regular) {
         MenuOutcome::MenuSelected(v, w) => {
             ctx.status[0] = format!("Selected {}-{}", v, w);
             Outcome::Changed

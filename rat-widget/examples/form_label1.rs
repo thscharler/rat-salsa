@@ -2,7 +2,7 @@
 
 use crate::mini_salsa::{MiniSalsaState, mock_init, run_ui, setup_logging};
 use log::{debug, warn};
-use rat_event::{HandleEvent, Popup, Regular, ct_event, try_flow};
+use rat_event::{HandleEvent, Regular, ct_event, try_flow};
 use rat_focus::{Focus, FocusBuilder, FocusFlag, HasFocus, Navigation};
 use rat_menu::event::MenuOutcome;
 use rat_menu::menuline::{MenuLine, MenuLineState};
@@ -333,7 +333,7 @@ fn event(
     });
 
     // popups first
-    try_flow!(state.license.handle(event, Popup));
+    try_flow!(state.license.handle(event, Regular));
 
     // regular event-handling
     try_flow!(state.name.handle(event, Regular));

@@ -722,14 +722,14 @@ impl ComboboxState {
     }
 }
 
-impl HandleEvent<Event, Regular, ComboboxOutcome> for ComboboxState {
-    fn handle(&mut self, event: &Event, _qualifier: Regular) -> ComboboxOutcome {
-        self.handle(event, Popup)
+impl HandleEvent<Event, Popup, ComboboxOutcome> for ComboboxState {
+    fn handle(&mut self, event: &Event, _qualifier: Popup) -> ComboboxOutcome {
+        self.handle(event, Regular)
     }
 }
 
-impl HandleEvent<Event, Popup, ComboboxOutcome> for ComboboxState {
-    fn handle(&mut self, event: &Event, _qualifier: Popup) -> ComboboxOutcome {
+impl HandleEvent<Event, Regular, ComboboxOutcome> for ComboboxState {
+    fn handle(&mut self, event: &Event, _qualifier: Regular) -> ComboboxOutcome {
         let r = if self.is_focused() {
             match event {
                 ct_event!(keycode press Enter) => {
@@ -796,7 +796,7 @@ fn handle_mouse(state: &mut ComboboxState, event: &Event) -> ComboboxOutcome {
             if !state.choice.item_area.contains((*x, *y).into())
                 && !state.choice.button_area.contains((*x, *y).into()) =>
         {
-            match state.choice.popup.handle(event, Popup) {
+            match state.choice.popup.handle(event, Regular) {
                 PopupOutcome::Hide => {
                     state.set_popup_active(false);
                     return ComboboxOutcome::Changed;
@@ -1023,7 +1023,7 @@ fn handle_close(state: &mut ComboboxState, event: &Event) -> ComboboxOutcome {
 /// with other widgets.
 pub fn handle_events(state: &mut ComboboxState, focus: bool, event: &Event) -> ComboboxOutcome {
     state.focus.set(focus);
-    HandleEvent::handle(state, event, Popup)
+    HandleEvent::handle(state, event, Regular)
 }
 
 /// Handle only mouse-events.

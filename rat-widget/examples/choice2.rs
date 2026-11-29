@@ -1,6 +1,6 @@
 use crate::mini_salsa::{MiniSalsaState, layout_grid, mock_init, run_ui, setup_logging};
 use log::debug;
-use rat_event::{HandleEvent, Popup, Regular, try_flow};
+use rat_event::{HandleEvent, Regular, try_flow};
 use rat_focus::{Focus, FocusBuilder};
 use rat_menu::event::MenuOutcome;
 use rat_menu::menuline::{MenuLine, MenuLineState};
@@ -138,9 +138,9 @@ fn event(
     ctx.focus_outcome = focus.handle(event, Regular);
 
     // popup handling first
-    try_flow!(state.c1.handle(event, Popup));
-    try_flow!(state.c2.handle(event, Popup));
-    try_flow!(match state.c3.handle(event, Popup) {
+    try_flow!(state.c1.handle(event, Regular));
+    try_flow!(state.c2.handle(event, Regular));
+    try_flow!(match state.c3.handle(event, Regular) {
         ChoiceOutcome::Value => {
             debug!("c3 {:?}", state.c3.value());
             Outcome::Changed

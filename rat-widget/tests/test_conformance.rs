@@ -1,4 +1,4 @@
-use rat_event::{Dialog, Popup};
+use rat_event::Dialog;
 use rat_ftable::event::TableOutcome;
 use rat_ftable::{Table, TableState, TableStyle};
 use rat_menu::MenuStyle;
@@ -374,8 +374,8 @@ fn conform() {
     conform_style!(CORE: MenuStyle);
     // mostly ok, just the name mismatch.
     // conform_style!(BLOCK: MenuStyle);
-    conform_state!(CORE: MenubarState, Popup, MenuOutcome);
-    conform_state!(BASE: MenubarState, Popup, MenuOutcome);
+    conform_state!(CORE: MenubarState, Regular, MenuOutcome);
+    conform_state!(BASE: MenubarState, Regular, MenuOutcome);
     conform_event_fn!(rat_widget::menu::menubar : MenubarState, MenuOutcome);
     conform_widget!(CORE: Menubar, MenubarState, MenuStyle);
     conform_widget!(DUAL_POPUP: Menubar, MenubarState, MenuStyle);
@@ -386,8 +386,8 @@ fn conform() {
     conform_widget!(CORE: MenuLine, MenuLineState, MenuStyle);
     conform_widget!(BASE: MenuLine, MenuLineState, MenuStyle);
 
-    conform_state!(CORE: PopupMenuState, Popup, MenuOutcome);
-    conform_state!(BASE: PopupMenuState, Popup, MenuOutcome);
+    conform_state!(CORE: PopupMenuState, Regular, MenuOutcome);
+    conform_state!(BASE: PopupMenuState, Regular, MenuOutcome);
     conform_event_fn!(rat_widget::menu::popup_menu : PopupMenuState, MenuOutcome);
     conform_widget!(CORE: PopupMenu, PopupMenuState, MenuStyle);
     conform_widget!(POPUP: PopupMenu, PopupMenuState, MenuStyle);
