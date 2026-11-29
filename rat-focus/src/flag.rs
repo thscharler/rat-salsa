@@ -131,44 +131,30 @@ pub(crate) struct FocusFlagCore {
 
 impl Debug for FocusFlag {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
-        if f.alternate() {
-            write!(
-                f,
-                "{:?} {}{}{}{}{}{}{}",
-                self.name(),
-                if self.0.focus.get() { "focused " } else { "" },
-                if self.0.lost.get() { "lost " } else { "" },
-                if self.0.gained.get() { "gained " } else { "" },
-                if self.0.obscured.get() {
-                    "obscured "
-                } else {
-                    "visible "
-                },
-                if self.has_on_gained() {
-                    "->on_gained "
-                } else {
-                    ""
-                },
-                if self.has_on_lost() { "->on_lost " } else { "" },
-                if self.is_part_of_focus() {
-                    "part_of_focus"
-                } else {
-                    ""
-                },
-            )
-        } else {
-            f.debug_struct("FocusFlag")
-                .field("name", &self.name())
-                .field("focus", &self.0.focus.get())
-                .field("widget_id", &self.widget_id())
-                .field("gained", &self.0.gained.get())
-                .field("on_gained", &self.has_on_gained())
-                .field("lost", &self.0.lost.get())
-                .field("on_lost", &self.has_on_lost())
-                .field("obscured", &self.0.obscured.get())
-                .field("focus", &self.is_part_of_focus())
-                .finish()
-        }
+        write!(
+            f,
+            "{:?} {}{}{}{}{}{}{}",
+            self.name(),
+            if self.0.focus.get() { "focused " } else { "" },
+            if self.0.lost.get() { "lost " } else { "" },
+            if self.0.gained.get() { "gained " } else { "" },
+            if self.0.obscured.get() {
+                "obscured "
+            } else {
+                "visible "
+            },
+            if self.has_on_gained() {
+                "->on_gained "
+            } else {
+                ""
+            },
+            if self.has_on_lost() { "->on_lost " } else { "" },
+            if self.is_part_of_focus() {
+                "part_of_focus"
+            } else {
+                ""
+            },
+        )
     }
 }
 

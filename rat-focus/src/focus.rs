@@ -63,7 +63,7 @@ impl Focus {
     ) {
         let flag = widget_state.focus();
         let core = self.core.borrow();
-        focus_debug!(core, "flip-focus {:?} {:#?}", flag.name(), flip_focus);
+        focus_debug!(core, "flip-focus {:?} {:?}", flag.name(), flip_focus);
         if flag.is_focused() {
             focus_debug!(core, "    -> widget is focused");
             if let Some(flip_focus) = flip_focus {
@@ -670,7 +670,7 @@ impl Focus {
 impl Debug for Focus {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         if f.alternate() {
-            write!(f, "{:#?}", &self.core.borrow())
+            write!(f, "{:?}", &self.core.borrow())
         } else {
             f.debug_struct("Focus").field("core", &self.core).finish()
         }
@@ -705,27 +705,27 @@ impl HandleEvent<Event, MouseOnly, Outcome> for Focus {
     fn handle(&mut self, event: &Event, _keymap: MouseOnly) -> Outcome {
         match event {
             Event::Mouse(crossterm::event::MouseEvent {
-                             kind: crossterm::event::MouseEventKind::Drag(_),
-                             ..
-                         }) => {
+                kind: crossterm::event::MouseEventKind::Drag(_),
+                ..
+            }) => {
                 // drag needs to be visible to every widget.
                 // otherwise dragging outside the originating widget
                 // is more complicated.
                 self.clear_obscured();
             }
             Event::Mouse(crossterm::event::MouseEvent {
-                             kind:
-                             crossterm::event::MouseEventKind::Moved
-                             | crossterm::event::MouseEventKind::Down(_)
-                             | crossterm::event::MouseEventKind::Up(_)
-                             | crossterm::event::MouseEventKind::ScrollDown
-                             | crossterm::event::MouseEventKind::ScrollUp
-                             | crossterm::event::MouseEventKind::ScrollLeft
-                             | crossterm::event::MouseEventKind::ScrollRight,
-                             column: c,
-                             row: r,
-                             ..
-                         }) => {
+                kind:
+                    crossterm::event::MouseEventKind::Moved
+                    | crossterm::event::MouseEventKind::Down(_)
+                    | crossterm::event::MouseEventKind::Up(_)
+                    | crossterm::event::MouseEventKind::ScrollDown
+                    | crossterm::event::MouseEventKind::ScrollUp
+                    | crossterm::event::MouseEventKind::ScrollLeft
+                    | crossterm::event::MouseEventKind::ScrollRight,
+                column: c,
+                row: r,
+                ..
+            }) => {
                 self.find_obscured(*c, *r);
             }
             _ => {}
