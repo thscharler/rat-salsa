@@ -46,12 +46,7 @@ impl Hash for FocusFlag {
 
 impl Display for FocusFlag {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
-        let name = self.0.name.borrow();
-        if let Some(name) = &*name {
-            write!(f, "|{}|", name)
-        } else {
-            write!(f, "")
-        }
+        write!(f, "|{}|", self.name())
     }
 }
 
@@ -79,7 +74,7 @@ impl HasFocus for FocusFlag {
 
 pub(crate) struct FocusFlagCore {
     /// Field name for debugging purposes.
-    pub(crate) name: RefCell<Option<Box<str>>>,
+    pub(crate) name: Cell<Option<Box<str>>>,
     /// Does this widget have the focus.
     /// Or, if the flag is used for a container, does any of
     /// widget inside the container have the focus.
@@ -102,7 +97,7 @@ pub(crate) struct FocusFlagCore {
     /// But it's still preferable to relying on the fact that
     /// the `handle` event for a widget will be called while
     /// the gained flag is still set.
-    pub(crate) on_gained: RefCell<Option<Box<dyn Fn()>>>,
+    pub(crate) on_gained: Cell<Option<Box<dyn Fn()>>>,
     /// This widget just lost the focus. This flag is set by [Focus::handle]
     /// if there is a focus transfer, and will be reset by the next
     /// call to [Focus::handle].
@@ -119,7 +114,7 @@ pub(crate) struct FocusFlagCore {
     /// But it's still preferable to relying on the fact that
     /// the `handle` event for a widget will be called while
     /// the lost flag is still set.
-    pub(crate) on_lost: RefCell<Option<Box<dyn Fn()>>>,
+    pub(crate) on_lost: Cell<Option<Box<dyn Fn()>>>,
     /// Hit-tests all widgets for the given position.
     /// Obscured is set to false if the widget-area is hit
     /// and there are no containers/widgets with a *higher*
@@ -131,30 +126,45 @@ pub(crate) struct FocusFlagCore {
     /// popup is covering some widget.
     pub(crate) obscured: Cell<bool>,
     /// Holds the active FocusCore.
-    pub(crate) focus_core: RefCell<Option<Rc<RefCell<FocusCore>>>>,
+    pub(crate) focus_core: Cell<Option<Rc<RefCell<FocusCore>>>>,
 }
 
 impl Debug for FocusFlag {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("FocusFlag")
-            .field("name", &self.0.name.borrow().as_ref())
-            .field("focus", &self.0.focus.get())
-            .field("widget_id", &self.widget_id())
-            .field("gained", &self.0.gained.get())
-            .field("on_gained", &self.0.on_gained.borrow().is_some())
-            .field("lost", &self.0.lost.get())
-            .field("on_lost", &self.0.on_lost.borrow().is_some())
-            .field("obscured", &self.0.obscured.get())
-            .field(
-                "focus",
-                &self
-                    .0
-                    .focus_core
-                    .borrow()
-                    .as_ref()
-                    .map(|v| Rc::as_ptr(&v) as usize),
+        if f.alternate() {
+            write!(
+                f,
+                "{:?} {}{}{}{} on_gained={} on_lost={} in_focus={}",
+                self.name(),
+                if self.0.focus.get() { "focused " } else { "" },
+                if self.0.lost.get() { "->on_lost " } else { "" },
+                if self.0.gained.get() {
+                    "->on_gained "
+                } else {
+                    ""
+                },
+                if self.0.obscured.get() {
+                    "obscured"
+                } else {
+                    "visible"
+                },
+                self.has_on_gained(),
+                self.has_on_lost(),
+                self.is_part_of_focus()
             )
-            .finish()
+        } else {
+            f.debug_struct("FocusFlag")
+                .field("name", &self.name())
+                .field("focus", &self.0.focus.get())
+                .field("widget_id", &self.widget_id())
+                .field("gained", &self.0.gained.get())
+                .field("on_gained", &self.has_on_gained())
+                .field("lost", &self.0.lost.get())
+                .field("on_lost", &self.has_on_lost())
+                .field("obscured", &self.0.obscured.get())
+                .field("focus", &self.is_part_of_focus())
+                .finish()
+        }
     }
 }
 
@@ -217,13 +227,19 @@ impl FocusFlag {
     /// Get the field-name.
     #[inline]
     pub fn name(&self) -> Box<str> {
-        self.0.name.borrow().clone().unwrap_or_default()
+        if let Some(name) = self.0.name.take() {
+            let r = name.clone();
+            self.0.name.set(Some(name));
+            r
+        } else {
+            format!("{:x}", self.widget_id() & 0xFFFFFF).into_boxed_str()
+        }
     }
 
     /// Set the field-name.
     #[inline]
     pub fn set_name(&self, name: &str) {
-        *self.0.name.borrow_mut() = Some(Box::from(name))
+        self.0.name.set(Some(Box::from(name)));
     }
 
     /// Just lost the focus.
@@ -246,15 +262,24 @@ impl FocusFlag {
     /// This is not an api for widget *users.
     #[inline]
     pub fn on_lost(&self, on_lost: impl Fn() + 'static) {
-        *(self.0.on_lost.borrow_mut()) = Some(Box::new(on_lost));
+        self.0.on_lost.set(Some(Box::new(on_lost)));
+    }
+
+    /// Does an on_lost callback exist.
+    #[inline]
+    pub fn has_on_lost(&self) -> bool {
+        let on_lost = self.0.on_lost.take();
+        let r = on_lost.is_some();
+        self.0.on_lost.set(on_lost);
+        r
     }
 
     /// Notify an on_lost() tragedy.
     #[inline]
     pub fn call_on_lost(&self) -> bool {
-        let borrow = self.0.on_lost.borrow();
-        if let Some(f) = borrow.as_ref() {
+        if let Some(f) = self.0.on_lost.take() {
             f();
+            self.0.on_lost.set(Some(f));
             true
         } else {
             false
@@ -281,15 +306,24 @@ impl FocusFlag {
     /// This is not an api for widget *users.
     #[inline]
     pub fn on_gained(&self, on_gained: impl Fn() + 'static) {
-        *(self.0.on_gained.borrow_mut()) = Some(Box::new(on_gained));
+        self.0.on_gained.set(Some(Box::new(on_gained)));
+    }
+
+    /// Does an on_gained callback exist.
+    #[inline]
+    pub fn has_on_gained(&self) -> bool {
+        let on_gained = self.0.on_gained.take();
+        let r = on_gained.is_some();
+        self.0.on_gained.set(on_gained);
+        r
     }
 
     /// Notify an on_gained() comedy.
     #[inline]
     pub fn call_on_gained(&self) -> bool {
-        let borrow = self.0.on_gained.borrow();
-        if let Some(f) = borrow.as_ref() {
+        if let Some(f) = self.0.on_gained.take() {
             f();
+            self.0.on_gained.set(Some(f));
             true
         } else {
             false
@@ -326,20 +360,30 @@ impl FocusFlag {
     /// widget is part of.
     #[inline]
     pub fn focus(&self) -> Option<Focus> {
-        let core = self.0.focus_core.borrow();
-        if let Some(core) = core.as_ref() {
+        if let Some(core) = self.0.focus_core.take() {
+            let core_clone = Rc::clone(&core);
+            self.0.focus_core.set(Some(core));
             Some(Focus {
                 last: Default::default(),
-                core: Rc::clone(core),
+                core: core_clone,
             })
         } else {
             None
         }
     }
 
+    /// Is this FocusFlag part of some Focus.
+    #[inline]
+    pub fn is_part_of_focus(&self) -> bool {
+        let focus_core = self.0.focus_core.take();
+        let r = focus_core.is_some();
+        self.0.focus_core.set(focus_core);
+        r
+    }
+
     /// Set the Focus core.
     pub(crate) fn set_focus_core(&self, core: Option<Rc<RefCell<FocusCore>>>) {
-        self.0.focus_core.replace(core);
+        self.0.focus_core.set(core);
     }
 }
 
@@ -361,14 +405,18 @@ impl Default for FocusFlagCore {
 impl FocusFlagCore {
     #[inline(always)]
     pub(crate) fn named(self, name: &str) -> Self {
-        *self.name.borrow_mut() = Some(Box::from(name));
+        self.name.set(Some(Box::from(name)));
         self
     }
 
     /// Create a deep clone.
     pub(crate) fn new_instance(&self) -> Self {
+        let name = self.name.take();
+        let cloned_name = name.clone();
+        self.name.set(name);
+
         Self {
-            name: self.name.clone(),
+            name: Cell::new(cloned_name),
             focus: Cell::new(self.focus.get()),
             gained: Cell::new(self.gained.get()),
             on_gained: Default::default(),
@@ -377,5 +425,15 @@ impl FocusFlagCore {
             obscured: Cell::new(self.obscured.get()),
             focus_core: Default::default(),
         }
+    }
+}
+
+#[cfg(test)]
+mod test {
+    use crate::flag::FocusFlagCore;
+
+    #[test]
+    fn test_size() {
+        assert!(size_of::<FocusFlagCore>() <= 64);
     }
 }

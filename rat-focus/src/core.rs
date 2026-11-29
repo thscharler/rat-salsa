@@ -119,20 +119,20 @@ impl Debug for FieldFlags<'_> {
             self.area,
             self.nav,
             self.w.id(),
-            if self.w.0.on_gained.borrow().is_some() {
+            if self.w.has_on_gained() {
                 "->on_gained "
             } else {
                 ""
             },
-            if self.w.0.on_lost.borrow().is_some() {
+            if self.w.has_on_lost() {
                 "->on_lost "
             } else {
                 ""
             },
-            if self.w.0.focus_core.borrow().is_some() {
-                "Focus set"
+            if self.w.is_part_of_focus() {
+                "part of focus"
             } else {
-                "Focus none"
+                "not part of focus"
             },
         )
     }
@@ -646,6 +646,7 @@ impl FocusCore {
     pub(crate) fn focus_at(&self, col: u16, row: u16) -> bool {
         let pos = (col, row).into();
 
+        #[derive(Debug)]
         enum ZOrder {
             Widget(usize),
             Container(usize),
@@ -659,15 +660,17 @@ impl FocusCore {
             if sub.area.0.contains(pos) {
                 focus_debug!(
                     self,
-                    "    | container area-match {:?} {:?}",
+                    "    | container area-match {:?} {:?} z={}",
                     sub.container_flag.name(),
-                    sub.area.0
+                    sub.area.0,
+                    sub.area.1
                 );
 
                 z_order = if let Some(zz) = z_order {
                     if zz.1 <= sub.area.1 {
                         Some((ZOrder::Container(idx), sub.area.1))
                     } else {
+                        focus_debug!(self, "    | z to low");
                         Some(zz)
                     }
                 } else {
@@ -680,15 +683,17 @@ impl FocusCore {
             if area.0.contains(pos) {
                 focus_debug!(
                     self,
-                    "    | area-match {:?} {:?}",
+                    "    | area-match {:?} {:?} z={}",
                     self.focus_flags[idx].name(),
-                    area.0
+                    area.0,
+                    area.1
                 );
 
                 z_order = if let Some(zz) = z_order {
                     if zz.1 <= area.1 {
                         Some((ZOrder::Widget(idx), area.1))
                     } else {
+                        focus_debug!(self, "    | z to low");
                         Some(zz)
                     }
                 } else {
@@ -728,7 +733,7 @@ impl FocusCore {
                         self.__accumulate();
                         focus_debug!(
                             self,
-                            "    -> focus set to {:?}",
+                            "    -> container focus set to {:?}",
                             self.focus_flags[idx].name()
                         );
                         return r;

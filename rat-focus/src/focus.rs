@@ -58,7 +58,7 @@ impl Focus {
     ) {
         let flag = widget_state.focus();
         let core = self.core.borrow();
-        focus_debug!(core, "flip-focus {:?} {:?}", flag.name(), flip_focus);
+        focus_debug!(core, "flip-focus {:?} {:#?}", flag.name(), flip_focus);
         if flag.is_focused() {
             focus_debug!(core, "    -> widget is focused");
             if let Some(flip_focus) = flip_focus {
