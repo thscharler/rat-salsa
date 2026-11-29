@@ -669,7 +669,7 @@ trait TabWidget: Debug {
 }
 
 /// Handle all events.
-/// Text events are only processed if focus is true.
+/// Key events are only processed if focus is true.
 /// Mouse events are processed if they are in range.
 pub fn handle_events(state: &mut TabbedState, focus: bool, event: &Event) -> TabbedOutcome {
     state.focus.set(focus);
