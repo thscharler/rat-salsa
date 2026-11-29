@@ -4,7 +4,7 @@
 use crate::mini_salsa::text_input_mock::{TextInputMock, TextInputMockState, textinput_mock_style};
 use crate::variants::calc_dxy;
 use rat_cursor::HasScreenCursor;
-use rat_event::{HandleEvent, Popup, Regular};
+use rat_event::{HandleEvent, Regular};
 use rat_focus::{Focus, FocusBuilder, FocusFlag, HasFocus};
 use rat_popup::event::PopupOutcome;
 use rat_popup::{PopupConstraint, PopupCore, PopupCoreState};
@@ -164,7 +164,7 @@ impl HandleEvent<Event, Regular, PopupOutcome> for PopEditGreenState {
         if self.container.lost_focus() {
             self.popup.set_active(false);
         }
-        let r0 = self.popup.handle(event, Popup);
+        let r0 = self.popup.handle(event, Regular);
         r0
     }
 }

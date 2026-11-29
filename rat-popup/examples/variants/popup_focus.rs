@@ -1,7 +1,7 @@
 //! Popup acts as a single widget, and takes part of the focus.
 
 use log::debug;
-use rat_event::{HandleEvent, Popup, Regular, ct_event};
+use rat_event::{HandleEvent, Regular, ct_event};
 use rat_focus::{Focus, FocusBuilder, FocusFlag, HasFocus, Navigation};
 use rat_popup::event::PopupOutcome;
 use rat_popup::{PopupConstraint, PopupCore, PopupCoreState};
@@ -118,7 +118,7 @@ impl HandleEvent<Event, Regular, PopupOutcome> for PopFocusBlueState {
             self.popup.set_active(false);
         }
 
-        let r0 = self.popup.handle(event, Popup);
+        let r0 = self.popup.handle(event, Regular);
 
         let r1 = if self.is_active() {
             match event {

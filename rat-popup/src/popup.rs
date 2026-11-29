@@ -2,7 +2,7 @@ use crate::_private::NonExhaustive;
 use crate::event::PopupOutcome;
 use crate::{Placement, PopupConstraint};
 use rat_event::util::MouseFlags;
-use rat_event::{HandleEvent, Popup, ct_event};
+use rat_event::{HandleEvent, Popup, Regular, ct_event};
 use rat_reloc::RelocatableState;
 use ratatui_core::buffer::Buffer;
 use ratatui_core::layout::{Alignment, Rect};
@@ -538,6 +538,12 @@ impl PopupCoreState {
 
 impl HandleEvent<Event, Popup, PopupOutcome> for PopupCoreState {
     fn handle(&mut self, event: &Event, _qualifier: Popup) -> PopupOutcome {
+        self.handle(event, Regular)
+    }
+}
+
+impl HandleEvent<Event, Regular, PopupOutcome> for PopupCoreState {
+    fn handle(&mut self, event: &Event, _qualifier: Regular) -> PopupOutcome {
         if self.is_active() {
             match event {
                 ct_event!(mouse down Left for x,y)

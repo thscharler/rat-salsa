@@ -1,7 +1,7 @@
 //! Popup doesn't interact with focus.
 
 use crate::variants::calc_dxy;
-use rat_event::{HandleEvent, Popup, Regular};
+use rat_event::{HandleEvent, Regular};
 use rat_popup::event::PopupOutcome;
 use rat_popup::{PopupConstraint, PopupCore, PopupCoreState};
 use ratatui_core::buffer::Buffer;
@@ -72,7 +72,7 @@ impl PopNonFocusRedState {
 
 impl HandleEvent<Event, Regular, PopupOutcome> for PopNonFocusRedState {
     fn handle(&mut self, event: &Event, _qualifier: Regular) -> PopupOutcome {
-        let r0 = self.popup.handle(event, Popup);
+        let r0 = self.popup.handle(event, Regular);
         // questionable whether we should do anything else here
         // as this widget doesn't have the focus
         r0

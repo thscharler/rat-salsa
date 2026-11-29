@@ -2,7 +2,7 @@ use crate::mini_salsa::text_input_mock::{TextInputMock, TextInputMockState, text
 /// Popup acts as a container. Has its own focus cycle.
 use crate::variants::calc_dxy;
 use rat_cursor::HasScreenCursor;
-use rat_event::{HandleEvent, Outcome, Popup, Regular, ct_event};
+use rat_event::{HandleEvent, Outcome, Regular, ct_event};
 use rat_focus::{Focus, FocusBuilder, FocusFlag, HasFocus, Navigation};
 use rat_popup::event::PopupOutcome;
 use rat_popup::{PopupConstraint, PopupCore, PopupCoreState};
@@ -177,7 +177,7 @@ impl PopLockMagentaState {
 
 impl HandleEvent<Event, Regular, PopupOutcome> for PopLockMagentaState {
     fn handle(&mut self, event: &Event, _qualifier: Regular) -> PopupOutcome {
-        let r0 = match self.popup.handle(event, Popup) {
+        let r0 = match self.popup.handle(event, Regular) {
             // don't auto hide
             PopupOutcome::Hide => PopupOutcome::Continue,
             r => r,
