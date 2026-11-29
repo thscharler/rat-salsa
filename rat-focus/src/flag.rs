@@ -343,6 +343,10 @@ impl FocusFlag {
     /// This flag is set when handling a mouse-event.
     ///
     /// See [HasFocus::is_obscured()]
+    ///
+    /// __Note__
+    ///
+    /// This test only for visibility, the navigation flag is ignored.
     #[inline]
     pub fn obscured(&self) -> bool {
         self.0.obscured.get()

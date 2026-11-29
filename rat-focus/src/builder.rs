@@ -180,7 +180,7 @@ impl FocusBuilder {
         if let Some(idx) = self.focus_flags.iter().position(|v| *v == flag) {
             focus_debug!(
                 self,
-                "override navigation for {:?} with {:?}",
+                "override navigation for {:#?} with {:?}",
                 flag,
                 navigation
             );
@@ -193,13 +193,13 @@ impl FocusBuilder {
             if self.container_ids.contains(&flag.widget_id()) {
                 focus_debug!(
                     self,
-                    "fail to override navigation for {:?}. This is a container.",
+                    "fail to override navigation for {:#?}. This is a container.",
                     flag,
                 );
             } else {
                 focus_debug!(
                     self,
-                    "fail to override navigation for {:?}. Widget doesn't use this focus-flag",
+                    "fail to override navigation for {:#?}. Widget doesn't use this focus-flag",
                     flag,
                 );
             }
@@ -254,7 +254,7 @@ impl FocusBuilder {
         area: Rect,
         area_z: u16,
     ) -> FocusFlag {
-        focus_debug!(self, "start container {:?}", container_flag);
+        focus_debug!(self, "start container {:#?}", container_flag);
 
         // no duplicates allowed for containers.
         if self.container_ids.contains(&container_flag.widget_id()) {
@@ -290,7 +290,7 @@ impl FocusBuilder {
     /// If the matchup with start() fails.
     ///
     pub fn end(&mut self, tag: FocusFlag) {
-        focus_debug!(self, "end container {:?}", tag);
+        focus_debug!(self, "end container {:#?}", tag);
 
         if !self.container_ids.contains(&tag.widget_id()) {
             panic!("Container has not been started");
@@ -374,13 +374,13 @@ impl FocusBuilder {
             if !matches!(navigable, Navigation::Mouse | Navigation::None) {
                 focus_debug!(self, "{:#?}", self);
                 panic!(
-                    "Duplicate flag is only allowed if the second call uses Navigation::Mouse|Navigation::None. Was {:?}.",
+                    "Duplicate flag is only allowed if the second call uses Navigation::Mouse|Navigation::None. Was {:#?}.",
                     focus
                 )
             }
         }
 
-        focus_debug!(self, "widget {:?}", focus);
+        focus_debug!(self, "widget {:#?}", focus);
 
         self.focus_ids.insert(focus.widget_id());
         self.focus_flags.push(focus);

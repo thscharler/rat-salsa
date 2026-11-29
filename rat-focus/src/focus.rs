@@ -51,6 +51,11 @@ impl Focus {
     /// the previous focused widget. If the focus is
     /// currently set to the given widget it sets the
     /// focus back to the previous widget.
+    ///
+    /// __Note__
+    ///
+    /// This will ignore the [Navigation] flag of the
+    /// currently focused widget.
     pub fn flip_focus(
         &self,
         widget_state: &'_ dyn HasFocus,
@@ -81,12 +86,14 @@ impl Focus {
     /// If this ends up with the same widget as before
     /// gained and lost flags are not set.
     ///
-    /// This will ignore the [Navigation] flag of the
-    /// currently focused widget.
-    ///
     /// You can also use a container-widget for this.
     /// It will set the focus to the first navigable widget
     /// of the container.
+    ///
+    /// __Note__
+    ///
+    /// This will ignore the [Navigation] flag of the
+    /// currently focused widget.
     #[inline]
     pub fn focus(&self, widget_state: &'_ dyn HasFocus) {
         let core = self.core.borrow();
@@ -105,12 +112,14 @@ impl Focus {
     /// If this ends up with the same widget as before
     /// gained and lost flags are not set.
     ///
-    /// This will ignore the [Navigation] flag of the
-    /// currently focused widget.
-    ///
     /// You can also use a container-widget for this.
     /// It will set the focus to the first widget of the
     /// container.
+    ///
+    /// __Note__
+    ///
+    /// This will ignore the [Navigation] flag of the
+    /// currently focused widget.
     #[inline]
     pub fn by_widget_id(&self, widget_id: usize) {
         let core = self.core.borrow();
@@ -127,6 +136,8 @@ impl Focus {
     /// This changes the focus and the gained/lost flags.
     /// If this ends up with the same widget as before
     /// gained and lost flags are not set.
+    ///
+    /// __Note__
     ///
     /// This will ignore the [Navigation] flag of the
     /// currently focused widget.
@@ -146,6 +157,11 @@ impl Focus {
     ///
     /// This will reset the focus, gained and lost flags for
     /// all widgets.
+    ///
+    /// __Note__
+    ///
+    /// This will ignore the [Navigation] flag of the
+    /// currently focused widget.
     #[inline(always)]
     pub fn none(&self) {
         let core = self.core.borrow();
@@ -160,6 +176,11 @@ impl Focus {
     ///   just as [focus](Focus::focus).
     /// * Otherwise it will build a temp Focus and call [first](Focus::first).
     ///   This will work for a container widget too.
+    ///
+    /// __Note__
+    ///
+    /// This will ignore the [Navigation] flag of the
+    /// currently focused widget.
     #[inline(always)]
     pub fn future(&self, widget_state: &'_ dyn HasFocus) {
         let core = self.core.borrow();
@@ -190,6 +211,8 @@ impl Focus {
     /// This changes the focus and the gained/lost flags.
     /// If this ends up with the same widget as before
     /// gained and lost flags are not set.
+    ///
+    /// __Note__
     ///
     /// If the current widget has a [Navigation::Lock], this will
     /// do nothing.
