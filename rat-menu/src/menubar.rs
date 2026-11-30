@@ -184,6 +184,14 @@ impl<'a> Menubar<'a> {
         self
     }
 
+    /// Outer boundary for the popup.
+    /// If not set uses the Buffer area.
+    #[inline]
+    pub fn popup_boundary(mut self, area: Rect) -> Self {
+        self.popup = self.popup.boundary(area);
+        self
+    }
+
     /// Base style for the popup-menu.
     #[inline]
     pub fn popup_style(mut self, style: Style) -> Self {
