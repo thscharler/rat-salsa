@@ -566,6 +566,7 @@ impl MouseFlagsN {
                 for (n, area) in areas.iter().enumerate() {
                     if area.contains((*column, *row).into()) {
                         self.drag.set(Some(n));
+                        break;
                     }
                 }
             }
