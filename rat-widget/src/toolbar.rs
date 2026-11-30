@@ -63,7 +63,6 @@ use ratatui_core::widgets::{StatefulWidget, Widget};
 use ratatui_crossterm::crossterm::event::{Event, KeyEvent, KeyEventKind};
 use ratatui_widgets::block::{Block, BlockExt};
 use std::borrow::Cow;
-use std::mem;
 
 #[derive(Debug)]
 enum Tool<'a> {
@@ -91,6 +90,7 @@ pub struct Toolbar<'a> {
     style: Style,
     block: Option<Block<'a>>,
     spacing: Spacing,
+    horizontal_margin: u16,
     flex: Flex,
     key_style: Option<Style>,
     button_style: ButtonStyle,
@@ -117,6 +117,7 @@ pub struct ToolbarPopup<'a> {
 pub struct ToolbarStyle {
     pub style: Style,
     pub spacing: Option<Spacing>,
+    pub horizontal_margin: Option<u16>,
     pub flex: Option<Flex>,
     pub block: Option<Block<'static>>,
     pub border_style: Option<Style>,
@@ -140,11 +141,19 @@ pub struct ToolbarState {
     /// Area inside the block.
     /// __read only__
     pub inner: Rect,
-
-    /// Tool state.
+    /// Tool state. Will be created during rendering.
+    ///
+    /// __Note__
+    ///
+    /// If there is a mismatch between tool and tool-state
+    /// it will be overwritten. If the len doesn't match
+    /// the number of tools it will be truncated.
+    ///
+    /// __read write__
     pub tools: Vec<ToolState>,
     /// Choices can get the focus. This is to flip back to the
     /// focus before.
+    /// __read only__
     pub focus_before: Option<FocusFlag>,
 
     /// Container focus flag.
@@ -158,6 +167,7 @@ impl Default for ToolbarStyle {
         Self {
             style: Default::default(),
             spacing: Default::default(),
+            horizontal_margin: Default::default(),
             flex: Default::default(),
             block: Default::default(),
             border_style: Default::default(),
@@ -179,6 +189,12 @@ impl<'a> Toolbar<'a> {
     /// Spacing between tools.
     pub fn spacing(mut self, sp: impl Into<Spacing>) -> Self {
         self.spacing = sp.into();
+        self
+    }
+
+    /// Horizontal margin for the layout.
+    pub fn horizontal_margin(mut self, margin: u16) -> Self {
+        self.horizontal_margin = margin;
         self
     }
 
@@ -251,6 +267,12 @@ impl<'a> Toolbar<'a> {
     /// Add some text to the toolbar.
     pub fn text(mut self, text: impl Into<Line<'a>>) -> Self {
         self.tools.push(Tool::Text(text.into()));
+        self
+    }
+
+    /// Add a gap filler.
+    pub fn gap(mut self, gap_text: impl Into<Cow<'a, str>>) -> Self {
+        self.tools.push(Tool::Text(Line::from(gap_text.into())));
         self
     }
 
@@ -375,61 +397,107 @@ enum ToolWidget2<'a> {
 }
 
 fn layout<'a>(
-    mut widget: Toolbar<'a>,
+    widget: Toolbar<'a>,
     area: Rect,
     state: &mut ToolbarState,
 ) -> (Vec<ToolWidget1<'a>>, Vec<ToolWidget2<'a>>) {
     let inner = widget.block.inner_if_some(area);
     let key_style = widget.key_style.unwrap_or_default();
 
+    state
+        .tools
+        .resize_with(widget.tools.len(), || ToolState::None);
+
+    for (n, tool) in widget.tools.iter().enumerate() {
+        match tool {
+            Tool::BasicButton(_, _, hk) => match &mut state.tools[n] {
+                ToolState::BasicButton(_, hotkey) => {
+                    *hotkey = hk.clone();
+                }
+                t => *t = ToolState::BasicButton(ButtonState::default(), hk.clone()),
+            },
+            Tool::BasicCheckbox(_, _, checked, hk) => {
+                match &mut state.tools[n] {
+                    ToolState::BasicCheckbox(_, hotkey) => {
+                        *hotkey = hk.clone();
+                    }
+                    t => *t = ToolState::BasicCheckbox(CheckboxState::default(), hk.clone()),
+                }
+
+                let ToolState::BasicCheckbox(checkbox_state, _) = &mut state.tools[n] else {
+                    unreachable!("invalid_state");
+                };
+                checkbox_state.set_checked(*checked);
+            }
+            Tool::BasicChoice(_, _, selected, hk) => {
+                match &mut state.tools[n] {
+                    ToolState::BasicChoice(_, hotkey) => {
+                        *hotkey = hk.clone();
+                    }
+                    t => *t = ToolState::BasicChoice(ChoiceState::default(), hk.clone()),
+                }
+
+                let ToolState::BasicChoice(choice_state, _) = &mut state.tools[n] else {
+                    unreachable!("invalid_state");
+                };
+                if !choice_state.is_popup_active() {
+                    choice_state.set_value(*selected);
+                }
+            }
+            Tool::Text(_) => match &mut state.tools[n] {
+                ToolState::Text => {}
+                t => *t = ToolState::Text,
+            },
+        }
+    }
+
     enum ToolLayout<'a> {
         BasicButton(Button<'a>),
         BasicCheckbox(Checkbox<'a>),
-        BasicChoice(Line<'a>, Choice<'a>, usize),
+        BasicChoice(Line<'a>, Choice<'a>),
         BasicText(Line<'a>),
     }
 
     let mut tools = Vec::with_capacity(widget.tools.len());
     let mut layout = Vec::with_capacity(widget.tools.len());
-    for tool in &mut widget.tools {
+    for tool in widget.tools {
         match tool {
-            Tool::BasicButton(k, t, _) => {
-                let text = Line::from_iter([
-                    Span::from(mem::take(k)).style(key_style.clone()),
-                    Span::from(mem::take(t)),
+            Tool::BasicButton(key_txt, button_txt, _) => {
+                let button_txt = Line::from_iter([
+                    Span::from(key_txt).style(key_style.clone()),
+                    Span::from(button_txt),
                 ]);
-                let b = Button::new(text).styles(widget.button_style.clone());
-                let w = b.width();
-                tools.push(ToolLayout::BasicButton(b));
-                layout.push(Constraint::Length(w));
+                let button = Button::new(button_txt).styles(widget.button_style.clone());
+                let width = button.width();
+                tools.push(ToolLayout::BasicButton(button));
+                layout.push(Constraint::Length(width));
             }
-            Tool::BasicCheckbox(k, t, c, _) => {
+            Tool::BasicCheckbox(key_txt, checkbox_txt, _, _) => {
                 let text = Line::from_iter([
-                    Span::from(mem::take(k)).style(key_style.clone()),
-                    Span::from(mem::take(t)),
+                    Span::from(key_txt).style(key_style.clone()),
+                    Span::from(checkbox_txt),
                 ]);
-                let c = Checkbox::new()
+                let checkbox = Checkbox::new()
                     .text(text)
-                    .checked(*c)
                     .styles(widget.checkbox_style.clone());
-                let w = c.width();
-                tools.push(ToolLayout::BasicCheckbox(c));
-                layout.push(Constraint::Length(w));
+                let width = checkbox.width();
+                tools.push(ToolLayout::BasicCheckbox(checkbox));
+                layout.push(Constraint::Length(width));
             }
-            Tool::BasicChoice(k, i, s, _) => {
-                let k = Line::from(mem::take(k)).style(key_style.clone());
-                let c = Choice::new()
-                    .items(mem::take(i).into_iter().enumerate())
+            Tool::BasicChoice(key_txt, choice_items, _, _) => {
+                let key_txt = Line::from(key_txt).style(key_style.clone());
+                let choice = Choice::new()
+                    .items(choice_items.into_iter().enumerate())
                     .popup_scroll(Scroll::new())
                     .styles(widget.choice_style.clone());
-                let w = k.width() as u16 + c.width();
-                tools.push(ToolLayout::BasicChoice(k, c, *s));
-                layout.push(Constraint::Length(w));
+                let width = key_txt.width() as u16 + choice.width();
+                tools.push(ToolLayout::BasicChoice(key_txt, choice));
+                layout.push(Constraint::Length(width));
             }
-            Tool::Text(t) => {
-                let w = t.width() as u16;
-                tools.push(ToolLayout::BasicText(mem::take(t)));
-                layout.push(Constraint::Length(w));
+            Tool::Text(text) => {
+                let width = text.width() as u16;
+                tools.push(ToolLayout::BasicText(text));
+                layout.push(Constraint::Length(width));
             }
         }
     }
@@ -437,78 +505,39 @@ fn layout<'a>(
     let ll = Layout::horizontal(&layout)
         .spacing(widget.spacing)
         .flex(widget.flex)
-        .horizontal_margin(0)
+        .horizontal_margin(widget.horizontal_margin)
         .split(inner);
 
     let mut widgets1 = Vec::with_capacity(ll.len());
     let mut widgets2 = Vec::with_capacity(ll.len());
 
-    state.tools.resize_with(tools.len(), || ToolState::None);
-
     for (n, tool) in tools.into_iter().enumerate() {
-        let hk = match &widget.tools[n] {
-            Tool::BasicButton(_, _, k) => k.clone(),
-            Tool::BasicCheckbox(_, _, _, k) => k.clone(),
-            Tool::BasicChoice(_, _, _, k) => k.clone(),
-            Tool::Text(_) => None,
-        };
-
         match tool {
-            ToolLayout::BasicButton(b) => {
-                match &mut state.tools[n] {
-                    ToolState::BasicButton(_, hotkey) => {
-                        *hotkey = hk;
-                    }
-                    t => *t = ToolState::BasicButton(ButtonState::default(), hk),
-                }
-
-                widgets1.push(ToolWidget1::BasicButton(ll[n], b));
+            ToolLayout::BasicButton(button) => {
+                let area = ll[n];
+                widgets1.push(ToolWidget1::BasicButton(area, button));
                 widgets2.push(ToolWidget2::None);
             }
-            ToolLayout::BasicCheckbox(c) => {
-                match &mut state.tools[n] {
-                    ToolState::BasicCheckbox(_, hotkey) => {
-                        *hotkey = hk;
-                    }
-                    t => *t = ToolState::BasicCheckbox(CheckboxState::default(), hk),
-                }
-
-                widgets1.push(ToolWidget1::BasicCheckbox(ll[n], c));
+            ToolLayout::BasicCheckbox(check) => {
+                let area = ll[n];
+                widgets1.push(ToolWidget1::BasicCheckbox(area, check));
                 widgets2.push(ToolWidget2::None);
             }
-            ToolLayout::BasicChoice(k, c, selected) => {
-                match &mut state.tools[n] {
-                    ToolState::BasicChoice(_, hotkey) => {
-                        *hotkey = hk;
-                    }
-                    t => *t = ToolState::BasicChoice(ChoiceState::default(), hk),
-                }
-
-                let ToolState::BasicChoice(choice_state, _) = &mut state.tools[n] else {
-                    unreachable!("invalid_state");
-                };
-                if !choice_state.is_popup_active() {
-                    choice_state.set_value(selected);
-                }
-
-                let key_len = k.width() as u16;
-                let (w, p) = c.into_widgets();
-
+            ToolLayout::BasicChoice(key_txt, choice) => {
+                let key_len = key_txt.width() as u16;
+                let (choice, choice_popup) = choice.into_widgets();
+                let area = ll[n];
                 widgets1.push(ToolWidget1::BasicChoice(
-                    ll[n],
-                    Paired::new(PairedWidget::new(k), w)
+                    area,
+                    Paired::new(PairedWidget::new(key_txt), choice)
                         .spacing(0)
                         .split(PairSplit::Fix1(key_len)),
                 ));
-                widgets2.push(ToolWidget2::BasicChoice(p));
+                widgets2.push(ToolWidget2::BasicChoice(choice_popup));
             }
-            ToolLayout::BasicText(t) => {
-                match &mut state.tools[n] {
-                    ToolState::Text => {}
-                    t => *t = ToolState::Text,
-                }
-
-                widgets1.push(ToolWidget1::Text(ll[n], t));
+            ToolLayout::BasicText(text) => {
+                let area = ll[n];
+                widgets1.push(ToolWidget1::Text(area, text));
                 widgets2.push(ToolWidget2::None);
             }
         }
@@ -532,26 +561,26 @@ impl<'a> StatefulWidget for ToolbarWidget<'a> {
 
         for (n, w) in self.tools.into_iter().enumerate() {
             match w {
-                ToolWidget1::BasicButton(area, w) => {
+                ToolWidget1::BasicButton(area, widget) => {
                     let ToolState::BasicButton(state, _) = &mut state.tools[n] else {
                         panic!("state doesn't match tool-widget");
                     };
-                    w.render(area, buf, state);
+                    widget.render(area, buf, state);
                 }
-                ToolWidget1::BasicCheckbox(area, w) => {
+                ToolWidget1::BasicCheckbox(area, widget) => {
                     let ToolState::BasicCheckbox(state, _) = &mut state.tools[n] else {
                         panic!("state doesn't match tool-widget");
                     };
-                    w.render(area, buf, state);
+                    widget.render(area, buf, state);
                 }
-                ToolWidget1::BasicChoice(area, w) => {
+                ToolWidget1::BasicChoice(area, widget) => {
                     let ToolState::BasicChoice(state, _) = &mut state.tools[n] else {
                         panic!("state doesn't match tool-widget");
                     };
-                    w.render(area, buf, &mut PairedState::new(&mut (), state));
+                    widget.render(area, buf, &mut PairedState::new(&mut (), state));
                 }
-                ToolWidget1::Text(area, w) => {
-                    w.render(area, buf);
+                ToolWidget1::Text(area, widget) => {
+                    widget.render(area, buf);
                 }
             }
         }
@@ -662,6 +691,11 @@ impl ToolState {
 }
 
 /// Result type for event-handling.
+///
+/// __Note__
+///
+/// The index given with Pressed, Checked and Selected
+/// is counted separate for each tool. In order of addition.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 #[non_exhaustive]
 pub enum ToolbarOutcome {
@@ -713,33 +747,51 @@ impl From<ToolbarOutcome> for Outcome {
 impl<'a> HandleEvent<Event, Regular, ToolbarOutcome> for ToolbarState {
     fn handle(&mut self, event: &Event, _: Regular) -> ToolbarOutcome {
         if let Event::Key(event) = event {
-            for (n, tool) in self.tools.iter_mut().enumerate() {
+            let mut n_button = 0;
+            let mut n_checkbox = 0;
+            for tool in self.tools.iter_mut() {
                 let Some(hotkey) = tool.hotkey() else {
                     continue;
                 };
-                if event.code == hotkey.code && event.modifiers == hotkey.modifiers {
-                    match tool {
-                        ToolState::None => {}
-                        ToolState::BasicButton(w, _) => event_flow!(
-                            return {
+                match tool {
+                    ToolState::None => {}
+                    ToolState::BasicButton(w, _) => event_flow!(
+                        return {
+                            let r = if event.code == hotkey.code
+                                && event.modifiers == hotkey.modifiers
+                            {
                                 match w.pressed(event.kind == KeyEventKind::Press) {
-                                    ButtonOutcome::Pressed => ToolbarOutcome::Pressed(n),
+                                    ButtonOutcome::Pressed => ToolbarOutcome::Pressed(n_button),
                                     r => ToolbarOutcome::from(Outcome::from(r)),
                                 }
-                            }
-                        ),
-                        ToolState::BasicCheckbox(w, _) => event_flow!(
-                            return {
+                            } else {
+                                ToolbarOutcome::Continue
+                            };
+                            n_button += 1;
+                            r
+                        }
+                    ),
+                    ToolState::BasicCheckbox(w, _) => event_flow!(
+                        return {
+                            let r = if event.code == hotkey.code
+                                && event.modifiers == hotkey.modifiers
+                            {
                                 if event.kind == KeyEventKind::Press {
                                     w.flip_checked();
-                                    ToolbarOutcome::Checked(n, w.value())
+                                    ToolbarOutcome::Checked(n_checkbox, w.value())
                                 } else {
                                     ToolbarOutcome::Unchanged
                                 }
-                            }
-                        ),
-                        ToolState::BasicChoice(w, _) => event_flow!(
-                            return {
+                            } else {
+                                ToolbarOutcome::Continue
+                            };
+                            n_checkbox += 1;
+                            r
+                        }
+                    ),
+                    ToolState::BasicChoice(w, _) => event_flow!(
+                        return {
+                            if event.code == hotkey.code && event.modifiers == hotkey.modifiers {
                                 if event.kind == KeyEventKind::Press {
                                     if let Some(focus) = self.container.focus() {
                                         focus.flip_focus(w, &mut self.focus_before);
@@ -751,51 +803,66 @@ impl<'a> HandleEvent<Event, Regular, ToolbarOutcome> for ToolbarState {
                                 } else {
                                     ToolbarOutcome::Unchanged
                                 }
+                            } else {
+                                ToolbarOutcome::Continue
                             }
-                        ),
-                        ToolState::Text => {}
-                    }
+                        }
+                    ),
+                    ToolState::Text => {}
                 }
             }
         }
 
-        for (n, w) in self.tools.iter_mut().enumerate() {
+        let mut n_button = 0;
+        let mut n_checkbox = 0;
+        let mut n_choice = 0;
+        for w in self.tools.iter_mut() {
             match w {
                 ToolState::None => {}
                 ToolState::BasicButton(w, _) => event_flow!(
-                    return match w.handle(event, Regular) {
-                        ButtonOutcome::Pressed => ToolbarOutcome::Pressed(n),
-                        r => ToolbarOutcome::from(Outcome::from(r)),
+                    return {
+                        let r = match w.handle(event, Regular) {
+                            ButtonOutcome::Pressed => ToolbarOutcome::Pressed(n_button),
+                            r => ToolbarOutcome::from(Outcome::from(r)),
+                        };
+                        n_button += 1;
+                        r
                     }
                 ),
                 ToolState::BasicCheckbox(w, _) => event_flow!(
-                    return match w.handle(event, Regular) {
-                        CheckOutcome::Value => ToolbarOutcome::Checked(n, w.value()),
-                        r => ToolbarOutcome::from(Outcome::from(r)),
+                    return {
+                        let r = match w.handle(event, Regular) {
+                            CheckOutcome::Value => ToolbarOutcome::Checked(n_checkbox, w.value()),
+                            r => ToolbarOutcome::from(Outcome::from(r)),
+                        };
+                        n_checkbox += 1;
+                        r
                     }
                 ),
                 ToolState::BasicChoice(w, _) => event_flow!(
-                    return match w.handle(event, Regular) {
-                        ChoiceOutcome::Value | ChoiceOutcome::Changed => {
-                            if !w.is_popup_active() {
-                                if let Some(focus) = self.container.focus() {
-                                    if let Some(focus_before) = self.focus_before.as_ref() {
-                                        focus.focus(focus_before);
+                    return {
+                        let r = match w.handle(event, Regular) {
+                            ChoiceOutcome::Value | ChoiceOutcome::Changed => {
+                                if !w.is_popup_active() {
+                                    if let Some(focus) = self.container.focus() {
+                                        if let Some(focus_before) = self.focus_before.as_ref() {
+                                            focus.focus(focus_before);
+                                        } else {
+                                            focus.next();
+                                        }
                                     } else {
-                                        focus.next();
+                                        self.container.set(false);
+                                        w.focus.set(false);
                                     }
+                                    ToolbarOutcome::Selected(n_choice, w.value())
                                 } else {
-                                    self.container.set(false);
-                                    w.focus.set(false);
+                                    ToolbarOutcome::Changed
                                 }
-                                ToolbarOutcome::Selected(n, w.value())
-                            } else {
-                                ToolbarOutcome::Changed
                             }
-                        }
-                        r => {
-                            ToolbarOutcome::from(Outcome::from(r))
-                        }
+                            r => ToolbarOutcome::from(Outcome::from(r)),
+                        };
+                        n_choice += 1;
+                        r
                     }
                 ),
                 ToolState::Text => {}
@@ -808,40 +875,53 @@ impl<'a> HandleEvent<Event, Regular, ToolbarOutcome> for ToolbarState {
 
 impl<'a> HandleEvent<Event, MouseOnly, ToolbarOutcome> for ToolbarState {
     fn handle(&mut self, event: &Event, _: MouseOnly) -> ToolbarOutcome {
-        for (n, w) in self.tools.iter_mut().enumerate() {
+        let mut n_button = 0;
+        let mut n_checkbox = 0;
+        let mut n_choice = 0;
+        for w in self.tools.iter_mut() {
             match w {
                 ToolState::None => {}
                 ToolState::BasicButton(w, _) => event_flow!(
-                    return match w.handle(event, MouseOnly) {
-                        ButtonOutcome::Pressed => ToolbarOutcome::Pressed(n),
-                        r => ToolbarOutcome::from(Outcome::from(r)),
+                    return {
+                        let r = match w.handle(event, MouseOnly) {
+                            ButtonOutcome::Pressed => ToolbarOutcome::Pressed(n_button),
+                            r => ToolbarOutcome::from(Outcome::from(r)),
+                        };
+                        n_button += 1;
+                        r
                     }
                 ),
                 ToolState::BasicCheckbox(w, _) => event_flow!(
-                    return match w.handle(event, MouseOnly) {
-                        CheckOutcome::Value => ToolbarOutcome::Checked(n, w.value()),
-                        r => ToolbarOutcome::from(Outcome::from(r)),
+                    return {
+                        let r = match w.handle(event, MouseOnly) {
+                            CheckOutcome::Value => ToolbarOutcome::Checked(n_checkbox, w.value()),
+                            r => ToolbarOutcome::from(Outcome::from(r)),
+                        };
+                        n_checkbox += 1;
+                        r
                     }
                 ),
                 ToolState::BasicChoice(w, _) => event_flow!(
-                    return match w.handle(event, MouseOnly) {
-                        ChoiceOutcome::Value | ChoiceOutcome::Changed => {
-                            if !w.is_popup_active() {
-                                if let Some(focus) = self.container.focus() {
-                                    if let Some(focus_before) = self.focus_before.as_ref() {
-                                        focus.focus(focus_before);
-                                    } else {
-                                        focus.next();
+                    return {
+                        let r = match w.handle(event, MouseOnly) {
+                            ChoiceOutcome::Value | ChoiceOutcome::Changed => {
+                                if !w.is_popup_active() {
+                                    if let Some(focus) = self.container.focus() {
+                                        if let Some(focus_before) = self.focus_before.as_ref() {
+                                            focus.focus(focus_before);
+                                        } else {
+                                            focus.next();
+                                        }
                                     }
+                                    ToolbarOutcome::Selected(n_choice, w.value())
+                                } else {
+                                    ToolbarOutcome::Changed
                                 }
-                                ToolbarOutcome::Selected(n, w.value())
-                            } else {
-                                ToolbarOutcome::Changed
                             }
-                        }
-                        r => {
-                            ToolbarOutcome::from(Outcome::from(r))
-                        }
+                            r => ToolbarOutcome::from(Outcome::from(r)),
+                        };
+                        n_choice += 1;
+                        r
                     }
                 ),
                 ToolState::Text => {}

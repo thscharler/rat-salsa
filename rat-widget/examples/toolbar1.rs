@@ -70,6 +70,7 @@ fn render(
         .hotkey(KeyEvent::new(KeyCode::F(1), KeyModifiers::NONE))
         .button("F2", "Function")
         .hotkey(KeyEvent::new(KeyCode::F(2), KeyModifiers::NONE))
+        .gap("_._._")
         .checkbox("A", "nticipate", state.anticipate)
         .hotkey(KeyEvent::new(KeyCode::Char('a'), KeyModifiers::NONE))
         .button("F3", "Function")
@@ -80,7 +81,6 @@ fn render(
         .hotkey(KeyEvent::new(KeyCode::F(7), KeyModifiers::NONE))
         .styles(ctx.theme.style(WidgetStyle::TOOLBAR))
         .into_widgets(l0[0], &mut state.tools);
-
     w.render(l0[0], buf, &mut state.tools);
 
     let mut txt_area = l0[1];
@@ -109,29 +109,29 @@ fn event(
 
     match state.tools.handle(event, Regular) {
         ToolbarOutcome::Pressed(0) => event_flow!({
-            ctx.status[0] = "button 1".into();
+            ctx.status[0] = "button 0".into();
             Outcome::Changed
         }),
         ToolbarOutcome::Pressed(1) => event_flow!({
+            ctx.status[0] = "button 1".into();
+            Outcome::Changed
+        }),
+        ToolbarOutcome::Checked(0, v) => event_flow!({
+            state.anticipate = v;
+            ctx.status[0] = format!("checked {} {}", 0, v);
+            Outcome::Changed
+        }),
+        ToolbarOutcome::Pressed(2) => event_flow!({
             ctx.status[0] = "button 2".into();
             Outcome::Changed
         }),
-        ToolbarOutcome::Checked(2, v) => event_flow!({
-            state.anticipate = v;
-            ctx.status[0] = format!("checked {} {}", 2, v);
-            Outcome::Changed
-        }),
-        ToolbarOutcome::Pressed(3) => event_flow!({
-            ctx.status[0] = "button 3".into();
-            Outcome::Changed
-        }),
-        ToolbarOutcome::Checked(4, v) => event_flow!({
+        ToolbarOutcome::Checked(1, v) => event_flow!({
             state.beatification = v;
-            ctx.status[0] = format!("checked {} {}", 4, v);
+            ctx.status[0] = format!("checked {} {}", 1, v);
             Outcome::Changed
         }),
-        ToolbarOutcome::Selected(5, m) => event_flow!({
-            ctx.status[0] = format!("selected {} {}", 5, m);
+        ToolbarOutcome::Selected(0, m) => event_flow!({
+            ctx.status[0] = format!("selected {} {}", 0, m);
             state.chosen = m;
             Outcome::Changed
         }),
