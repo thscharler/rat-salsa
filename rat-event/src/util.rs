@@ -376,15 +376,20 @@ impl MouseFlags {
                                     self.time.set(Some(SystemTime::now()));
                                     self.click.set(Clicks::Down1(0));
                                     break 'f false;
+                                } else {
+                                    self.click.set(Clicks::Down2(0));
+                                    break 'f false;
                                 }
+                            } else {
+                                break 'f false;
                             }
                         }
                         _ => {
                             self.time.set(Some(SystemTime::now()));
                             self.click.set(Clicks::Down1(0));
+                            break 'f false;
                         }
                     }
-                    break 'f false;
                 } else {
                     self.time.set(None);
                     self.click.set(Clicks::None);
@@ -403,11 +408,7 @@ impl MouseFlags {
                             self.click.set(Clicks::Up1(0));
                             break 'f false;
                         }
-                        Clicks::Up1(_) => {
-                            self.click.set(Clicks::None);
-                            break 'f true;
-                        }
-                        Clicks::Down2(_) => {
+                        Clicks::Up1(_) | Clicks::Down2(_) => {
                             self.click.set(Clicks::None);
                             break 'f true;
                         }
@@ -655,25 +656,29 @@ impl MouseFlagsN {
                                         self.time.set(Some(SystemTime::now()));
                                         self.click.set(Clicks::Down1(n));
                                         break 'f false;
+                                    } else {
+                                        if n == v {
+                                            self.click.set(Clicks::Down2(n));
+                                            break 'f false;
+                                        } else {
+                                            self.click.set(Clicks::Down1(n));
+                                            break 'f false;
+                                        }
                                     }
-                                }
-                                if n == v {
-                                    self.click.set(Clicks::Down2(n));
-                                } else {
-                                    self.click.set(Clicks::None);
                                 }
                             }
                             _ => {
                                 self.time.set(Some(SystemTime::now()));
                                 self.click.set(Clicks::Down1(n));
+                                break 'f false;
                             }
                         }
-                        break 'f false;
                     }
                 }
+                // for:else
                 self.time.set(None);
                 self.click.set(Clicks::None);
-                false
+                break 'f false;
             }
             MouseEvent {
                 kind: MouseEventKind::Up(MouseButton::Left),
@@ -687,35 +692,31 @@ impl MouseFlagsN {
                             Clicks::Down1(v) => {
                                 if n == v {
                                     self.click.set(Clicks::Up1(v));
+                                    break 'f false;
                                 } else {
                                     self.click.set(Clicks::None);
+                                    break 'f false;
                                 }
                             }
-                            Clicks::Up1(v) => {
+                            Clicks::Up1(v) | Clicks::Down2(v) => {
                                 if n == v {
                                     self.click.set(Clicks::None);
                                     break 'f true;
                                 } else {
                                     self.click.set(Clicks::None);
-                                }
-                            }
-                            Clicks::Down2(v) => {
-                                if n == v {
-                                    self.click.set(Clicks::None);
-                                    break 'f true;
-                                } else {
-                                    self.click.set(Clicks::None);
+                                    break 'f false;
                                 }
                             }
                             _ => {
                                 self.click.set(Clicks::None);
+                                break 'f false;
                             }
                         }
-                        break 'f false;
                     }
                 }
+                // for:else
                 self.click.set(Clicks::None);
-                false
+                break 'f false;
             }
             _ => false,
         }
