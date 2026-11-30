@@ -203,7 +203,6 @@ fn choice(th: &SalsaTheme) -> rat_widget::choice::ChoiceStyle {
         style: th.style(Style::INPUT),
         select: Some(th.style(Style::INPUT_SELECT)),
         focus: Some(th.style(Style::INPUT_FOCUS)),
-        hover: Some(th.style(Style::SELECT)),
         popup_style: Some(th.style(Style::POPUP_BASE)),
         popup_border: Some(th.style(Style::POPUP_BORDER_FG)),
         popup_scroll: Some(th.style(WidgetStyle::SCROLL_POPUP)),
