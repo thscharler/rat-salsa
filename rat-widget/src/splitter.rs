@@ -759,12 +759,22 @@ impl Clone for SplitState {
 impl HasFocus for SplitState {
     fn build(&self, builder: &mut FocusBuilder) {
         if matches!(self.split_type, SplitType::Scroll | SplitType::Widget) {
-            for area in &self.splitline_areas {
-                builder.leaf_with_flags(self.focus(), *area, 1, self.navigable());
+            for (n, area) in self.splitline_areas.iter().enumerate() {
+                let nav = if n == 0 {
+                    self.navigable()
+                } else {
+                    Navigation::Mouse
+                };
+                builder.leaf_with_flags(self.focus(), *area, 1, nav);
             }
         } else {
-            for area in &self.splitline_areas {
-                builder.leaf_with_flags(self.focus(), *area, 0, self.navigable());
+            for (n, area) in self.splitline_areas.iter().enumerate() {
+                let nav = if n == 0 {
+                    self.navigable()
+                } else {
+                    Navigation::Mouse
+                };
+                builder.leaf_with_flags(self.focus(), *area, 0, nav);
             }
         }
     }
