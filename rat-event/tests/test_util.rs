@@ -1,4 +1,4 @@
-use rat_event::util::{column_at, column_at_drag, row_at, row_at_drag};
+use rat_event::util::{column_at, column_at_drag, item_at, row_at, row_at_drag};
 use ratatui_core::layout::Rect;
 
 #[test]
@@ -161,4 +161,27 @@ fn test_cols_empty1() {
     assert_eq!(column_at_drag(area, &cols, 11), Err(1));
     assert_eq!(column_at_drag(area, &cols, 19), Err(9));
     assert_eq!(column_at_drag(area, &cols, 16384), Err(16374));
+}
+
+#[test]
+fn test_item_at() {
+    let areas = [
+        Rect::new(5, 5, 10, 5),
+        Rect::new(5, 10, 10, 5),
+        Rect::new(5, 15, 10, 10),
+        Rect::new(5, 20, 10, 5),
+    ];
+
+    assert_eq!(item_at(&areas, 0, 0), None);
+    assert_eq!(item_at(&areas, 5, 5), Some(0));
+    assert_eq!(item_at(&areas, 14, 5), Some(0));
+    assert_eq!(item_at(&areas, 15, 5), None);
+    assert_eq!(item_at(&areas, 5, 9), Some(0));
+    assert_eq!(item_at(&areas, 5, 10), Some(1));
+
+    assert_eq!(item_at(&areas, 5, 15), Some(2));
+    assert_eq!(item_at(&areas, 5, 19), Some(2));
+    assert_eq!(item_at(&areas, 5, 20), Some(2)); // first match
+    assert_eq!(item_at(&areas, 5, 24), Some(2)); // first match
+    assert_eq!(item_at(&areas, 5, 25), None);
 }
