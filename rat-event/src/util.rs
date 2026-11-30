@@ -247,7 +247,7 @@ impl MouseFlags {
         }
     }
 
-    /// Resets the hover flags.
+    /// Resets the drag flags.
     pub fn clear_drag(&self) -> bool {
         let drag = self.drag.get();
         self.drag.set(false);
@@ -290,8 +290,11 @@ impl MouseFlags {
                 if area.contains((*column, *row).into()) {
                     self.drag.set(true);
                 } else {
+                    // can happen when the mouse is dragged
+                    // outside the os window
                     self.drag.set(false);
                 }
+                false
             }
             MouseEvent {
                 kind: MouseEventKind::Drag(MouseButton::Left),
@@ -299,7 +302,9 @@ impl MouseFlags {
                 ..
             } if *modifiers == filter => {
                 if self.drag.get() {
-                    return true;
+                    true
+                } else {
+                    false
                 }
             }
             MouseEvent {
@@ -307,10 +312,11 @@ impl MouseFlags {
                 ..
             } => {
                 self.drag.set(false);
+                false
             }
-
-            _ => {}
+            _ => false,
         }
+    }
 
         false
     }
