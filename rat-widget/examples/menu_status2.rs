@@ -4,7 +4,7 @@ use rat_menu::event::MenuOutcome;
 use rat_menu::menuline;
 use rat_menu::menuline::{MenuLine, MenuLineState};
 use rat_theme4::palette::Colors;
-use rat_theme4::{StyleName, WidgetStyle, create_salsa_theme};
+use rat_theme4::{RatWidgetColor, StyleName, WidgetStyle, create_salsa_theme};
 use rat_widget::event::Outcome;
 use rat_widget::layout::layout_middle;
 use rat_widget::msgdialog;
@@ -12,8 +12,8 @@ use rat_widget::msgdialog::{MsgDialog, MsgDialogState};
 use rat_widget::statusline_stacked::{SLANT_BL_TR, SLANT_TL_BR, StatusLineStacked};
 use ratatui_core::buffer::Buffer;
 use ratatui_core::layout::{Constraint, Layout, Rect};
-use ratatui_core::style::Style;
-use ratatui_core::text::Span;
+use ratatui_core::style::{Color, Style};
+use ratatui_core::text::{Line, Span};
 use ratatui_core::widgets::{StatefulWidget, Widget};
 use ratatui_crossterm::crossterm::event::Event;
 use std::iter::repeat_with;
@@ -136,43 +136,43 @@ fn stacked_1(buf: &mut Buffer, area: Rect, ctx: &mut MiniSalsaState, state: &mut
         _ => unreachable!(),
     };
 
+    let start_style_1 = Style::new().fg(pal.color(Colors::TextDark, 3)).bg(color_0);
+    let start_style_2 = Style::new().fg(pal.color(Colors::TextDark, 3)).bg(color_1);
+    let end_style = Style::new().fg(pal.color(Colors::TextDark, 3)).bg(color_3);
+
+    fn slant_start(c1: Color, c2: Color) -> Line<'static> {
+        Line::from_iter([Span::from(SLANT_TL_BR).style(Style::new().bg(c2).fg(c1))])
+    }
+
+    fn slant_end(c1: Color, c2: Color) -> Line<'static> {
+        Line::from_iter([
+            Span::from(SLANT_BL_TR).style(Style::new().bg(c1).fg(c2)),
+            Span::from(SLANT_BL_TR).style(Style::new().bg(c2).fg(c1)),
+        ])
+    }
+
+    fn slant_end2(c1: Color, c2: Color) -> Line<'static> {
+        Line::from(Span::from(SLANT_BL_TR).style(Style::new().bg(c2).fg(c1)))
+    }
+
+    let end_1 = Span::from(format!("R[{}][{:.0?} ", ctx.frame, ctx.last_render));
+    let end_2 = Span::from(format!("E[{}][{:.0?}", ctx.event_cnt, ctx.last_event));
+    let end_3 = Span::from(format!("MSG[{}", state.msg_count));
+
     StatusLineStacked::new()
         .style(ctx.theme.style(Style::STATUS_BASE))
-        .start(
-            Span::from(" WESTINGHOUSE[STATUS]2 ")
-                .style(Style::new().fg(pal.color(Colors::TextDark, 3)).bg(color_0)),
-            Span::from(SLANT_TL_BR).style(Style::new().fg(color_0).bg(color_1)),
-        )
-        .start(
-            Span::from(mode_str).style(Style::new().fg(pal.color(Colors::TextDark, 3)).bg(color_1)),
-            Span::from(SLANT_TL_BR).style(Style::new().fg(color_1)),
-        )
+        .start_bare(Span::from(" WESTINGHOUSE[STATUS]2 ").style(start_style_1))
+        .start_gap(slant_start(color_0, color_1))
+        .start_bare(Span::from(mode_str).style(start_style_2))
+        .start_gap(slant_start(color_1, pal.color_alias(Color::STATUS_BASE_BG)))
         .center_margin(1)
         .center(ctx.status[0].as_str())
-        .end(
-            Span::from(format!("R[{}][{:.0?} ", ctx.frame, ctx.last_render))
-                .style(Style::new().fg(pal.color(Colors::TextDark, 3)).bg(color_3)),
-            Span::from(SLANT_BL_TR).style(Style::new().fg(color_3).bg(color_4)),
-        )
-        .end(
-            "",
-            Span::from(SLANT_BL_TR).style(Style::new().fg(color_4).bg(color_3)),
-        )
-        .end(
-            Span::from(format!("E[{}][{:.0?}", ctx.event_cnt, ctx.last_event))
-                .style(Style::new().fg(pal.color(Colors::TextDark, 3)).bg(color_3)),
-            Span::from(SLANT_BL_TR).style(Style::new().fg(color_3).bg(color_4)),
-        )
-        .end(
-            "",
-            Span::from(SLANT_BL_TR).style(Style::new().fg(color_4).bg(color_3)),
-        )
-        .end(
-            Span::from(format!("MSG[{}", state.msg_count))
-                .style(Style::new().fg(pal.color(Colors::TextDark, 3)).bg(color_3)),
-            Span::from(SLANT_BL_TR).style(Style::new().fg(color_3).bg(color_4)),
-        )
-        .end("", Span::from(SLANT_BL_TR).style(Style::new().fg(color_4)))
+        .end_bare(end_1.style(end_style))
+        .end_gap(slant_end(color_3, color_4))
+        .end_bare(end_2.style(end_style))
+        .end_gap(slant_end(color_3, color_4))
+        .end_bare(end_3.style(Style::new().fg(pal.color(Colors::TextDark, 3)).bg(color_3)))
+        .end_gap(slant_end2(color_3, color_4))
         .render(area, buf);
 }
 

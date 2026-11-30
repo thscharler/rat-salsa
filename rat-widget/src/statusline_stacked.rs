@@ -74,10 +74,15 @@ pub const SLANT_BL_TR: &str = "\u{e0ba}";
 #[derive(Debug, Default, Clone)]
 pub struct StatusLineStacked<'a> {
     style: Style,
-    left: Vec<(Line<'a>, Line<'a>)>,
+
+    start_spacing: u16,
     center_margin: u16,
+    end_spacing: u16,
+
+    start: Vec<Line<'a>>,
     center: Line<'a>,
-    right: Vec<(Line<'a>, Line<'a>)>,
+    end: Vec<Line<'a>>,
+
     phantom: PhantomData<&'a ()>,
 }
 
@@ -92,43 +97,82 @@ impl<'a> StatusLineStacked<'a> {
         self
     }
 
+    /// Spacing between status elements in the
+    /// left/start group.
+    pub fn start_spacing(mut self, spacing: u16) -> Self {
+        self.start_spacing = spacing;
+        self
+    }
+
     /// Add to the start group of status flags.
-    /// These stack from left to right.
+    /// These stack from left to right in the order
+    /// of adding.
+    ///
+    /// Gap filler is rendered *right* of the text.
     pub fn start(mut self, text: impl Into<Line<'a>>, gap: impl Into<Line<'a>>) -> Self {
-        self.left.push((text.into(), gap.into()));
+        self.start.push(text.into());
+        self.start.push(gap.into());
         self
     }
 
     /// Add to the start group of status flags.
-    /// These stack from left to right.
+    /// These stack from left to right in the order
+    /// of adding.
     pub fn start_bare(mut self, text: impl Into<Line<'a>>) -> Self {
-        self.left.push((text.into(), "".into()));
+        self.start.push(text.into());
         self
     }
 
-    /// Margin around centered text.
+    /// Add a gap filler to the start group.
+    pub fn start_gap(mut self, gap: impl Into<Line<'a>>) -> Self {
+        self.start.push(gap.into());
+        self
+    }
+
+    /// Margin around centered text rendered in x
     pub fn center_margin(mut self, margin: u16) -> Self {
         self.center_margin = margin;
         self
     }
 
     /// Centered text.
+    ///
+    /// Renders a single Line in the area left over between the
+    /// start and end elements.
     pub fn center(mut self, text: impl Into<Line<'a>>) -> Self {
         self.center = text.into();
         self
     }
 
-    /// Add to the end group of status flags.
-    /// These stack from right to left.
-    pub fn end(mut self, text: impl Into<Line<'a>>, gap: impl Into<Line<'a>>) -> Self {
-        self.right.push((text.into(), gap.into()));
+    /// Spacing between status elements in the
+    /// right/end group.
+    pub fn end_spacing(mut self, spacing: u16) -> Self {
+        self.end_spacing = spacing;
         self
     }
 
     /// Add to the end group of status flags.
-    /// These stack from right to left.
+    /// These stack from right to left in the order
+    /// of adding.
+    ///
+    /// Gap filler is rendered *left* of the text.
+    pub fn end(mut self, text: impl Into<Line<'a>>, gap: impl Into<Line<'a>>) -> Self {
+        self.end.push(gap.into());
+        self.end.push(text.into());
+        self
+    }
+
+    /// Add to the end group of status flags.
+    /// These stack from right to left in the order
+    /// of adding.
     pub fn end_bare(mut self, text: impl Into<Line<'a>>) -> Self {
-        self.right.push((text.into(), "".into()));
+        self.end.push(text.into());
+        self
+    }
+
+    /// Add a gap filler to the end group.
+    pub fn end_gap(mut self, gap: impl Into<Line<'a>>) -> Self {
+        self.end.push(gap.into());
         self
     }
 }
@@ -136,46 +180,31 @@ impl<'a> StatusLineStacked<'a> {
 impl<'a> Widget for StatusLineStacked<'a> {
     fn render(self, area: Rect, buf: &mut Buffer) {
         let mut x_end = area.right();
-        for (status, gap) in self.right {
-            let width = status.width() as u16;
-            status.style(self.style).render(
-                Rect::new(x_end.saturating_sub(width), area.y, width, 1),
-                buf,
-            );
-            x_end = x_end.saturating_sub(width);
-
-            let width = gap.width() as u16;
-            gap.style(self.style).render(
-                Rect::new(x_end.saturating_sub(width), area.y, width, 1),
-                buf,
-            );
-            x_end = x_end.saturating_sub(width);
+        for item in self.end {
+            let width = item.width() as u16;
+            let x_start = x_end.saturating_sub(width);
+            buf.set_style(Rect::new(x_start, area.y, width, 1), self.style);
+            item.render(Rect::new(x_start, area.y, width, 1), buf);
+            x_end = x_start;
         }
 
         let mut x_start = area.x;
-        for (status, gap) in self.left {
-            let width = status.width() as u16;
-            status
-                .style(self.style)
-                .render(Rect::new(x_start, area.y, width, 1), buf);
-            x_start += width;
-
-            let width = gap.width() as u16;
-            gap.style(self.style)
-                .render(Rect::new(x_start, area.y, width, 1), buf);
+        for item in self.start {
+            let width = item.width() as u16;
+            buf.set_style(Rect::new(x_start, area.y, width, 1), self.style);
+            item.render(Rect::new(x_start, area.y, width, 1), buf);
             x_start += width;
         }
 
-        // middle area
+        // complete middle area
         buf.set_style(
             Rect::new(x_start, area.y, x_end.saturating_sub(x_start), 1),
             self.style,
         );
-
         let center_width = x_end
             .saturating_sub(x_start)
             .saturating_sub(self.center_margin * 2);
-        self.center.style(self.style).render(
+        self.center.render(
             Rect::new(x_start + self.center_margin, area.y, center_width, 1),
             buf,
         );
