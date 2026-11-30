@@ -3,6 +3,9 @@
 * fix: Choice: handle_events should use Regular
 * feat: Toolbar: add MouseOnly event handler and free functions
   for event-handling.
+* feat: Toolbar: add spacing() and a gap-text. Clarify the indexes
+  in ToolbarOutcome
+* feat: StatusLineStacked: add spacing and a gap-text.
 * fix: Remove Popup event handling.
 
 ## Focus

@@ -1,3 +1,7 @@
+# 4.5.5
+
+* fix: Hover style for Choice
+
 # 4.5.4
 
 * fix: Styles for Toolbar
