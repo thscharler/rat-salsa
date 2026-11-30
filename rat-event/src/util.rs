@@ -318,6 +318,11 @@ impl MouseFlags {
         }
     }
 
+    /// Resets the double-click flags.
+    pub fn clear_doubleclick(&self) -> bool {
+        self.time.set(None);
+        self.click.set(Clicks::None);
+        // never triggers a Changed
         false
     }
 
