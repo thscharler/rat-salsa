@@ -1,9 +1,10 @@
+use crate::mini_salsa::text_input_mock::{TextInputMock, TextInputMockState};
 use crate::mini_salsa::{MiniSalsaState, mock_init, run_ui};
 use rat_event::{HandleEvent, Outcome, Regular, event_flow};
 use rat_focus::{Focus, FocusBuilder};
 use rat_menu::event::MenuOutcome;
 use rat_menu::menubar::{Menubar, MenubarState};
-use rat_menu::{MenuStyle, StaticMenu, menubar};
+use rat_menu::{MenuStyle, StaticMenu};
 use rat_popup::{Placement, PopupStyle};
 use rat_theme4::StyleName;
 use rat_theme4::palette::Colors;
@@ -26,19 +27,21 @@ fn main() -> Result<(), anyhow::Error> {
     mini_salsa::setup_logging()?;
 
     let mut state = State::new();
-    state.menu.bar.focus.set(true);
+    focus(&mut state).first();
 
     run_ui("menubar1", mock_init, event, render, &mut state)
 }
 
 struct State {
     pub menu: MenubarState,
+    pub mock: TextInputMockState,
 }
 
 impl State {
     pub fn new() -> Self {
         Self {
-            menu: MenubarState::default(),
+            menu: MenubarState::named("menu"),
+            mock: TextInputMockState::named("mock"),
         }
     }
 }
@@ -75,6 +78,7 @@ static MENU: StaticMenu = StaticMenu {
                 "_About",
             ],
         ),
+        ("_Quit", &[]),
     ],
 };
 
@@ -86,7 +90,9 @@ fn render(
 ) -> Result<(), anyhow::Error> {
     let l1 = Layout::vertical([
         Constraint::Length(2),
-        Constraint::Fill(1), //
+        Constraint::Length(1),
+        Constraint::Length(1),
+        Constraint::Fill(1),
     ])
     .split(area);
 
@@ -145,7 +151,10 @@ fn render(
         .into_widgets();
     menu.render(l1[0], buf, &mut state.menu);
 
-    // todo: render something for the background ...
+    TextInputMock::default()
+        .style(theme.style_style(Style::INPUT))
+        .focus_style(theme.style_style(Style::INPUT_FOCUS))
+        .render(l1[2], buf, &mut state.mock);
 
     menu_popup.render(l1[0], buf, &mut state.menu);
 
@@ -154,6 +163,7 @@ fn render(
 
 fn focus(state: &mut State) -> Focus {
     let mut fb = FocusBuilder::new(None);
+    fb.widget(&state.mock);
     fb.widget(&state.menu);
     fb.build()
 }
@@ -163,21 +173,22 @@ fn event(
     ctx: &mut MiniSalsaState,
     state: &mut State,
 ) -> Result<Outcome, anyhow::Error> {
-    let mut focus = focus(state);
-    focus.handle(event, Regular);
+    ctx.focus = Some(focus(state));
+    ctx.handle_focus(event);
 
-    match menubar::handle_popup_events(&mut state.menu, true, event) {
+    match state.menu.handle(event, Regular) {
         MenuOutcome::MenuSelected(v, w) => event_flow!({
             ctx.status[0] = format!("Selected {}-{}", v, w);
             Outcome::Changed
         }),
         MenuOutcome::MenuActivated(0, 3) => event_flow!({
             ctx.quit = true;
+            ctx.focus().focus(&state.mock);
             Outcome::Changed
         }),
         MenuOutcome::MenuActivated(v, w) => event_flow!({
             ctx.status[0] = format!("Activated {}-{}", v, w);
-            state.menu.set_popup_active(false);
+            ctx.focus().focus(&state.mock);
             Outcome::Changed
         }),
         MenuOutcome::Selected(v) => event_flow!({
@@ -186,10 +197,13 @@ fn event(
         }),
         MenuOutcome::Activated(v) => event_flow!({
             ctx.status[0] = format!("Activated {}", v);
+            ctx.focus().focus(&state.mock);
             Outcome::Changed
         }),
         r => event_flow!(r),
     }
+
+    event_flow!(state.mock.handle(event, Regular));
 
     Ok(Outcome::Continue)
 }
