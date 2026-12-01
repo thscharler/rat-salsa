@@ -40,7 +40,7 @@ use crate::util::{get_block_padding, get_block_size, revert_style};
 use crate::{MenuBuilder, MenuItem, MenuStyle, Separator};
 use rat_cursor::HasScreenCursor;
 use rat_event::util::{MouseFlags, mouse_trap};
-use rat_event::{ConsumedEvent, HandleEvent, MouseOnly, Popup, Regular, ct_event};
+use rat_event::{ConsumedEvent, HandleEvent, MouseOnly, Popup, Regular, ct_event, event_flow};
 use rat_focus::{FocusBuilder, FocusFlag, HasFocus, Navigation};
 pub use rat_popup::PopupConstraint;
 use rat_popup::event::PopupOutcome;
@@ -54,7 +54,6 @@ use ratatui_core::widgets::StatefulWidget;
 use ratatui_core::widgets::Widget;
 use ratatui_crossterm::crossterm::event::Event;
 use ratatui_widgets::block::{Block, BlockExt, Padding};
-use std::cmp::max;
 use unicode_segmentation::UnicodeSegmentation;
 
 /// Popup menu.
@@ -806,90 +805,97 @@ impl HandleEvent<Event, Regular, MenuOutcome> for PopupMenuState {
     /// thinks it should be hidden.
     ///
     fn handle(&mut self, event: &Event, _qualifier: Regular) -> MenuOutcome {
-        let r0 = match self.popup.handle(event, Regular) {
-            PopupOutcome::Hide => MenuOutcome::Hide,
-            r => r.into(),
-        };
-
-        let r1 = if self.is_active() {
-            match event {
-                ct_event!(key press ANY-c) => {
-                    let r = self.navigate(*c);
-                    if matches!(r, MenuOutcome::Activated(_)) {
-                        self.set_active(false);
-                    }
-                    r
-                }
-                ct_event!(keycode press Up) => {
-                    if self.prev_item() {
-                        if let Some(selected) = self.selected {
-                            MenuOutcome::Selected(selected)
-                        } else {
-                            MenuOutcome::Changed
-                        }
-                    } else {
-                        MenuOutcome::Continue
-                    }
-                }
-                ct_event!(keycode press Down) => {
-                    if self.next_item() {
-                        if let Some(selected) = self.selected {
-                            MenuOutcome::Selected(selected)
-                        } else {
-                            MenuOutcome::Changed
-                        }
-                    } else {
-                        MenuOutcome::Continue
-                    }
-                }
-                ct_event!(keycode press Home) => {
-                    if self.select(Some(0)) {
-                        if let Some(selected) = self.selected {
-                            MenuOutcome::Selected(selected)
-                        } else {
-                            MenuOutcome::Changed
-                        }
-                    } else {
-                        MenuOutcome::Continue
-                    }
-                }
-                ct_event!(keycode press End) => {
-                    if self.select(Some(self.len().saturating_sub(1))) {
-                        if let Some(selected) = self.selected {
-                            MenuOutcome::Selected(selected)
-                        } else {
-                            MenuOutcome::Changed
-                        }
-                    } else {
-                        MenuOutcome::Continue
-                    }
-                }
-                ct_event!(keycode press Esc) => {
-                    self.set_active(false);
-                    MenuOutcome::Changed
-                }
-                ct_event!(keycode press Enter) => {
-                    if let Some(select) = self.selected {
-                        self.set_active(false);
-                        MenuOutcome::Activated(select)
-                    } else {
-                        MenuOutcome::Continue
-                    }
-                }
-
-                _ => MenuOutcome::Continue,
+        event_flow!(
+            return match self.popup.handle(event, Regular) {
+                PopupOutcome::Hide => MenuOutcome::Hide,
+                r => MenuOutcome::from(r),
             }
-        } else {
-            MenuOutcome::Continue
-        };
+        );
 
-        let r = max(r0, r1);
-
-        if !r.is_consumed() {
-            self.handle(event, MouseOnly)
-        } else {
-            r
+        if self.is_active() {
+            match event {
+                ct_event!(key press ANY-c) => event_flow!(
+                    return {
+                        let r = self.navigate(*c);
+                        if matches!(r, MenuOutcome::Activated(_)) {
+                            self.set_active(false);
+                        }
+                        r
+                    }
+                ),
+                ct_event!(keycode press Up) => event_flow!(
+                    return {
+                        if self.prev_item() {
+                            if let Some(selected) = self.selected {
+                                MenuOutcome::Selected(selected)
+                            } else {
+                                MenuOutcome::Changed
+                            }
+                        } else {
+                            MenuOutcome::Continue
+                        }
+                    }
+                ),
+                ct_event!(keycode press Down) => event_flow!(
+                    return {
+                        if self.next_item() {
+                            if let Some(selected) = self.selected {
+                                MenuOutcome::Selected(selected)
+                            } else {
+                                MenuOutcome::Changed
+                            }
+                        } else {
+                            MenuOutcome::Continue
+                        }
+                    }
+                ),
+                ct_event!(keycode press Home) => event_flow!(
+                    return {
+                        if self.select(Some(0)) {
+                            if let Some(selected) = self.selected {
+                                MenuOutcome::Selected(selected)
+                            } else {
+                                MenuOutcome::Changed
+                            }
+                        } else {
+                            MenuOutcome::Continue
+                        }
+                    }
+                ),
+                ct_event!(keycode press End) => event_flow!(
+                    return {
+                        if self.select(Some(self.len().saturating_sub(1))) {
+                            if let Some(selected) = self.selected {
+                                MenuOutcome::Selected(selected)
+                            } else {
+                                MenuOutcome::Changed
+                            }
+                        } else {
+                            MenuOutcome::Continue
+                        }
+                    }
+                ),
+                ct_event!(keycode press Esc) => event_flow!(
+                    return {
+                        self.set_active(false);
+                        MenuOutcome::Changed
+                    }
+                ),
+                ct_event!(keycode press Enter) => event_flow!(
+                    return {
+                        if let Some(select) = self.selected {
+                            self.set_active(false);
+                            MenuOutcome::Activated(select)
+                        } else {
+                            MenuOutcome::Continue
+                        }
+                    }
+                ),
+                _ => {}
+            }
         }
+
+        self.handle(event, MouseOnly)
     }
 }
 
@@ -900,30 +906,38 @@ impl HandleEvent<Event, MouseOnly, MenuOutcome> for PopupMenuState {
                 return MenuOutcome::Continue;
             }
 
-            let r = match event {
+            match event {
                 ct_event!(mouse moved for col, row)
                     if self.popup.area.contains((*col, *row).into()) =>
                 {
-                    if self.select_at((*col, *row)) {
-                        MenuOutcome::Selected(self.selected().expect("selection"))
-                    } else {
-                        MenuOutcome::Unchanged
-                    }
+                    event_flow!(
+                        return {
+                            if self.select_at((*col, *row)) {
+                                MenuOutcome::Selected(self.selected().expect("selection"))
+                            } else {
+                                MenuOutcome::Unchanged
+                            }
+                        }
+                    )
                 }
                 ct_event!(mouse down Left for col, row)
                     if self.popup.area.contains((*col, *row).into()) =>
                 {
-                    if self.item_at((*col, *row)).is_some() {
-                        self.set_active(false);
-                        MenuOutcome::Activated(self.selected().expect("selection"))
-                    } else {
-                        MenuOutcome::Unchanged
-                    }
+                    event_flow!(
+                        return {
+                            if self.item_at((*col, *row)).is_some() {
+                                self.set_active(false);
+                                MenuOutcome::Activated(self.selected().expect("selection"))
+                            } else {
+                                MenuOutcome::Unchanged
+                            }
+                        }
+                    )
                 }
-                _ => MenuOutcome::Continue,
-            };
+                _ => {}
+            }
 
-            r.or_else(|| mouse_trap(event, self.popup.area).into())
+            mouse_trap(event, self.popup.area).into()
         } else {
             MenuOutcome::Continue
         }
