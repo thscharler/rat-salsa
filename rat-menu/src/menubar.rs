@@ -508,6 +508,8 @@ impl HandleEvent<Event, Regular, MenuOutcome> for MenubarState {
     fn handle(&mut self, event: &Event, _qualifier: Regular) -> MenuOutcome {
         if !self.is_focused() {
             self.set_popup_active(false);
+        } else {
+            self.set_popup_active(true);
         }
 
         if self.bar.is_focused() {
@@ -567,6 +569,8 @@ impl HandleEvent<Event, MouseOnly, MenuOutcome> for MenubarState {
     fn handle(&mut self, event: &Event, _qualifier: MouseOnly) -> MenuOutcome {
         if !self.is_focused() {
             self.set_popup_active(false);
+        } else {
+            self.set_popup_active(true);
         }
 
         if let Some(n) = self.bar.selected
