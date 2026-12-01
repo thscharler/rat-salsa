@@ -75,7 +75,7 @@ pub struct PopupMenu<'a> {
 }
 
 /// State & event handling.
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct PopupMenuState {
     pub area: Rect,
     /// Popup data.
@@ -105,6 +105,23 @@ pub struct PopupMenuState {
     pub mouse: MouseFlags,
 
     pub non_exhaustive: NonExhaustive,
+}
+
+impl Clone for PopupMenuState {
+    fn clone(&self) -> Self {
+        Self {
+            area: self.area,
+            popup: self.popup.clone(),
+            item_areas: self.item_areas.clone(),
+            sep_areas: self.sep_areas.clone(),
+            navchar: self.navchar.clone(),
+            disabled: self.disabled.clone(),
+            selected: self.selected,
+            focus: self.focus.new_instance(),
+            mouse: self.mouse.clone(),
+            non_exhaustive: NonExhaustive,
+        }
+    }
 }
 
 impl Default for PopupMenuState {
