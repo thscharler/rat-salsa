@@ -477,7 +477,7 @@ impl Clone for PopupCoreState {
         Self {
             area: self.area,
             area_z: self.area_z,
-            active: self.active.clone(),
+            active: Rc::new(Cell::new(self.active.get())),
             mouse: Default::default(),
             non_exhaustive: NonExhaustive,
         }
@@ -533,6 +533,7 @@ impl PopupCoreState {
     /// Clear all stored areas.
     pub fn clear_areas(&mut self) {
         self.area = Default::default();
+        self.area_z = 0;
     }
 }
 
