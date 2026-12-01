@@ -187,6 +187,13 @@ pub trait MenuStructure<'a>: Debug {
     fn menus(&'a self, menu: &mut MenuBuilder<'a>);
     /// Submenus.
     fn submenu(&'a self, n: usize, submenu: &mut MenuBuilder<'a>);
+
+    /// Has a submenu
+    fn has_submenu(&'a self, n: usize) -> bool {
+        let mut builder = MenuBuilder::new();
+        self.submenu(n, &mut builder);
+        !builder.items.is_empty()
+    }
 }
 
 /// Builder to fill a menu with items.
@@ -322,6 +329,10 @@ impl MenuStructure<'static> for StaticMenu {
         for s in self.menu[n].1 {
             submenu.item_parsed(s);
         }
+    }
+
+    fn has_submenu(&'static self, n: usize) -> bool {
+        !self.menu[n].1.is_empty()
     }
 }
 

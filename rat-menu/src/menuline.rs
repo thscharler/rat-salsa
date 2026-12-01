@@ -30,8 +30,10 @@ use crate::event::MenuOutcome;
 use crate::util::{get_block_size, revert_style};
 use crate::{MenuBuilder, MenuItem, MenuStyle};
 use rat_cursor::HasScreenCursor;
+use rat_event::crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
+use rat_event::crossterm::modifiers;
 use rat_event::util::MouseFlags;
-use rat_event::{HandleEvent, MouseOnly, Regular, ct_event};
+use rat_event::{HandleEvent, MouseOnly, Regular, ct_event, event_flow};
 use rat_focus::{FocusBuilder, FocusFlag, HasFocus};
 use rat_reloc::RelocatableState;
 use ratatui_core::buffer::Buffer;
@@ -39,7 +41,7 @@ use ratatui_core::layout::Rect;
 use ratatui_core::style::Style;
 use ratatui_core::text::{Line, Span};
 use ratatui_core::widgets::{StatefulWidget, Widget};
-use ratatui_crossterm::crossterm::event::Event;
+use ratatui_crossterm::crossterm::event::{Event, ModifierKeyCode};
 use ratatui_widgets::block::{Block, BlockExt};
 use std::fmt::Debug;
 
@@ -541,12 +543,17 @@ impl MenuLineState {
         old != self.selected
     }
 
-    /// Select by hotkey
+    /// Select by hotkey.
+    ///
+    /// Return
+    ///
+    /// Returns Some(n) if the char navigates to some item.
+    /// Returns None otherwise.
     #[inline]
-    pub fn navigate(&mut self, c: char) -> MenuOutcome {
+    pub fn navigate_to(&mut self, c: char) -> Option<usize> {
         // before first render or no items:
         if self.disabled.is_empty() {
-            return MenuOutcome::Continue;
+            return None;
         }
 
         let c = c.to_ascii_lowercase();
@@ -554,17 +561,33 @@ impl MenuLineState {
             #[allow(clippy::collapsible_if)]
             if *cc == Some(c) {
                 if self.disabled.get(i) == Some(&false) {
-                    if self.selected == Some(i) {
-                        return MenuOutcome::Activated(i);
-                    } else {
-                        self.selected = Some(i);
-                        return MenuOutcome::Selected(i);
-                    }
+                    self.selected = Some(i);
+                    return Some(i);
                 }
             }
         }
 
-        MenuOutcome::Continue
+        None
+    }
+
+    /// Select by hotkey.
+    ///
+    /// __deprecated__
+    ///
+    /// State functions shouldn't work with xxxOutcome.
+    #[inline]
+    #[deprecated(since = "3.2.1", note = "use navigate_to() instead")]
+    pub fn navigate(&mut self, c: char) -> MenuOutcome {
+        let old = self.selected;
+        if let Some(s) = self.navigate_to(c) {
+            if Some(s) == old {
+                MenuOutcome::Activated(s)
+            } else {
+                MenuOutcome::Selected(s)
+            }
+        } else {
+            MenuOutcome::Continue
+        }
     }
 
     /// Select item at position.
@@ -652,78 +675,97 @@ impl Default for MenuLineState {
 impl HandleEvent<Event, Regular, MenuOutcome> for MenuLineState {
     #[allow(clippy::redundant_closure)]
     fn handle(&mut self, event: &Event, _: Regular) -> MenuOutcome {
-        let res = if self.is_focused() {
+        if self.is_focused() {
             match event {
-                ct_event!(key press ' ') => {
-                    self
-                        .selected //
-                        .map_or(MenuOutcome::Continue, |v| MenuOutcome::Selected(v))
-                }
-                ct_event!(key press ANY-c) => {
-                    self.navigate(*c) //
-                }
-                ct_event!(keycode press Left) => {
-                    if self.prev_item() {
+                ct_event!(key press ' ') => event_flow!(
+                    return {
                         if let Some(selected) = self.selected {
                             MenuOutcome::Selected(selected)
                         } else {
-                            MenuOutcome::Changed
+                            MenuOutcome::Continue
                         }
-                    } else {
-                        MenuOutcome::Continue
                     }
-                }
-                ct_event!(keycode press Right) => {
-                    if self.next_item() {
-                        if let Some(selected) = self.selected {
-                            MenuOutcome::Selected(selected)
+                ),
+                ct_event!(key press ANY-c) => event_flow!(
+                    return {
+                        let old = self.selected;
+                        if let Some(s) = self.navigate_to(*c) {
+                            if Some(s) == old {
+                                MenuOutcome::Activated(s)
+                            } else {
+                                MenuOutcome::Selected(s)
+                            }
                         } else {
-                            MenuOutcome::Changed
+                            MenuOutcome::Continue
                         }
-                    } else {
-                        MenuOutcome::Continue
                     }
-                }
-                ct_event!(keycode press Home) => {
-                    if self.select(Some(0)) {
-                        if let Some(selected) = self.selected {
-                            MenuOutcome::Selected(selected)
+                ),
+                ct_event!(keycode press Left) => event_flow!(
+                    return {
+                        if self.prev_item() {
+                            if let Some(selected) = self.selected {
+                                MenuOutcome::Selected(selected)
+                            } else {
+                                MenuOutcome::Changed
+                            }
                         } else {
-                            MenuOutcome::Changed
+                            MenuOutcome::Continue
                         }
-                    } else {
-                        MenuOutcome::Continue
                     }
-                }
-                ct_event!(keycode press End) => {
-                    if self.select(Some(self.len().saturating_sub(1))) {
-                        if let Some(selected) = self.selected {
-                            MenuOutcome::Selected(selected)
+                ),
+                ct_event!(keycode press Right) => event_flow!(
+                    return {
+                        if self.next_item() {
+                            if let Some(selected) = self.selected {
+                                MenuOutcome::Selected(selected)
+                            } else {
+                                MenuOutcome::Changed
+                            }
                         } else {
-                            MenuOutcome::Changed
+                            MenuOutcome::Continue
                         }
-                    } else {
-                        MenuOutcome::Continue
                     }
-                }
-                ct_event!(keycode press Enter) => {
-                    if let Some(select) = self.selected {
-                        MenuOutcome::Activated(select)
-                    } else {
-                        MenuOutcome::Continue
+                ),
+                ct_event!(keycode press Home) => event_flow!(
+                    return {
+                        if self.select(Some(0)) {
+                            if let Some(selected) = self.selected {
+                                MenuOutcome::Selected(selected)
+                            } else {
+                                MenuOutcome::Changed
+                            }
+                        } else {
+                            MenuOutcome::Continue
+                        }
                     }
-                }
-                _ => MenuOutcome::Continue,
+                ),
+                ct_event!(keycode press End) => event_flow!(
+                    return {
+                        if self.select(Some(self.len().saturating_sub(1))) {
+                            if let Some(selected) = self.selected {
+                                MenuOutcome::Selected(selected)
+                            } else {
+                                MenuOutcome::Changed
+                            }
+                        } else {
+                            MenuOutcome::Continue
+                        }
+                    }
+                ),
+                ct_event!(keycode press Enter) => event_flow!(
+                    return {
+                        if let Some(select) = self.selected {
+                            MenuOutcome::Activated(select)
+                        } else {
+                            MenuOutcome::Continue
+                        }
+                    }
+                ),
+                _ => {}
             }
-        } else {
-            MenuOutcome::Continue
-        };
-
-        if res == MenuOutcome::Continue {
-            self.handle(event, MouseOnly)
-        } else {
-            res
         }
+
+        self.handle(event, MouseOnly)
     }
 }
 

@@ -23,7 +23,7 @@ use crate::menuline::{MenuLine, MenuLineState};
 use crate::popup_menu::{PopupMenu, PopupMenuState};
 use crate::{MenuStructure, MenuStyle};
 use rat_cursor::HasScreenCursor;
-use rat_event::{ConsumedEvent, HandleEvent, MouseOnly, Popup, Regular};
+use rat_event::{HandleEvent, MouseOnly, Popup, Regular, event_flow};
 use rat_focus::{FocusBuilder, FocusFlag, HasFocus, Navigation};
 use rat_popup::Placement;
 use rat_reloc::RelocatableState;
@@ -83,6 +83,8 @@ pub struct MenubarState {
     pub bar: MenuLineState,
     /// State for the last rendered popup menu.
     pub popup: PopupMenuState,
+    /// Submenus exist
+    pub submenu: Vec<bool>,
 
     /// Rendering is split into base-widget and menu-popup.
     /// Relocate after rendering the popup.
@@ -266,8 +268,10 @@ impl<'a> StatefulWidget for Menubar<'a> {
 
     fn render(self, area: Rect, buf: &mut Buffer, state: &mut Self::State) {
         let (menu, popup) = self.into_widgets();
+
         menu.render(area, buf, state);
         popup.render(Rect::default(), buf, state);
+
         // direct rendering of menubar + popup.
         // relocate() will be called, not relocate_popup()
         state.relocate_popup = false;
@@ -277,68 +281,63 @@ impl<'a> StatefulWidget for Menubar<'a> {
 impl StatefulWidget for MenubarLine<'_> {
     type State = MenubarState;
 
-    fn render(self, area: Rect, buf: &mut Buffer, state: &mut Self::State) {
-        render_menubar(self, area, buf, state);
-    }
-}
+    fn render(mut self, area: Rect, buf: &mut Buffer, state: &mut Self::State) {
+        if let Some(structure) = &self.structure {
+            structure.menus(&mut self.menu.menu);
 
-fn render_menubar(
-    mut widget: MenubarLine<'_>,
-    area: Rect,
-    buf: &mut Buffer,
-    state: &mut MenubarState,
-) {
-    if let Some(structure) = &widget.structure {
-        structure.menus(&mut widget.menu.menu);
+            state.submenu.resize(self.menu.menu.items.len(), false);
+            for i in 0..self.menu.menu.items.len() {
+                state.submenu[i] = structure.has_submenu(i);
+            }
+        } else {
+            state.submenu.resize(0, false);
+        }
+
+        self.menu.render(area, buf, &mut state.bar);
+
+        // Area of the main bar.
+        state.area = state.bar.area;
+        state.relocate_popup = true;
     }
-    widget.menu.render(area, buf, &mut state.bar);
-    // Area of the main bar.
-    state.area = state.bar.area;
-    state.relocate_popup = true;
 }
 
 impl StatefulWidget for MenubarPopup<'_> {
     type State = MenubarState;
 
-    fn render(self, _area: Rect, buf: &mut Buffer, state: &mut Self::State) {
-        render_menu_popup(self, buf, state);
-    }
-}
-
-fn render_menu_popup(mut widget: MenubarPopup<'_>, buf: &mut Buffer, state: &mut MenubarState) {
-    let Some(selected) = state.bar.selected() else {
-        return;
-    };
-    let Some(structure) = widget.structure else {
-        return;
-    };
-
-    if state.popup.is_active() {
-        let item = state.bar.item_areas[selected];
-
-        let popup_padding = widget.popup.get_block_padding();
-        let sub_offset = if let Some(offset) = widget.popup_offset {
-            offset
-        } else {
-            (-(popup_padding.left as i16 + 1), 0)
+    fn render(mut self, _area: Rect, buf: &mut Buffer, state: &mut Self::State) {
+        let Some(selected) = state.bar.selected() else {
+            return;
+        };
+        let Some(structure) = self.structure else {
+            return;
         };
 
-        widget.popup = widget
-            .popup
-            .constraint(
-                widget
-                    .popup_placement
-                    .into_constraint(widget.popup_alignment, item),
-            )
-            .offset(sub_offset);
-        structure.submenu(selected, &mut widget.popup.menu);
+        if state.popup.is_active() {
+            let item = state.bar.item_areas[selected];
 
-        if !widget.popup.menu.items.is_empty() {
-            let area = state.bar.item_areas[selected];
-            widget.popup.render(area, buf, &mut state.popup);
+            let popup_padding = self.popup.get_block_padding();
+            let sub_offset = if let Some(offset) = self.popup_offset {
+                offset
+            } else {
+                (-(popup_padding.left as i16 + 1), 0)
+            };
+
+            self.popup = self
+                .popup
+                .constraint(
+                    self.popup_placement
+                        .into_constraint(self.popup_alignment, item),
+                )
+                .offset(sub_offset);
+            structure.submenu(selected, &mut self.popup.menu);
+
+            if !self.popup.menu.items.is_empty() {
+                let area = state.bar.item_areas[selected];
+                self.popup.render(area, buf, &mut state.popup);
+            }
+        } else {
+            state.popup = Default::default();
         }
-    } else {
-        state.popup = Default::default();
     }
 }
 
@@ -391,8 +390,9 @@ impl Default for MenubarState {
     fn default() -> Self {
         let mut z = Self {
             area: Default::default(),
-            bar: MenuLineState::new(),
-            popup: PopupMenuState::new(),
+            bar: Default::default(),
+            popup: Default::default(),
+            submenu: Default::default(),
             relocate_popup: Default::default(),
             non_exhaustive: NonExhaustive,
         };
@@ -448,81 +448,138 @@ impl RelocatableState for MenubarState {
     }
 }
 
-impl HandleEvent<Event, Regular, MenuOutcome> for MenubarState {
-    fn handle(&mut self, event: &Event, _qualifier: Regular) -> MenuOutcome {
-        handle_menubar(self, event, Regular, Regular)
-    }
-}
+// impl HandleEvent<Event, AltKeys, MenuOutcome> for MenubarState {
+//     fn handle(&mut self, event: &Event, _qualifier: AltKeys) -> MenuOutcome {
+//         // if let Event::Key(KeyEvent {
+//         //     code: KeyCode::Char(c),
+//         //     modifiers: KeyModifiers::ALT,
+//         //     kind: KeyEventKind::Press,
+//         //     ..
+//         // }) = event
+//         // {
+//         //     self.bar
+//         // } else {
+//         //     handle_menubar(self, event, Regular, Regular)
+//         // }
+//         todo!()
+//     }
+// }
 
 impl HandleEvent<Event, Popup, MenuOutcome> for MenubarState {
     fn handle(&mut self, event: &Event, _qualifier: Popup) -> MenuOutcome {
-        handle_menubar(self, event, Regular, Regular)
+        self.handle(event, Regular)
+    }
+}
+
+impl HandleEvent<Event, Regular, MenuOutcome> for MenubarState {
+    fn handle(&mut self, event: &Event, _qualifier: Regular) -> MenuOutcome {
+        if !self.is_focused() {
+            self.set_popup_active(false);
+        }
+
+        if self.bar.is_focused() {
+            if let Some(n) = self.bar.selected()
+                && self.popup_active()
+            {
+                match self.popup.handle(event, Regular) {
+                    MenuOutcome::Hide => event_flow!(return MenuOutcome::Continue), // only hide on focus lost. ignore this one.
+                    MenuOutcome::Selected(m) => event_flow!(return MenuOutcome::MenuSelected(n, m)),
+                    MenuOutcome::Activated(m) => {
+                        event_flow!(return MenuOutcome::MenuActivated(n, m))
+                    }
+                    r => event_flow!(return r),
+                }
+            }
+
+            let old_selected = self.bar.selected();
+            match self.bar.handle(event, Regular) {
+                MenuOutcome::Selected(n) => event_flow!(
+                    return if self.submenu[n] {
+                        if old_selected != Some(n) {
+                            self.popup.select(Some(0));
+                        }
+                        self.popup.set_active(true);
+                        MenuOutcome::Selected(n)
+                    } else {
+                        self.popup.set_active(false);
+                        MenuOutcome::Selected(n)
+                    }
+                ),
+                MenuOutcome::Activated(n) => event_flow!(
+                    return if self.submenu[n] {
+                        if old_selected != Some(n) {
+                            self.popup.select(Some(0));
+                            self.popup.set_active(true);
+                            MenuOutcome::Selected(n)
+                        } else {
+                            self.popup.set_active(false);
+                            MenuOutcome::Activated(n)
+                        }
+                    } else {
+                        self.popup.set_active(false);
+                        MenuOutcome::Activated(n)
+                    }
+                ),
+                r => event_flow!(return r),
+            }
+        } else {
+            event_flow!(return self.handle(event, MouseOnly));
+        }
+
+        MenuOutcome::Continue
     }
 }
 
 impl HandleEvent<Event, MouseOnly, MenuOutcome> for MenubarState {
     fn handle(&mut self, event: &Event, _qualifier: MouseOnly) -> MenuOutcome {
-        handle_menubar(self, event, MouseOnly, MouseOnly)
-    }
-}
+        if !self.is_focused() {
+            self.set_popup_active(false);
+        }
 
-fn handle_menubar<Q1, Q2>(
-    state: &mut MenubarState,
-    event: &Event,
-    qualifier1: Q1,
-    qualifier2: Q2,
-) -> MenuOutcome
-where
-    PopupMenuState: HandleEvent<Event, Q1, MenuOutcome>,
-    MenuLineState: HandleEvent<Event, Q2, MenuOutcome>,
-    MenuLineState: HandleEvent<Event, MouseOnly, MenuOutcome>,
-{
-    if !state.is_focused() {
-        state.set_popup_active(false);
-    }
-
-    if state.bar.is_focused() {
-        let mut r = if let Some(selected) = state.bar.selected() {
-            if state.popup_active() {
-                match state.popup.handle(event, qualifier1) {
-                    MenuOutcome::Hide => {
-                        // only hide on focus lost. ignore this one.
-                        MenuOutcome::Continue
-                    }
-                    MenuOutcome::Selected(n) => MenuOutcome::MenuSelected(selected, n),
-                    MenuOutcome::Activated(n) => MenuOutcome::MenuActivated(selected, n),
-                    r => r,
-                }
-            } else {
-                MenuOutcome::Continue
+        if let Some(n) = self.bar.selected
+            && self.popup_active()
+        {
+            match self.popup.handle(event, MouseOnly) {
+                MenuOutcome::Hide => event_flow!(return { MenuOutcome::Continue }), // only hide on focus lost. ignore this one.
+                MenuOutcome::Selected(m) => event_flow!(return MenuOutcome::MenuSelected(n, m)),
+                MenuOutcome::Activated(m) => event_flow!(return MenuOutcome::MenuActivated(n, m)),
+                r => event_flow!(return r),
             }
-        } else {
-            MenuOutcome::Continue
-        };
+        }
 
-        r = r.or_else(|| {
-            let old_selected = state.bar.selected();
-            let r = state.bar.handle(event, qualifier2);
-            match r {
-                MenuOutcome::Selected(_) => {
-                    if state.bar.selected == old_selected {
-                        state.popup.flip_active();
+        let old_selected = self.bar.selected;
+        match self.bar.handle(event, MouseOnly) {
+            MenuOutcome::Selected(n) => event_flow!(
+                return if self.submenu[n] {
+                    if old_selected != Some(n) {
+                        self.popup.select(Some(0));
+                    }
+                    self.popup.set_active(true);
+                    MenuOutcome::Selected(n)
+                } else {
+                    self.popup.set_active(false);
+                    MenuOutcome::Selected(n)
+                }
+            ),
+            MenuOutcome::Activated(n) => event_flow!(
+                return if self.submenu[n] {
+                    if old_selected != Some(n) {
+                        self.popup.select(Some(0));
+                        self.popup.set_active(true);
+                        MenuOutcome::Selected(n)
                     } else {
-                        state.popup.select(None);
-                        state.popup.set_active(true);
+                        self.popup.set_active(false);
+                        MenuOutcome::Activated(n)
                     }
+                } else {
+                    self.popup.set_active(false);
+                    MenuOutcome::Activated(n)
                 }
-                MenuOutcome::Activated(_) => {
-                    state.popup.flip_active();
-                }
-                _ => {}
-            }
-            r
-        });
+            ),
+            r => event_flow!(return r),
+        }
 
-        r
-    } else {
-        state.bar.handle(event, MouseOnly)
+        MenuOutcome::Continue
     }
 }
 
