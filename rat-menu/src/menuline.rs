@@ -86,6 +86,9 @@ pub struct MenuLineState {
     /// __used for mouse interaction__
     pub mouse: MouseFlags,
 
+    /// Slot for flip_focus
+    pub flip: Option<FocusFlag>,
+
     pub non_exhaustive: NonExhaustive,
 }
 
@@ -636,6 +639,22 @@ impl MenuLineState {
     pub fn item_at(&self, pos: (u16, u16)) -> Option<usize> {
         self.mouse.item_at(&self.item_areas, pos.0, pos.1)
     }
+
+    /// Flips the focus between this menu and some other
+    /// widget that currently has the focus.
+    /// A second call sets the focus back to the
+    /// original widget.
+    ///
+    /// __Note__
+    ///
+    /// The menuline needs to be part of a [Focus][rat_focus::Focus]
+    /// for this.
+    pub fn flip_focus(&mut self) {
+        let Some(focus) = self.focus.focus() else {
+            return;
+        };
+        focus.flip_focus(&self.focus, &mut self.flip);
+    }
 }
 
 impl Clone for MenuLineState {
@@ -649,6 +668,7 @@ impl Clone for MenuLineState {
             selected: self.selected,
             focus: self.focus.new_instance(),
             mouse: Default::default(),
+            flip: Default::default(),
             non_exhaustive: NonExhaustive,
         }
     }
@@ -665,6 +685,7 @@ impl Default for MenuLineState {
             selected: Default::default(),
             focus: Default::default(),
             mouse: Default::default(),
+            flip: Default::default(),
             non_exhaustive: NonExhaustive,
         }
     }

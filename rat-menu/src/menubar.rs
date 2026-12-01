@@ -386,6 +386,19 @@ impl MenubarState {
     pub fn selected(&self) -> (Option<usize>, Option<usize>) {
         (self.bar.selected, self.popup.selected)
     }
+
+    /// Flips the focus between this menu and some other
+    /// widget that currently has the focus.
+    /// A second call sets the focus back to the
+    /// original widget.
+    ///
+    /// __Note__
+    ///
+    /// The menuline needs to be part of a [Focus][rat_focus::Focus]
+    /// for this.
+    pub fn flip_focus(&mut self) {
+        self.bar.flip_focus();
+    }
 }
 
 impl Clone for MenubarState {
