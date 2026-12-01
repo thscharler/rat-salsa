@@ -34,7 +34,9 @@ use ratatui_core::text::Line;
 use ratatui_core::widgets::StatefulWidget;
 use ratatui_crossterm::crossterm::event::Event;
 use ratatui_widgets::block::Block;
+use std::cell::Cell;
 use std::fmt::Debug;
+use std::rc::Rc;
 
 /// Menubar widget.
 ///
@@ -74,7 +76,7 @@ pub struct MenubarPopup<'a> {
 }
 
 /// State & event-handling.
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct MenubarState {
     /// Area for the main-menubar.
     /// __readonly__. renewed for each render.
@@ -336,7 +338,7 @@ impl StatefulWidget for MenubarPopup<'_> {
                 self.popup.render(area, buf, &mut state.popup);
             }
         } else {
-            state.popup = Default::default();
+            state.popup.clear_areas();
         }
     }
 }
@@ -350,11 +352,11 @@ impl MenubarState {
 
     /// New state with a focus name.
     pub fn named(name: &'static str) -> Self {
-        Self {
-            bar: MenuLineState::named(format!("{}.bar", name).to_string().leak()),
-            popup: PopupMenuState::new(),
-            ..Default::default()
-        }
+        let z = Self::default();
+        z.bar
+            .focus
+            .set_name(format!("{}.bar", name).to_string().leak());
+        z
     }
 
     /// Submenu visible/active.
@@ -386,6 +388,23 @@ impl MenubarState {
     }
 }
 
+impl Clone for MenubarState {
+    fn clone(&self) -> Self {
+        let mut z = Self {
+            area: self.area,
+            bar: self.bar.clone(),
+            popup: self.popup.clone(),
+            submenu: self.submenu.clone(),
+            relocate_popup: self.relocate_popup,
+            non_exhaustive: NonExhaustive,
+        };
+        let f = focus_cb(z.popup.popup.active.clone(), z.bar.focus.clone());
+        z.bar.focus = f.clone();
+        z.popup.focus = f;
+        z
+    }
+}
+
 impl Default for MenubarState {
     fn default() -> Self {
         let mut z = Self {
@@ -396,9 +415,23 @@ impl Default for MenubarState {
             relocate_popup: Default::default(),
             non_exhaustive: NonExhaustive,
         };
-        z.popup.focus = z.bar.focus.clone();
+        let f = focus_cb(z.popup.popup.active.clone(), z.bar.focus.clone());
+        z.bar.focus = f.clone();
+        z.popup.focus = f;
         z
     }
+}
+
+fn focus_cb(active: Rc<Cell<bool>>, flag: FocusFlag) -> FocusFlag {
+    let a = active.clone();
+    flag.on_gained(move || {
+        a.set(true);
+    });
+    let a = active.clone();
+    flag.on_lost(move || {
+        a.set(false);
+    });
+    flag
 }
 
 impl HasFocus for MenubarState {
