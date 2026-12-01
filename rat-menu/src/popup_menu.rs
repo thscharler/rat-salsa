@@ -635,13 +635,12 @@ impl PopupMenuState {
     }
 
     /// Clear the areas.
-    #[deprecated(since = "2.1.0", note = "use relocate_popup_hidden()")]
     pub fn clear_areas(&mut self) {
         self.area = Rect::default();
         self.popup.clear_areas();
+        self.item_areas.clear();
         self.sep_areas.clear();
         self.navchar.clear();
-        self.item_areas.clear();
         self.disabled.clear();
     }
 
