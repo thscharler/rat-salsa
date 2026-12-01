@@ -481,23 +481,6 @@ impl RelocatableState for MenubarState {
     }
 }
 
-// impl HandleEvent<Event, AltKeys, MenuOutcome> for MenubarState {
-//     fn handle(&mut self, event: &Event, _qualifier: AltKeys) -> MenuOutcome {
-//         // if let Event::Key(KeyEvent {
-//         //     code: KeyCode::Char(c),
-//         //     modifiers: KeyModifiers::ALT,
-//         //     kind: KeyEventKind::Press,
-//         //     ..
-//         // }) = event
-//         // {
-//         //     self.bar
-//         // } else {
-//         //     handle_menubar(self, event, Regular, Regular)
-//         // }
-//         todo!()
-//     }
-// }
-
 impl HandleEvent<Event, Popup, MenuOutcome> for MenubarState {
     fn handle(&mut self, event: &Event, _qualifier: Popup) -> MenuOutcome {
         self.handle(event, Regular)

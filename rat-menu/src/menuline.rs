@@ -30,8 +30,6 @@ use crate::event::MenuOutcome;
 use crate::util::{get_block_size, revert_style};
 use crate::{MenuBuilder, MenuItem, MenuStyle};
 use rat_cursor::HasScreenCursor;
-use rat_event::crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
-use rat_event::crossterm::modifiers;
 use rat_event::util::MouseFlags;
 use rat_event::{HandleEvent, MouseOnly, Regular, ct_event, event_flow};
 use rat_focus::{FocusBuilder, FocusFlag, HasFocus};
@@ -41,7 +39,7 @@ use ratatui_core::layout::Rect;
 use ratatui_core::style::Style;
 use ratatui_core::text::{Line, Span};
 use ratatui_core::widgets::{StatefulWidget, Widget};
-use ratatui_crossterm::crossterm::event::{Event, ModifierKeyCode};
+use ratatui_crossterm::crossterm::event::Event;
 use ratatui_widgets::block::{Block, BlockExt};
 use std::fmt::Debug;
 
