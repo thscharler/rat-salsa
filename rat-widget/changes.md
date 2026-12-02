@@ -7,6 +7,7 @@
   in ToolbarOutcome
 * feat: StatusLineStacked: add spacing and a gap-text.
 * fix: Remove Popup event handling.
+* fix: panic when more than 1 split.
 
 ## Focus
 

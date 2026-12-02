@@ -1,3 +1,7 @@
+# 2.0.4
+
+* test: add tests
+
 # 2.0.3
 
 * fix: relocate_dark_offset must account for the origin going to negative screen-coordinates.
