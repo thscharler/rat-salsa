@@ -40,7 +40,7 @@ use crate::util::{get_block_padding, get_block_size, revert_style};
 use crate::{MenuBuilder, MenuItem, MenuStyle, Separator};
 use rat_cursor::HasScreenCursor;
 use rat_event::util::{MouseFlags, mouse_trap};
-use rat_event::{ConsumedEvent, HandleEvent, MouseOnly, Popup, Regular, ct_event, event_flow};
+use rat_event::{HandleEvent, MouseOnly, Popup, Regular, ct_event, event_flow};
 use rat_focus::{FocusBuilder, FocusFlag, HasFocus, Navigation};
 pub use rat_popup::PopupConstraint;
 use rat_popup::event::PopupOutcome;
@@ -873,12 +873,6 @@ impl HandleEvent<Event, Regular, MenuOutcome> for PopupMenuState {
                         } else {
                             MenuOutcome::Continue
                         }
-                    }
-                ),
-                ct_event!(keycode press Esc) => event_flow!(
-                    return {
-                        self.set_active(false);
-                        MenuOutcome::Changed
                     }
                 ),
                 ct_event!(keycode press Enter) => event_flow!(
