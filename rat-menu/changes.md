@@ -1,3 +1,12 @@
+# 3.2.2
+
+* feat: add flip_focus()
+* refactor: flip the popup-menu open when focused.
+* fix: clone created some shared state.
+* feat: add MenuStructure::has_submenu()
+* feat: expose Menubar::popup_boundary to set limits
+  where popup menus may be shown.
+
 # 3.2.1
 
 * fix: Remove Popup event handling.
