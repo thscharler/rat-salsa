@@ -7,12 +7,12 @@ rat-focus: 2.4.0
 rat-ftable: 2.3.3
 rat-ftable2: 0.5.1
 rat-markdown: 0.8.0
-rat-menu: 3.2.1
+rat-menu: 3.3.0
 rat-popup: 3.1.0
-rat-reloc: 2.0.3
+rat-reloc: 2.0.4
 rat-salsa: 4.0.6
 rat-scrolled: 2.0.3
 rat-text: 3.2.0
-rat-theme4: 4.5.4
+rat-theme4: 4.5.5
 rat-widget: 3.4.1
 rat-widget-extra: 2.1.0
