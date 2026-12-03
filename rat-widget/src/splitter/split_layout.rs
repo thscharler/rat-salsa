@@ -13,7 +13,7 @@ pub(super) fn layout_split<'a>(widget: &Split<'a>, area: Rect, state: &mut Split
     // use only the inner from here on
     let inner = state.inner;
 
-    let layout_change = state.area_length.len() != widget.constraints.len();
+    let initial_layout = state.area_length.len() != widget.constraints.len();
     let meta_change = state.direction != widget.direction
         || state.split_type != widget.split_type
         || state.mark_offset != widget.mark_offset;
@@ -35,7 +35,7 @@ pub(super) fn layout_split<'a>(widget: &Split<'a>, area: Rect, state: &mut Split
         }
     };
 
-    let new_split_areas = if layout_change {
+    let new_split_areas = if initial_layout {
         // initial
         let new_areas = Layout::new(widget.direction, widget.constraints.clone())
             .flex(Flex::Legacy)
@@ -54,12 +54,28 @@ pub(super) fn layout_split<'a>(widget: &Split<'a>, area: Rect, state: &mut Split
                                 .push(Constraint::Length(state.area_length[i]));
                         }
                         ResizeConstraint::ScaleProportional => {
-                            state
-                                .area_constraint
-                                .push(Constraint::Fill(state.area_length[i]));
+                            if state.is_hidden(i) {
+                                if i + 1 < state.area_length.len() {
+                                    state.area_constraint.push(Constraint::Length(SPLIT_WIDTH));
+                                } else {
+                                    state.area_constraint.push(Constraint::Length(0));
+                                }
+                            } else {
+                                state
+                                    .area_constraint
+                                    .push(Constraint::Fill(state.area_length[i]));
+                            }
                         }
                         ResizeConstraint::ScaleEqual => {
-                            state.area_constraint.push(Constraint::Fill(1));
+                            if state.is_hidden(i) {
+                                if i + 1 < state.area_length.len() {
+                                    state.area_constraint.push(Constraint::Length(SPLIT_WIDTH));
+                                } else {
+                                    state.area_constraint.push(Constraint::Length(0));
+                                }
+                            } else {
+                                state.area_constraint.push(Constraint::Fill(1));
+                            }
                         }
                     }
                 }
@@ -77,12 +93,7 @@ pub(super) fn layout_split<'a>(widget: &Split<'a>, area: Rect, state: &mut Split
         for v in new_split_areas.iter() {
             state.area_length.push(new_len(v));
         }
-        while state.hidden_length.len() < state.area_length.len() {
-            state.hidden_length.push(0);
-        }
-        while state.hidden_length.len() > state.area_length.len() {
-            state.hidden_length.pop();
-        }
+        state.hidden_length.resize(state.area_length.len(), 0);
     }
 
     state.direction = widget.direction;

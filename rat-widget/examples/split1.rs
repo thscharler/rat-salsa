@@ -163,15 +163,19 @@ fn render(
     let mut area = Rect::new(l2[0].x, l2[0].y, l2[0].width, 1);
     Line::from("F1: hide first").yellow().render(area, buf);
     area.y += 1;
-    Line::from("F3: toggle").yellow().render(area, buf);
+    Line::from("F2: hide second").yellow().render(area, buf);
     area.y += 1;
-    Line::from("F4: type").yellow().render(area, buf);
+    Line::from("F3: hide third").yellow().render(area, buf);
     area.y += 1;
-    Line::from("F5: border").yellow().render(area, buf);
+    Line::from("F4: toggle").yellow().render(area, buf);
     area.y += 1;
-    Line::from("F6: left border").yellow().render(area, buf);
+    Line::from("F5: type").yellow().render(area, buf);
     area.y += 1;
-    Line::from("F7: resize").yellow().render(area, buf);
+    Line::from("F6: border").yellow().render(area, buf);
+    area.y += 1;
+    Line::from("F7: left border").yellow().render(area, buf);
+    area.y += 1;
+    Line::from("F9: resize").yellow().render(area, buf);
     area.y += 1;
     Line::from("F12: key-nav").yellow().render(area, buf);
     area.y += 1;
@@ -196,6 +200,16 @@ fn render(
         .area_lengths()
         .iter()
         .fold(String::from("Length "), |mut v, w| {
+            _ = write!(v, "{}, ", *w);
+            v
+        });
+    Line::from(txt).render(area, buf);
+    area.y += 1;
+    let txt = state
+        .split
+        .hidden_lengths()
+        .iter()
+        .fold(String::from("Hidden "), |mut v, w| {
             _ = write!(v, "{}, ", *w);
             v
         });
@@ -249,7 +263,23 @@ fn event(
             }
             Outcome::Changed
         }),
+        ct_event!(keycode press F(2)) => event_flow!({
+            if state.split.is_hidden(1) {
+                state.split.show_split(1);
+            } else {
+                state.split.hide_split(1);
+            }
+            Outcome::Changed
+        }),
         ct_event!(keycode press F(3)) => event_flow!({
+            if state.split.is_hidden(2) {
+                state.split.show_split(2);
+            } else {
+                state.split.hide_split(2);
+            }
+            Outcome::Changed
+        }),
+        ct_event!(keycode press F(4)) => event_flow!({
             if state.dir == Direction::Horizontal {
                 state.dir = Direction::Vertical;
             } else {
@@ -257,7 +287,7 @@ fn event(
             }
             Outcome::Changed
         }),
-        ct_event!(keycode press F(4)) => event_flow!({
+        ct_event!(keycode press F(5)) => event_flow!({
             state.split_type = match state.split_type {
                 SplitType::FullEmpty => SplitType::Scroll,
                 SplitType::Scroll => SplitType::Widget,
@@ -270,7 +300,7 @@ fn event(
             };
             Outcome::Changed
         }),
-        ct_event!(keycode press SHIFT-F(4)) => event_flow!({
+        ct_event!(keycode press SHIFT-F(5)) => event_flow!({
             state.split_type = match state.split_type {
                 SplitType::FullEmpty => SplitType::FullQuadrantOutside,
                 SplitType::Scroll => SplitType::FullEmpty,
@@ -283,44 +313,8 @@ fn event(
             };
             Outcome::Changed
         }),
-        ct_event!(keycode press F(5)) => event_flow!({
-            state.border_type = match state.border_type {
-                None => Some(BorderType::Plain),
-                Some(BorderType::Plain) => Some(BorderType::Double),
-                Some(BorderType::Double) => Some(BorderType::Rounded),
-                Some(BorderType::Rounded) => Some(BorderType::Thick),
-                Some(BorderType::Thick) => Some(BorderType::QuadrantInside),
-                Some(BorderType::QuadrantInside) => Some(BorderType::QuadrantOutside),
-                Some(BorderType::QuadrantOutside) => Some(BorderType::LightDoubleDashed),
-                Some(BorderType::LightDoubleDashed) => Some(BorderType::HeavyDoubleDashed),
-                Some(BorderType::HeavyDoubleDashed) => Some(BorderType::LightTripleDashed),
-                Some(BorderType::LightTripleDashed) => Some(BorderType::HeavyTripleDashed),
-                Some(BorderType::HeavyTripleDashed) => Some(BorderType::LightQuadrupleDashed),
-                Some(BorderType::LightQuadrupleDashed) => Some(BorderType::HeavyQuadrupleDashed),
-                Some(BorderType::HeavyQuadrupleDashed) => None,
-            };
-            Outcome::Changed
-        }),
-        ct_event!(keycode press SHIFT-F(5)) => event_flow!({
-            state.border_type = match state.border_type {
-                None => Some(BorderType::HeavyQuadrupleDashed),
-                Some(BorderType::Plain) => None,
-                Some(BorderType::Double) => Some(BorderType::Plain),
-                Some(BorderType::Rounded) => Some(BorderType::Double),
-                Some(BorderType::Thick) => Some(BorderType::Rounded),
-                Some(BorderType::QuadrantInside) => Some(BorderType::Thick),
-                Some(BorderType::QuadrantOutside) => Some(BorderType::QuadrantInside),
-                Some(BorderType::LightDoubleDashed) => Some(BorderType::QuadrantOutside),
-                Some(BorderType::HeavyDoubleDashed) => Some(BorderType::LightDoubleDashed),
-                Some(BorderType::LightTripleDashed) => Some(BorderType::HeavyDoubleDashed),
-                Some(BorderType::HeavyTripleDashed) => Some(BorderType::LightTripleDashed),
-                Some(BorderType::LightQuadrupleDashed) => Some(BorderType::HeavyTripleDashed),
-                Some(BorderType::HeavyQuadrupleDashed) => Some(BorderType::LightQuadrupleDashed),
-            };
-            Outcome::Changed
-        }),
         ct_event!(keycode press F(6)) => event_flow!({
-            state.inner_border_type = match state.inner_border_type {
+            state.border_type = match state.border_type {
                 None => Some(BorderType::Plain),
                 Some(BorderType::Plain) => Some(BorderType::Double),
                 Some(BorderType::Double) => Some(BorderType::Rounded),
@@ -338,7 +332,7 @@ fn event(
             Outcome::Changed
         }),
         ct_event!(keycode press SHIFT-F(6)) => event_flow!({
-            state.inner_border_type = match state.inner_border_type {
+            state.border_type = match state.border_type {
                 None => Some(BorderType::HeavyQuadrupleDashed),
                 Some(BorderType::Plain) => None,
                 Some(BorderType::Double) => Some(BorderType::Plain),
@@ -356,6 +350,42 @@ fn event(
             Outcome::Changed
         }),
         ct_event!(keycode press F(7)) => event_flow!({
+            state.inner_border_type = match state.inner_border_type {
+                None => Some(BorderType::Plain),
+                Some(BorderType::Plain) => Some(BorderType::Double),
+                Some(BorderType::Double) => Some(BorderType::Rounded),
+                Some(BorderType::Rounded) => Some(BorderType::Thick),
+                Some(BorderType::Thick) => Some(BorderType::QuadrantInside),
+                Some(BorderType::QuadrantInside) => Some(BorderType::QuadrantOutside),
+                Some(BorderType::QuadrantOutside) => Some(BorderType::LightDoubleDashed),
+                Some(BorderType::LightDoubleDashed) => Some(BorderType::HeavyDoubleDashed),
+                Some(BorderType::HeavyDoubleDashed) => Some(BorderType::LightTripleDashed),
+                Some(BorderType::LightTripleDashed) => Some(BorderType::HeavyTripleDashed),
+                Some(BorderType::HeavyTripleDashed) => Some(BorderType::LightQuadrupleDashed),
+                Some(BorderType::LightQuadrupleDashed) => Some(BorderType::HeavyQuadrupleDashed),
+                Some(BorderType::HeavyQuadrupleDashed) => None,
+            };
+            Outcome::Changed
+        }),
+        ct_event!(keycode press SHIFT-F(7)) => event_flow!({
+            state.inner_border_type = match state.inner_border_type {
+                None => Some(BorderType::HeavyQuadrupleDashed),
+                Some(BorderType::Plain) => None,
+                Some(BorderType::Double) => Some(BorderType::Plain),
+                Some(BorderType::Rounded) => Some(BorderType::Double),
+                Some(BorderType::Thick) => Some(BorderType::Rounded),
+                Some(BorderType::QuadrantInside) => Some(BorderType::Thick),
+                Some(BorderType::QuadrantOutside) => Some(BorderType::QuadrantInside),
+                Some(BorderType::LightDoubleDashed) => Some(BorderType::QuadrantOutside),
+                Some(BorderType::HeavyDoubleDashed) => Some(BorderType::LightDoubleDashed),
+                Some(BorderType::LightTripleDashed) => Some(BorderType::HeavyDoubleDashed),
+                Some(BorderType::HeavyTripleDashed) => Some(BorderType::LightTripleDashed),
+                Some(BorderType::LightQuadrupleDashed) => Some(BorderType::HeavyTripleDashed),
+                Some(BorderType::HeavyQuadrupleDashed) => Some(BorderType::LightQuadrupleDashed),
+            };
+            Outcome::Changed
+        }),
+        ct_event!(keycode press F(9)) => event_flow!({
             state.resize = match state.resize {
                 SplitResize::Neighbours => SplitResize::Full,
                 SplitResize::Full => SplitResize::Neighbours,

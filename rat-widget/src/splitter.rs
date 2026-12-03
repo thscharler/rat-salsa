@@ -261,6 +261,9 @@ pub struct SplitState {
     /// This information is used after the initial render to
     /// lay out the splitter.
     area_length: Vec<u16>,
+    /// Constraints for the areas. Will be adjusted when
+    /// resizing individual areas but not after a resize
+    /// of the full widget.
     area_constraint: Vec<Constraint>,
     /// Saved lengths for hidden splits.
     hidden_length: Vec<u16>,
@@ -834,45 +837,6 @@ impl SplitState {
         z
     }
 
-    /// Set the position for the nth splitter.
-    ///
-    /// The position is limited the combined area of the two adjacent areas.
-    /// The position is further limited to leave space for rendering the
-    /// splitter.
-    ///
-    pub fn set_screen_split_pos(&mut self, n: usize, pos: (u16, u16)) -> bool {
-        if self.is_hidden(n) {
-            return false;
-        }
-        if self.direction == Direction::Horizontal {
-            let pos = if pos.0 < self.inner.left() {
-                0
-            } else if pos.0 < self.inner.right() {
-                pos.0 - self.inner.x
-            } else {
-                self.inner.width
-            };
-
-            let split_pos = self.split_pos(n);
-            self.set_split_pos(n, pos);
-
-            split_pos != self.split_pos(n)
-        } else {
-            let pos = if pos.1 < self.inner.top() {
-                0
-            } else if pos.1 < self.inner.bottom() {
-                pos.1 - self.inner.y
-            } else {
-                self.inner.height
-            };
-
-            let split_pos = self.split_pos(n);
-            self.set_split_pos(n, pos);
-
-            split_pos != self.split_pos(n)
-        }
-    }
-
     /// Move the nth split position.
     /// If delta is greater than the area length it sets the
     /// length to 0.
@@ -940,51 +904,76 @@ impl SplitState {
         self.area_length.len()
     }
 
-    /// Get all area lengths.
+    /// Get the maximum area length.
+    /// Depends on the direction.
+    fn max_area_length(&self) -> u16 {
+        if self.direction == Direction::Horizontal {
+            self.inner.width
+        } else {
+            self.inner.height
+        }
+    }
+
+    /// Get the area lengths.
+    ///
+    /// __Note__
+    ///
+    /// Use this if you want to persist the split-state.
+    /// And persist hidden_lengths() too.
     pub fn area_lengths(&self) -> &[u16] {
         &self.area_length
     }
 
-    /// Set all area lengths.
+    /// Get the hidden lengths.
     ///
-    /// This will adjust the list of the hidden splits too.
+    /// __Note__
+    ///
+    /// Use this if you want to persist the split-state.
+    /// And persist area_lengths() too.
+    pub fn hidden_lengths(&self) -> &[u16] {
+        &self.hidden_length
+    }
+
+    /// Set all area lengths and hidden lengths.
     ///
     /// __Caution__
+    ///
     /// If the sum of the lengths doesn't match the display-width
-    /// this will trigger a layout and will use the given lenghts
+    /// this will trigger a layout and will use the given lengths
     /// as Constraint::Fill().
     ///
     /// __Caution__
     ///
     /// If a length is 0 it will not display the split at all.
-    pub fn set_area_lengths(&mut self, lengths: Vec<u16>) {
-        self.area_length = lengths;
-        self.area_constraint.clear();
-        while self.hidden_length.len() < self.area_length.len() {
-            self.hidden_length.push(0);
-        }
-        while self.hidden_length.len() > self.area_length.len() {
-            self.hidden_length.pop();
-        }
-    }
-
-    /// Get the value of the hidden lengths.
-    pub fn hidden_lengths(&self) -> &[u16] {
-        &self.hidden_length
-    }
-
-    /// Set the value of the hidden lengths.
     ///
-    /// This will take at most area_length.len() items of this Vec.
-    /// And it will fill missing items as 0.
-    pub fn set_hidden_lengths(&mut self, hidden: Vec<u16>) {
-        for i in 0..self.hidden_length.len() {
-            if let Some(v) = hidden.get(i) {
-                self.hidden_length[i] = *v;
-            } else {
-                self.hidden_length[i] = 0;
-            }
-        }
+    /// __Info__
+    ///
+    /// Use this to restore a persisted split-state.
+    pub fn set_area_lengths(&mut self, area_lengths: Vec<u16>) {
+        self.area_length = area_lengths;
+        self.hidden_length.resize(self.area_length.len(), 0);
+        self.area_constraint.clear();
+    }
+
+    /// Set all hidden lengths.
+    ///
+    /// __Caution__
+    ///
+    /// If the sum of the lengths doesn't match the display-width
+    /// this will trigger a layout and will use the given lengths
+    /// as Constraint::Fill().
+    ///
+    /// __Caution__
+    ///
+    /// If a length is 0 it will not display the split at all.
+    ///
+    /// __Info__
+    ///
+    /// Use this to restore a persisted split-state.
+    pub fn set_hidden_lengths(&mut self, hidden_lengths: Vec<u16>) {
+        self.hidden_length = hidden_lengths;
+        self.hidden_length.resize(self.area_length.len(), 0);
+        self.area_constraint.clear();
     }
 
     /// Length of the nth split.
@@ -996,6 +985,9 @@ impl SplitState {
     /// So it will be better to use `widget_areas` for anything
     /// rendering related.
     ///
+    /// __Caution__
+    ///
+    /// Before the first render this will return 0.
     pub fn area_len(&self, n: usize) -> u16 {
         if n >= self.area_length.len() {
             return 0;
@@ -1008,58 +1000,49 @@ impl SplitState {
         self.area_length.iter().sum()
     }
 
-    /// Set the length of the nth split.
+    /// Set the length of the nth split. This resets any hidden
+    /// state of the nth split.
     ///
-    /// This resets any hidden state of the nth split.
+    /// This will first adjust areas to the right and then
+    /// areas to the left of the area. Finally, it will reduce the
+    /// given length to fit.
     ///
-    /// __Caution__
-    /// The sum of all lengths must be equal with the width/height of
-    /// the splitter. If it is not this operation doesn't set the
-    /// absolute width of the nth split. Instead, it triggers a layout
-    /// of the widget, takes all the lengths as Constraint::Fill()
-    /// values and redistributes the size.
+    /// __Info__
     ///
-    /// You can either ensure to change some other len to accommodate
-    /// for your changes. Or use [set_split_pos](Self::set_split_pos) or
+    /// Alternatively use [set_split_pos](Self::set_split_pos) or
     /// [set_screen_split_pos](Self::set_screen_split_pos)
     ///
     /// __Caution__
     ///
-    /// This length **includes** the width of the split itself.
-    /// Which may or may not take some space. Except for the last area.
-    /// Which doesn't have a split.
-    ///
-    /// So:
-    /// - If you set the length to 0 the area will be hidden completely
-    ///   and no split will be shown.
-    /// - A value of 1 is fine.
-    /// - The last area can have a length 0 and that's fine too.
-    ///
-    /// __Caution__
-    ///
     /// Before the first render this will do nothing.
-    /// Use [set_area_lengths](SplitState::set_area_lengths) to initialize the areas.
-    ///
-    pub fn set_area_len(&mut self, n: usize, len: u16) {
+    /// Use [set_area_lengths](SplitState::set_area_lengths) and
+    /// [set_hidden_lengths](SplitState::set_hidden_lengths) to
+    /// restore an initial state.
+    pub fn set_area_len(&mut self, n: usize, len: u16) -> bool {
         if n >= self.area_length.len() {
-            return;
+            return false;
         }
-        self.area_length[n] = len;
-        self.area_constraint.clear();
+        self.hidden_length.resize(self.area_length.len(), 0);
+
         self.hidden_length[n] = 0;
+        self.adjust_length(n, len, self.max_area_length())
     }
 
-    /// Returns the position of the nth split.
+    /// Returns the position of the nth split as a value 0..area.width.
     ///
     /// __Caution__
     ///
     /// The numbering for the splitters goes from `0` to `len-1` __exclusive__.
     /// Split `n` marks the gap between area `n` and `n+1`.
     ///
-    /// __Caution__
+    /// __Info__
     ///
     /// This returns the position of the gap between two adjacent
     /// split-areas. Use `splitline_areas` for anything rendering related.
+    ///
+    /// __Caution__
+    ///
+    /// Before the first render this will return 0.
     pub fn split_pos(&self, n: usize) -> u16 {
         if n + 1 >= self.area_length.len() {
             return self.area_length.iter().sum();
@@ -1067,21 +1050,26 @@ impl SplitState {
         self.area_length[..n + 1].iter().sum()
     }
 
-    /// Sets the position of the nth split.
-    ///
-    /// Depending on the resize strategy this can limit the allowed positions
-    /// for the split.
+    /// Sets the position of the nth split as a value from 0..area.width.
+    /// Depending on the resize strategy the resulting position may differ.
     ///
     /// __Caution__
     ///
     /// The numbering for the splitters goes from `0` to `len-1` __exclusive__.
     /// Split `n` marks the gap between area `n` and `n+1`.
     ///
-    /// __Caution__
+    /// __Info__
     ///
     /// This marks the position of the gap between two adjacent
     /// split-areas. If you start from screen-coordinates it might
     /// be easier to use [set_screen_split_pos](Self::set_screen_split_pos)
+    ///
+    /// __Caution__
+    ///
+    /// Before the first render this will do nothing.
+    /// Use [set_area_lengths](SplitState::set_area_lengths) and
+    /// [set_hidden_lengths](SplitState::set_hidden_lengths) to
+    /// restore an initial state.
     pub fn set_split_pos(&mut self, n: usize, pos: u16) {
         if n + 1 >= self.area_length.len() {
             return;
@@ -1109,6 +1097,7 @@ impl SplitState {
             pp += *len;
             pos_vec.push(pp);
         }
+
         // last is not a split
         let pos_count = pos_vec.len();
 
@@ -1134,6 +1123,7 @@ impl SplitState {
                 self.area_length[i] = pos_vec[i];
             }
         }
+
         self.area_constraint.clear();
     }
 
@@ -1153,6 +1143,7 @@ impl SplitState {
             pp += *len;
             pos_vec.push(pp);
         }
+
         // last is not a split
         pos_vec.pop();
         let pos_count = pos_vec.len();
@@ -1222,102 +1213,208 @@ impl SplitState {
             }
         }
         self.area_length[pos_count] = total_len - pos_vec[pos_count - 1];
+
         self.area_constraint.clear();
     }
 
+    /// Set the position for the nth splitter from a screen position.
+    /// Calls [set_split_pos](SplitState::set_split_pos) with the
+    /// converted value.
+    ///
+    /// __Caution__
+    ///
+    /// Before the first render this will do nothing.
+    pub fn set_screen_split_pos(&mut self, n: usize, pos: (u16, u16)) -> bool {
+        if n + 1 >= self.area_length.len() {
+            return false;
+        }
+        if self.is_hidden(n) {
+            return false;
+        }
+        if self.direction == Direction::Horizontal {
+            let pos = if pos.0 < self.inner.left() {
+                0
+            } else if pos.0 < self.inner.right() {
+                pos.0 - self.inner.x
+            } else {
+                self.inner.width
+            };
+
+            let split_pos = self.split_pos(n);
+            self.set_split_pos(n, pos);
+
+            split_pos != self.split_pos(n)
+        } else {
+            let pos = if pos.1 < self.inner.top() {
+                0
+            } else if pos.1 < self.inner.bottom() {
+                pos.1 - self.inner.y
+            } else {
+                self.inner.height
+            };
+
+            let split_pos = self.split_pos(n);
+            self.set_split_pos(n, pos);
+
+            split_pos != self.split_pos(n)
+        }
+    }
+
     /// Is the split hidden?
+    ///
+    /// __Panic__
+    ///
+    /// Panics if n is out of bounds.
     pub fn is_hidden(&self, n: usize) -> bool {
         self.hidden_length[n] > 0
     }
 
     /// Hide the split and adds its area to the following split.
     /// If there is no following split it will go left/up.
-    /// Leaves enough space to render the splitter.
+    ///
+    /// __Info__
+    ///
+    /// The splitter decoration will stay visible and the
+    /// area can still be resized back to visibility.
+    ///
+    /// __Caution__
+    ///
+    /// Before the first render this will do nothing.
+    /// Use [set_area_lengths](SplitState::set_area_lengths) and
+    /// [set_hidden_lengths](SplitState::set_hidden_lengths) to
+    /// restore an initial state.
     pub fn hide_split(&mut self, n: usize) -> bool {
+        if n >= self.area_length.len() {
+            return false;
+        }
+        self.hidden_length.resize(self.area_length.len(), 0);
+
         if self.hidden_length[n] == 0 {
-            self.area_constraint.clear();
-
-            let mut hide = if n + 1 == self.area_length.len() {
-                self.area_length[n]
+            let (old_length, new_length) = if n + 1 == self.area_length.len() {
+                (self.area_length[n], 0)
             } else {
-                self.area_length[n].saturating_sub(SPLIT_WIDTH)
+                (self.area_length[n].saturating_sub(SPLIT_WIDTH), SPLIT_WIDTH)
             };
-            for idx in n + 1..self.area_length.len() {
-                if self.hidden_length[idx] == 0 {
-                    self.area_length[idx] += hide;
-                    hide = 0;
-                    break;
-                }
-            }
-            if hide > 0 {
-                for idx in (0..n).rev() {
-                    if self.hidden_length[idx] == 0 {
-                        self.area_length[idx] += hide;
-                        hide = 0;
-                        break;
-                    }
-                }
-            }
 
-            if hide > 0 {
-                // don't hide last split.
-                self.hidden_length[n] = 0;
-                false
-            } else {
-                if n + 1 == self.area_length.len() {
-                    self.hidden_length[n] = self.area_length[n];
-                    self.area_length[n] = 0;
-                } else {
-                    self.hidden_length[n] = self.area_length[n].saturating_sub(SPLIT_WIDTH);
-                    self.area_length[n] = 1;
-                };
-                true
-            }
+            self.hidden_length[n] = old_length;
+            self.adjust_length(n, new_length, self.max_area_length())
         } else {
             false
         }
     }
 
     /// Show a hidden split.
+    /// This will restore the width the split had before hiding.
+    ///
     /// It will first try to reduce the areas to the right,
     /// and then the areas to the left to make space.
+    /// If there is not enough space some of the original
+    /// size will be truncated.
+    ///
+    /// __Caution__
+    ///
+    /// Before the first render this will do nothing.
+    /// Use [set_area_lengths](SplitState::set_area_lengths) and
+    /// [set_hidden_lengths](SplitState::set_hidden_lengths) to
+    /// restore an initial state.
     pub fn show_split(&mut self, n: usize) -> bool {
-        let mut show = self.hidden_length[n];
-        if show > 0 {
+        if n >= self.area_length.len() {
+            return false;
+        }
+        self.hidden_length.resize(self.area_length.len(), 0);
+
+        if self.hidden_length[n] > 0 {
+            let new_length = self.area_length[n] + self.hidden_length[n];
+            self.hidden_length[n] = 0;
+
+            self.adjust_length(n, new_length, self.max_area_length())
+        } else {
+            false
+        }
+    }
+
+    fn adjust_length(&mut self, n: usize, len: u16, max: u16) -> bool {
+        let diff = len as i16 - self.area_length[n] as i16;
+
+        if diff > 0 {
+            let mut diff = diff as u16;
             for idx in n + 1..self.area_length.len() {
                 if self.hidden_length[idx] == 0 {
                     // steal as much as we can
-                    if self.area_length[idx] > show + SPLIT_WIDTH {
-                        self.area_length[idx] -= show;
-                        show = 0;
-                    } else if self.area_length[idx] > SPLIT_WIDTH {
-                        show -= self.area_length[idx] - SPLIT_WIDTH;
+                    if self.area_length[idx] > diff + SPLIT_WIDTH {
+                        self.area_length[idx] -= diff;
+                        diff = 0;
+                    } else if idx + 1 == self.area_length.len() {
+                        // last area
+                        diff -= self.area_length[idx];
+                        self.area_length[idx] = 0;
+                    } else {
+                        diff -= self.area_length[idx] - SPLIT_WIDTH;
                         self.area_length[idx] = SPLIT_WIDTH;
                     }
-                    if show == 0 {
+                    if diff == 0 {
                         break;
                     }
                 }
             }
-            if show > 0 {
+            if diff > 0 {
                 for idx in (0..n).rev() {
                     if self.hidden_length[idx] == 0 {
-                        if self.area_length[idx] > show + SPLIT_WIDTH {
-                            self.area_length[idx] -= show;
-                            show = 0;
-                        } else if self.area_length[idx] > SPLIT_WIDTH {
-                            show -= self.area_length[idx] - SPLIT_WIDTH;
+                        if self.area_length[idx] > diff + SPLIT_WIDTH {
+                            self.area_length[idx] -= diff;
+                            diff = 0;
+                        } else if idx + 1 == self.area_length.len() {
+                            // last area
+                            diff -= self.area_length[idx];
+                            self.area_length[idx] = 0;
+                        } else {
+                            diff -= self.area_length[idx] - SPLIT_WIDTH;
                             self.area_length[idx] = SPLIT_WIDTH;
                         }
-                        if show == 0 {
+                        if diff == 0 {
                             break;
                         }
                     }
                 }
             }
 
-            self.area_length[n] += self.hidden_length[n] - show;
-            self.hidden_length[n] = 0;
+            if diff > 0 {
+                let mut claimed = 0;
+                for idx in 0..self.area_length.len() {
+                    if n != idx {
+                        claimed += self.area_length[idx];
+                    }
+                }
+                let unclaimed = max.saturating_sub(claimed);
+                self.area_length[n] = unclaimed;
+            } else {
+                self.area_length[n] = len.saturating_sub(diff);
+            }
+            self.area_constraint.clear();
+            true
+        } else if diff < 0 {
+            let mut diff = diff.abs() as u16;
+            for idx in n + 1..self.area_length.len() {
+                if self.hidden_length[idx] == 0 {
+                    // give away as much as we can
+                    self.area_length[idx] += diff;
+                    diff = 0;
+                    break;
+                }
+            }
+            if diff > 0 {
+                for idx in (0..n).rev() {
+                    if self.hidden_length[idx] == 0 {
+                        self.area_length[idx] += diff;
+                        diff = 0;
+                        break;
+                    }
+                }
+            }
+
+            // when we hide the last split we leave some space unclaimed.
+
+            self.area_length[n] = len.saturating_sub(diff);
             self.area_constraint.clear();
             true
         } else {

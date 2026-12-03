@@ -1,7 +1,18 @@
 use rat_widget::splitter::{SplitResize, SplitState};
+use ratatui_core::layout::{Direction, Rect};
+
+fn init_log() {
+    _ = fern::Dispatch::new()
+        .format(|out, message, _record| out.finish(format_args!("{}", message)))
+        .level(log::LevelFilter::Debug)
+        .chain(std::io::stderr())
+        .apply();
+}
 
 #[test]
 fn test_0() {
+    init_log();
+
     let mut sp = SplitState::new();
     sp.resize = SplitResize::Neighbours;
     sp.set_area_lengths(vec![]);
@@ -15,7 +26,11 @@ fn test_0() {
 
 #[test]
 fn test_1() {
+    init_log();
+
     let mut sp = SplitState::new();
+    sp.direction = Direction::Horizontal;
+    sp.inner = Rect::new(0, 0, 10, 11);
     sp.resize = SplitResize::Neighbours;
     sp.set_area_lengths(vec![10]);
 
@@ -26,22 +41,25 @@ fn test_1() {
 
     assert_eq!(sp.area_len(0), 10);
     sp.set_area_len(0, 20);
-    assert_eq!(sp.area_len(0), 20);
+    assert_eq!(sp.area_len(0), 10);
 
     assert_eq!(sp.is_hidden(0), false);
-    assert_eq!(sp.hide_split(0), false);
-    assert_eq!(sp.is_hidden(0), false);
+    assert_eq!(sp.hide_split(0), true);
+    assert_eq!(sp.is_hidden(0), true);
 
-    sp.set_hidden_lengths(vec![5]);
     // don't expand in this case. true is fine.
     assert_eq!(sp.show_split(0), true);
     assert_eq!(sp.hidden_lengths(), &[0]);
-    assert_eq!(sp.area_lengths(), &[20]);
+    assert_eq!(sp.area_lengths(), &[10]);
 }
 
 #[test]
 fn test_2() {
+    init_log();
+
     let mut sp = SplitState::new();
+    sp.inner = Rect::new(0, 0, 20, 21);
+    sp.direction = Direction::Horizontal;
     sp.resize = SplitResize::Neighbours;
     sp.set_area_lengths(vec![10, 10]);
 
@@ -56,56 +74,60 @@ fn test_2() {
 
     assert_eq!(sp.split_pos(0), 20);
     sp.set_split_pos(0, 0);
-    assert_eq!(sp.area_lengths(), &[1, 29]);
+    assert_eq!(sp.area_lengths(), &[1, 19]);
     sp.set_split_pos(0, 255);
-    assert_eq!(sp.area_lengths(), &[30, 0]);
+    assert_eq!(sp.area_lengths(), &[20, 0]);
     sp.set_split_pos(0, 32768);
-    assert_eq!(sp.area_lengths(), &[30, 0]);
+    assert_eq!(sp.area_lengths(), &[20, 0]);
     sp.set_split_pos(0, 1);
-    assert_eq!(sp.area_lengths(), &[1, 29]);
+    assert_eq!(sp.area_lengths(), &[1, 19]);
     sp.set_split_pos(0, 20);
-    assert_eq!(sp.area_lengths(), &[20, 10]);
+    assert_eq!(sp.area_lengths(), &[20, 0]);
 
     assert_eq!(sp.is_hidden(0), false);
     assert_eq!(sp.hide_split(0), true);
-    assert_eq!(sp.area_lengths(), &[1, 29]);
+    assert_eq!(sp.area_lengths(), &[1, 19]);
     assert_eq!(sp.hidden_lengths(), &[19, 0]);
     assert_eq!(sp.is_hidden(0), true);
     assert_eq!(sp.show_split(0), true);
-    assert_eq!(sp.area_lengths(), &[20, 10]);
+    assert_eq!(sp.area_lengths(), &[20, 0]);
     assert_eq!(sp.hidden_lengths(), &[0, 0]);
     assert_eq!(sp.is_hidden(0), false);
 
     assert_eq!(sp.is_hidden(1), false);
-    assert_eq!(sp.hide_split(1), true);
-    assert_eq!(sp.area_lengths(), &[30, 0]);
-    assert_eq!(sp.hidden_lengths(), &[0, 10]);
-    assert_eq!(sp.is_hidden(1), true);
-    assert_eq!(sp.show_split(1), true);
-    assert_eq!(sp.area_lengths(), &[20, 10]);
+    assert_eq!(sp.hide_split(1), false);
+    assert_eq!(sp.area_lengths(), &[20, 0]);
+    assert_eq!(sp.hidden_lengths(), &[0, 0]);
+    assert_eq!(sp.is_hidden(1), false);
+    assert_eq!(sp.show_split(1), false);
+    assert_eq!(sp.area_lengths(), &[20, 0]);
     assert_eq!(sp.hidden_lengths(), &[0, 0]);
     assert_eq!(sp.is_hidden(1), false);
 
     sp.set_hidden_lengths(vec![0, 5]);
     assert_eq!(sp.show_split(1), true);
     assert_eq!(sp.hidden_lengths(), &[0, 0]);
-    assert_eq!(sp.area_lengths(), &[15, 15]);
+    assert_eq!(sp.area_lengths(), &[15, 5]);
 
     sp.set_hidden_lengths(vec![5, 0]);
     assert_eq!(sp.show_split(0), true);
     assert_eq!(sp.hidden_lengths(), &[0, 0]);
-    assert_eq!(sp.area_lengths(), &[20, 10]);
+    assert_eq!(sp.area_lengths(), &[20, 0]);
 
     sp.set_hidden_lengths(vec![255, 0]);
     assert_eq!(sp.show_split(0), true);
     assert_eq!(sp.hidden_lengths(), &[0, 0]);
-    assert_eq!(sp.area_lengths(), &[29, 1]);
+    assert_eq!(sp.area_lengths(), &[20, 0]);
 }
 
 #[test]
 fn test_3() {
+    init_log();
+
     let mut sp = SplitState::new();
+    sp.direction = Direction::Horizontal;
     sp.resize = SplitResize::Neighbours;
+    sp.inner = Rect::new(0, 0, 30, 31);
     sp.set_area_lengths(vec![10, 10, 10]);
 
     assert_eq!(sp.len(), 3);
@@ -119,83 +141,87 @@ fn test_3() {
 
     assert_eq!(sp.split_pos(0), 20);
     sp.set_split_pos(0, 0);
-    assert_eq!(sp.area_lengths(), &[1, 29, 10]);
+    assert_eq!(sp.area_lengths(), &[1, 20, 9]);
     sp.set_split_pos(0, 255);
-    assert_eq!(sp.area_lengths(), &[29, 1, 10]);
+    assert_eq!(sp.area_lengths(), &[20, 1, 9]);
     sp.set_split_pos(0, 32768);
-    assert_eq!(sp.area_lengths(), &[29, 1, 10]);
+    assert_eq!(sp.area_lengths(), &[20, 1, 9]);
     sp.set_split_pos(0, 1);
-    assert_eq!(sp.area_lengths(), &[1, 29, 10]);
+    assert_eq!(sp.area_lengths(), &[1, 20, 9]);
     sp.set_split_pos(0, 20);
-    assert_eq!(sp.area_lengths(), &[20, 10, 10]);
+    assert_eq!(sp.area_lengths(), &[20, 1, 9]);
 
     sp.set_split_pos(1, 25);
-    assert_eq!(sp.area_lengths(), &[20, 5, 15]);
+    assert_eq!(sp.area_lengths(), &[20, 5, 5]);
     sp.set_split_pos(1, 20);
-    assert_eq!(sp.area_lengths(), &[20, 1, 19]);
+    assert_eq!(sp.area_lengths(), &[20, 1, 9]);
     sp.set_split_pos(1, 15);
-    assert_eq!(sp.area_lengths(), &[20, 1, 19]);
+    assert_eq!(sp.area_lengths(), &[20, 1, 9]);
     sp.set_split_pos(1, 0);
-    assert_eq!(sp.area_lengths(), &[20, 1, 19]);
+    assert_eq!(sp.area_lengths(), &[20, 1, 9]);
     sp.set_split_pos(1, 1);
-    assert_eq!(sp.area_lengths(), &[20, 1, 19]);
+    assert_eq!(sp.area_lengths(), &[20, 1, 9]);
     sp.set_split_pos(1, 25);
-    assert_eq!(sp.area_lengths(), &[20, 5, 15]);
+    assert_eq!(sp.area_lengths(), &[20, 5, 5]);
     sp.set_split_pos(1, 39);
-    assert_eq!(sp.area_lengths(), &[20, 19, 1]);
+    assert_eq!(sp.area_lengths(), &[20, 10, 0]);
     sp.set_split_pos(1, 40);
-    assert_eq!(sp.area_lengths(), &[20, 20, 0]);
+    assert_eq!(sp.area_lengths(), &[20, 10, 0]);
     sp.set_split_pos(1, 41);
-    assert_eq!(sp.area_lengths(), &[20, 20, 0]);
+    assert_eq!(sp.area_lengths(), &[20, 10, 0]);
     sp.set_split_pos(1, 25);
-    assert_eq!(sp.area_lengths(), &[20, 5, 15]);
+    assert_eq!(sp.area_lengths(), &[20, 5, 5]);
     sp.set_split_pos(1, 255);
-    assert_eq!(sp.area_lengths(), &[20, 20, 0]);
+    assert_eq!(sp.area_lengths(), &[20, 10, 0]);
 
     sp.set_split_pos(0, 20);
     sp.set_split_pos(1, 30);
-    assert_eq!(sp.area_lengths(), &[20, 10, 10]);
+    assert_eq!(sp.area_lengths(), &[20, 10, 0]);
 
     assert_eq!(sp.is_hidden(0), false);
     assert_eq!(sp.hide_split(0), true);
-    assert_eq!(sp.area_lengths(), &[1, 29, 10]);
+    assert_eq!(sp.area_lengths(), &[1, 29, 0]);
     assert_eq!(sp.hidden_lengths(), &[19, 0, 0]);
     assert_eq!(sp.is_hidden(0), true);
     assert_eq!(sp.show_split(0), true);
-    assert_eq!(sp.area_lengths(), &[20, 10, 10]);
+    assert_eq!(sp.area_lengths(), &[20, 10, 0]);
     assert_eq!(sp.hidden_lengths(), &[0, 0, 0]);
     assert_eq!(sp.is_hidden(0), false);
 
     assert_eq!(sp.is_hidden(1), false);
     assert_eq!(sp.hide_split(1), true);
-    assert_eq!(sp.area_lengths(), &[20, 1, 19]);
+    assert_eq!(sp.area_lengths(), &[20, 1, 9]);
     assert_eq!(sp.hidden_lengths(), &[0, 9, 0]);
     assert_eq!(sp.is_hidden(1), true);
     assert_eq!(sp.show_split(1), true);
-    assert_eq!(sp.area_lengths(), &[20, 10, 10]);
+    assert_eq!(sp.area_lengths(), &[20, 10, 0]);
     assert_eq!(sp.hidden_lengths(), &[0, 0, 0]);
     assert_eq!(sp.is_hidden(1), false);
 
     sp.set_hidden_lengths(vec![0, 5, 0]);
     assert_eq!(sp.show_split(1), true);
     assert_eq!(sp.hidden_lengths(), &[0, 0, 0]);
-    assert_eq!(sp.area_lengths(), &[20, 15, 5]);
+    assert_eq!(sp.area_lengths(), &[15, 15, 0]);
 
     sp.set_hidden_lengths(vec![5, 0, 0]);
     assert_eq!(sp.show_split(0), true);
     assert_eq!(sp.hidden_lengths(), &[0, 0, 0]);
-    assert_eq!(sp.area_lengths(), &[25, 10, 5]);
+    assert_eq!(sp.area_lengths(), &[20, 10, 0]);
 
     sp.set_hidden_lengths(vec![255, 0, 0]);
     assert_eq!(sp.show_split(0), true);
     assert_eq!(sp.hidden_lengths(), &[0, 0, 0]);
-    assert_eq!(sp.area_lengths(), &[38, 1, 1]);
+    assert_eq!(sp.area_lengths(), &[29, 1, 0]);
 }
 
 #[test]
 fn test_4() {
+    init_log();
+
     let mut sp = SplitState::new();
+    sp.direction = Direction::Horizontal;
     sp.resize = SplitResize::Neighbours;
+    sp.inner = Rect::new(0, 0, 40, 41);
     sp.set_area_lengths(vec![10, 10, 10, 10]);
 
     assert_eq!(sp.len(), 4);
