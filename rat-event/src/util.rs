@@ -2,15 +2,26 @@
 //! Some utility functions that pop up all the time.
 //!
 
-use crate::_private::NonExhaustive;
 use crate::Outcome;
 use ratatui_core::layout::{Position, Rect};
-use ratatui_crossterm::crossterm::event::{
-    Event, KeyModifiers, MouseButton, MouseEvent, MouseEventKind,
-};
-use std::cell::Cell;
+use ratatui_crossterm::crossterm::event::{Event, MouseEvent, MouseEventKind};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
-use std::time::SystemTime;
+
+/// Click states for double click.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub enum Clicks {
+    #[default]
+    None,
+    Down1(usize),
+    Up1(usize),
+    Down2(usize),
+}
+
+mod mouse_flags;
+mod mouse_flags_n;
+
+pub use mouse_flags::MouseFlags;
+pub use mouse_flags_n::MouseFlagsN;
 
 /// Which of the given rects is at the position.
 pub fn item_at(areas: &[Rect], x_pos: u16, y_pos: u16) -> Option<usize> {
