@@ -86,8 +86,8 @@ fn test_2() {
 
     assert_eq!(sp.is_hidden(0), false);
     assert_eq!(sp.hide_split(0), true);
-    assert_eq!(sp.area_lengths(), &[1, 19]);
-    assert_eq!(sp.hidden_lengths(), &[19, 0]);
+    assert_eq!(sp.area_lengths(), &[0, 20]);
+    assert_eq!(sp.hidden_lengths(), &[20, 0]);
     assert_eq!(sp.is_hidden(0), true);
     assert_eq!(sp.show_split(0), true);
     assert_eq!(sp.area_lengths(), &[20, 0]);
@@ -180,8 +180,8 @@ fn test_3() {
 
     assert_eq!(sp.is_hidden(0), false);
     assert_eq!(sp.hide_split(0), true);
-    assert_eq!(sp.area_lengths(), &[1, 29, 0]);
-    assert_eq!(sp.hidden_lengths(), &[19, 0, 0]);
+    assert_eq!(sp.area_lengths(), &[0, 30, 0]);
+    assert_eq!(sp.hidden_lengths(), &[20, 0, 0]);
     assert_eq!(sp.is_hidden(0), true);
     assert_eq!(sp.show_split(0), true);
     assert_eq!(sp.area_lengths(), &[20, 10, 0]);
@@ -190,8 +190,8 @@ fn test_3() {
 
     assert_eq!(sp.is_hidden(1), false);
     assert_eq!(sp.hide_split(1), true);
-    assert_eq!(sp.area_lengths(), &[20, 1, 9]);
-    assert_eq!(sp.hidden_lengths(), &[0, 9, 0]);
+    assert_eq!(sp.area_lengths(), &[20, 0, 10]);
+    assert_eq!(sp.hidden_lengths(), &[0, 10, 0]);
     assert_eq!(sp.is_hidden(1), true);
     assert_eq!(sp.show_split(1), true);
     assert_eq!(sp.area_lengths(), &[20, 10, 0]);
@@ -293,8 +293,8 @@ fn test_4() {
 
     assert_eq!(sp.is_hidden(0), false);
     assert_eq!(sp.hide_split(0), true);
-    assert_eq!(sp.area_lengths(), &[1, 19, 10, 10]);
-    assert_eq!(sp.hidden_lengths(), &[9, 0, 0, 0]);
+    assert_eq!(sp.area_lengths(), &[0, 20, 10, 10]);
+    assert_eq!(sp.hidden_lengths(), &[10, 0, 0, 0]);
     assert_eq!(sp.is_hidden(0), true);
     assert_eq!(sp.show_split(0), true);
     assert_eq!(sp.area_lengths(), &[10, 10, 10, 10]);
@@ -303,8 +303,8 @@ fn test_4() {
 
     assert_eq!(sp.is_hidden(1), false);
     assert_eq!(sp.hide_split(1), true);
-    assert_eq!(sp.area_lengths(), &[10, 1, 19, 10]);
-    assert_eq!(sp.hidden_lengths(), &[0, 9, 0, 0]);
+    assert_eq!(sp.area_lengths(), &[10, 0, 20, 10]);
+    assert_eq!(sp.hidden_lengths(), &[0, 10, 0, 0]);
     assert_eq!(sp.is_hidden(1), true);
     assert_eq!(sp.show_split(1), true);
     assert_eq!(sp.area_lengths(), &[10, 10, 10, 10]);
@@ -313,8 +313,8 @@ fn test_4() {
 
     assert_eq!(sp.is_hidden(2), false);
     assert_eq!(sp.hide_split(2), true);
-    assert_eq!(sp.area_lengths(), &[10, 10, 1, 19]);
-    assert_eq!(sp.hidden_lengths(), &[0, 0, 9, 0]);
+    assert_eq!(sp.area_lengths(), &[10, 10, 0, 20]);
+    assert_eq!(sp.hidden_lengths(), &[0, 0, 10, 0]);
     assert_eq!(sp.is_hidden(2), true);
     assert_eq!(sp.show_split(2), true);
     assert_eq!(sp.area_lengths(), &[10, 10, 10, 10]);
