@@ -1232,7 +1232,7 @@ impl SplitState {
         let mut max_pos = pos_vec[pos_vec.len() - 1];
         for idx in n + 1..pos_vec.len() {
             if !self.is_hidden(idx) {
-                if idx + 1 == pos_vec.len() {
+                if self.remaining_all_hidden(idx) {
                     max_pos = pos_vec[idx];
                 } else {
                     max_pos = pos_vec[idx] - 1;
