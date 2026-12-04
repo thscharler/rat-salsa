@@ -210,32 +210,29 @@ fn adjust_for_split_type(
     use Direction::*;
     use SplitType::*;
 
-    match (direction, split_type) {
-        (
-            Horizontal,
+    if direction == Horizontal {
+        match split_type {
             FullEmpty | FullPlain | FullDouble | FullThick | FullQuadrantInside
-            | FullQuadrantOutside,
-        ) => {
-            area.width = area.width.saturating_sub(SPLIT_WIDTH);
+            | FullQuadrantOutside => {
+                area.width = area.width.saturating_sub(split.width);
+            }
+            Scroll => {
+                split.y = mark.y;
+                split.height = 2;
+            }
+            Widget => {}
         }
-        (
-            Vertical,
+    } else {
+        match split_type {
             FullEmpty | FullPlain | FullDouble | FullThick | FullQuadrantInside
-            | FullQuadrantOutside,
-        ) => {
-            area.height = area.height.saturating_sub(SPLIT_WIDTH);
+            | FullQuadrantOutside => {
+                area.height = area.height.saturating_sub(split.height);
+            }
+            Scroll => {
+                split.x = mark.x;
+                split.width = 2;
+            }
+            Widget => {}
         }
-
-        (Horizontal, Scroll) => {
-            split.y = mark.y;
-            split.height = 2;
-        }
-        (Vertical, Scroll) => {
-            split.x = mark.x;
-            split.width = 2;
-        }
-
-        (Horizontal, Widget) => {}
-        (Vertical, Widget) => {}
     }
 }
