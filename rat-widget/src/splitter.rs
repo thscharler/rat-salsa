@@ -879,13 +879,22 @@ impl SplitState {
     /// Select the next splitter for manual adjustment.
     pub fn select_next_split(&mut self) -> bool {
         if self.is_focused() {
-            let n = self.focus_marker.unwrap_or_default();
-            if n + 1 >= self.area_length.len().saturating_sub(1) {
-                self.focus_marker = Some(0);
-            } else {
-                self.focus_marker = Some(n + 1);
+            let old_value = self.focus_marker;
+
+            let mut n = old_value.unwrap_or_default();
+            loop {
+                if n + 1 >= self.area_length.len().saturating_sub(1) {
+                    n = 0;
+                } else {
+                    n += 1;
+                }
+                if !self.is_hidden(n) {
+                    self.focus_marker = Some(n);
+                    break;
+                }
             }
-            true
+
+            self.focus_marker != old_value
         } else {
             false
         }
@@ -894,14 +903,22 @@ impl SplitState {
     /// Select the previous splitter for manual adjustment.
     pub fn select_prev_split(&mut self) -> bool {
         if self.is_focused() {
-            let n = self.focus_marker.unwrap_or_default();
-            if n == 0 {
-                self.focus_marker =
-                    Some(self.area_length.len().saturating_sub(1).saturating_sub(1));
-            } else {
-                self.focus_marker = Some(n - 1);
+            let old_value = self.focus_marker;
+
+            let mut n = old_value.unwrap_or_default();
+            loop {
+                if n == 0 {
+                    n = self.area_length.len().saturating_sub(2);
+                } else {
+                    n -= 1;
+                }
+                if !self.is_hidden(n) {
+                    self.focus_marker = Some(n);
+                    break;
+                }
             }
-            true
+
+            self.focus_marker != old_value
         } else {
             false
         }
