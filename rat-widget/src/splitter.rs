@@ -760,26 +760,29 @@ impl Clone for SplitState {
 }
 
 impl HasFocus for SplitState {
-    fn build(&self, builder: &mut FocusBuilder) {
-        if matches!(self.split_type, SplitType::Scroll | SplitType::Widget) {
-            for (n, area) in self.splitline_areas.iter().enumerate() {
-                let nav = if n == 0 {
-                    self.navigable()
-                } else {
-                    Navigation::Mouse
-                };
-                builder.leaf_with_flags(self.focus(), *area, 1, nav);
-            }
+    fn build(&self, _builder: &mut FocusBuilder) {}
+
+    fn build_nav(&self, navigable: Navigation, builder: &mut FocusBuilder) -> bool {
+        let z = if matches!(self.split_type, SplitType::Scroll | SplitType::Widget) {
+            1
         } else {
-            for (n, area) in self.splitline_areas.iter().enumerate() {
-                let nav = if n == 0 {
-                    self.navigable()
-                } else {
-                    Navigation::Mouse
-                };
-                builder.leaf_with_flags(self.focus(), *area, 0, nav);
+            0
+        };
+        let navigable_extra = if navigable == Navigation::Mouse {
+            Navigation::Mouse
+        } else {
+            Navigation::None
+        };
+
+        for (n, area) in self.splitline_areas.iter().enumerate() {
+            if n == 0 {
+                builder.leaf_with_flags(self.focus(), *area, z, navigable);
+            } else {
+                builder.leaf_with_flags(self.focus(), *area, z, navigable_extra);
             }
         }
+
+        false
     }
 
     fn focus(&self) -> FocusFlag {
