@@ -3,7 +3,7 @@
 use crate::mini_salsa::endless_scroll::{EndlessScroll, EndlessScrollState};
 use crate::mini_salsa::{MiniSalsaState, mock_init, run_ui, setup_logging};
 use rat_event::{HandleEvent, Regular, ct_event, event_flow};
-use rat_focus::{Focus, FocusBuilder, HasFocus};
+use rat_focus::{Focus, FocusBuilder, HasFocus, Navigation};
 use rat_menu::event::MenuOutcome;
 use rat_menu::menuline::{MenuLine, MenuLineState};
 use rat_scrolled::Scroll;
@@ -32,12 +32,14 @@ fn main() -> Result<(), anyhow::Error> {
         split_type: Default::default(),
         border_type: None,
         inner_border_type: None,
-        resize: Default::default(),
+        resize: SplitResize::Neighbours,
         focus: Default::default(),
         split: SplitState::named("split"),
         left: ParagraphState::named("left"),
-        right: EndlessScrollState::named("right"),
-        right_right: EndlessScrollState::named("right_right"),
+        right0: EndlessScrollState::named("right0"),
+        right1: EndlessScrollState::named("right1"),
+        right2: EndlessScrollState::named("right2"),
+        right3: EndlessScrollState::named("right3"),
         menu: MenuLineState::named("menu"),
         status: StatusLineState::named("status"),
     };
@@ -57,8 +59,10 @@ struct State {
 
     split: SplitState,
     left: ParagraphState,
-    right: EndlessScrollState,
-    right_right: EndlessScrollState,
+    right0: EndlessScrollState,
+    right1: EndlessScrollState,
+    right2: EndlessScrollState,
+    right3: EndlessScrollState,
     menu: MenuLineState,
     status: StatusLineState,
 }
@@ -90,8 +94,9 @@ fn render(
         .direction(state.dir)
         .split_type(state.split_type)
         .resize(state.resize)
-        //.mark_offset(1)
         .constraints([
+            Constraint::Fill(1),
+            Constraint::Fill(1),
             Constraint::Fill(1),
             Constraint::Fill(1),
             Constraint::Fill(1),
@@ -135,7 +140,8 @@ fn render(
 
     // some dummy widget
     EndlessScroll::new()
-        .max(100000) //
+        .min(2)
+        .max(1000) //
         .style(ctx.theme.p.deepblue(0))
         .focus_style(ctx.theme.style_style(Style::FOCUS))
         .v_scroll(
@@ -143,29 +149,52 @@ fn render(
                 .start_margin(2) //
                 .styles(ctx.theme.style(WidgetStyle::SCROLL)),
         )
-        .render(state.split.widget_areas[1], buf, &mut state.right);
+        .render(state.split.widget_areas[1], buf, &mut state.right0);
 
     // some dummy widget
     EndlessScroll::new()
-        .max(2024) //
+        .min(3)
+        .max(1000) //
+        .style(ctx.theme.p.deepblue(0))
+        .focus_style(ctx.theme.style_style(Style::FOCUS))
+        .v_scroll(
+            Scroll::new()
+                .start_margin(2) //
+                .styles(ctx.theme.style(WidgetStyle::SCROLL)),
+        )
+        .render(state.split.widget_areas[2], buf, &mut state.right1);
+
+    // some dummy widget
+    EndlessScroll::new()
+        .min(4)
+        .max(1000) //
+        .style(ctx.theme.p.deepblue(0))
+        .focus_style(ctx.theme.style_style(Style::FOCUS))
+        .v_scroll(
+            Scroll::new()
+                .start_margin(2) //
+                .styles(ctx.theme.style(WidgetStyle::SCROLL)),
+        )
+        .render(state.split.widget_areas[3], buf, &mut state.right2);
+
+    // some dummy widget
+    EndlessScroll::new()
+        .min(5)
+        .max(4000) //
         .style(ctx.theme.p.bluegreen(0))
         .focus_style(ctx.theme.style_style(Style::FOCUS))
         .v_scroll(
             Scroll::new() //
                 .styles(ctx.theme.style(WidgetStyle::SCROLL)),
         )
-        .render(state.split.widget_areas[2], buf, &mut state.right_right);
+        .render(state.split.widget_areas[4], buf, &mut state.right3);
 
     // Render split after all the content.
     split.render(l2[1], buf, &mut state.split);
 
     // render layout detail info
     let mut area = Rect::new(l2[0].x, l2[0].y, l2[0].width, 1);
-    Line::from("F1: hide first").yellow().render(area, buf);
-    area.y += 1;
-    Line::from("F2: hide second").yellow().render(area, buf);
-    area.y += 1;
-    Line::from("F3: hide third").yellow().render(area, buf);
+    Line::from("1..5: hide").yellow().render(area, buf);
     area.y += 1;
     Line::from("F4: toggle").yellow().render(area, buf);
     area.y += 1;
@@ -193,6 +222,9 @@ fn render(
         Line::from(format!("{},{}+{}+{}", a.x, a.y, a.width, a.height)).render(area, buf);
         area.y += 1;
     }
+    let txt = format!("Resize {:?}", state.resize);
+    Line::from(txt).render(area, buf);
+    area.y += 1;
 
     use std::fmt::Write;
     let txt = state
@@ -236,12 +268,14 @@ fn focus(state: &mut State) -> Focus {
     // rebuild, using the old focus for storage and to reset
     // widgets no longer in the focus loop.
     let mut builder = FocusBuilder::new(None);
-    builder.widget(&state.split);
+    builder.widget_navigate(&state.split, Navigation::Mouse);
     if !state.split.is_hidden(0) {
         builder.widget(&state.left);
     }
-    builder.widget(&state.right);
-    builder.widget(&state.right_right);
+    builder.widget(&state.right0);
+    builder.widget(&state.right1);
+    builder.widget(&state.right2);
+    builder.widget(&state.right3);
     builder.widget(&state.menu);
     builder.build()
 }
@@ -255,7 +289,7 @@ fn event(
     ctx.handle_focus(event);
 
     match event {
-        ct_event!(keycode press F(1)) => event_flow!({
+        ct_event!(key press '1') => event_flow!({
             if state.split.is_hidden(0) {
                 state.split.show_split(0);
             } else {
@@ -263,7 +297,7 @@ fn event(
             }
             Outcome::Changed
         }),
-        ct_event!(keycode press F(2)) => event_flow!({
+        ct_event!(key press '2') => event_flow!({
             if state.split.is_hidden(1) {
                 state.split.show_split(1);
             } else {
@@ -271,11 +305,27 @@ fn event(
             }
             Outcome::Changed
         }),
-        ct_event!(keycode press F(3)) => event_flow!({
+        ct_event!(key press '3') => event_flow!({
             if state.split.is_hidden(2) {
                 state.split.show_split(2);
             } else {
                 state.split.hide_split(2);
+            }
+            Outcome::Changed
+        }),
+        ct_event!(key press '4') => event_flow!({
+            if state.split.is_hidden(3) {
+                state.split.show_split(3);
+            } else {
+                state.split.hide_split(3);
+            }
+            Outcome::Changed
+        }),
+        ct_event!(key press '5') => event_flow!({
+            if state.split.is_hidden(4) {
+                state.split.show_split(4);
+            } else {
+                state.split.hide_split(4);
             }
             Outcome::Changed
         }),
@@ -405,8 +455,10 @@ fn event(
 
     event_flow!(state.split.handle(event, Regular));
     event_flow!(state.left.handle(event, Regular));
-    event_flow!(state.right.handle(event, Regular));
-    event_flow!(state.right_right.handle(event, Regular));
+    event_flow!(state.right0.handle(event, Regular));
+    event_flow!(state.right1.handle(event, Regular));
+    event_flow!(state.right2.handle(event, Regular));
+    event_flow!(state.right3.handle(event, Regular));
 
     match state.menu.handle(event, Regular) {
         MenuOutcome::Activated(0) => event_flow!({

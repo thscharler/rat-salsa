@@ -20,6 +20,7 @@ pub struct EndlessScroll<'a> {
     cursor_style: Option<Style>,
     v_scroll: Option<Scroll<'a>>,
     block: Option<Block<'a>>,
+    min: usize,
     max: usize,
 }
 
@@ -44,8 +45,14 @@ impl<'a> EndlessScroll<'a> {
             cursor_style: None,
             v_scroll: None,
             block: None,
+            min: 0,
             max: 0,
         }
+    }
+
+    pub fn min(mut self, min: usize) -> Self {
+        self.min = min;
+        self
     }
 
     pub fn max(mut self, max: usize) -> Self {
@@ -117,8 +124,8 @@ impl<'a> StatefulWidget for EndlessScroll<'a> {
         };
 
         LineNumbers::new()
-            .start(state.vscroll.offset as u32)
-            .cursor(state.vscroll.offset as u32 + area.height as u32 / 2)
+            .start((self.min + state.vscroll.offset) as u32)
+            .cursor((self.min + state.vscroll.offset) as u32 + area.height as u32 / 2)
             .cursor_style(cursor_style)
             .render(state.widget_area, buf, &mut state.line_num);
     }
