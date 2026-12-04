@@ -57,7 +57,7 @@ use unicode_segmentation::UnicodeSegmentation;
 mod split_impl;
 mod split_layout;
 
-#[derive(Debug, Default, Clone)]
+#[derive(Debug, Clone)]
 /// Splits the area in multiple parts and renders a UI that
 /// allows changing the sizes.
 ///
@@ -319,6 +319,27 @@ impl Default for SplitStyle {
     }
 }
 
+impl<'a> Default for Split<'a> {
+    fn default() -> Self {
+        Self {
+            direction: Direction::Horizontal,
+            constraints: Default::default(),
+            resize_constraints: Default::default(),
+            resize: Default::default(),
+            split_type: Default::default(),
+            join_0: Default::default(),
+            join_1: Default::default(),
+            mark_offset: Default::default(),
+            mark_0_char: Default::default(),
+            mark_1_char: Default::default(),
+            style: Default::default(),
+            block: Default::default(),
+            arrow_style: Default::default(),
+            drag_style: Default::default(),
+        }
+    }
+}
+
 impl<'a> Split<'a> {
     /// Create a new split.
     ///
@@ -326,10 +347,7 @@ impl<'a> Split<'a> {
     /// [constraints](Split::constraints) for both the number
     /// and initial sizes of the areas.
     pub fn new() -> Self {
-        Self {
-            direction: Direction::Horizontal,
-            ..Default::default()
-        }
+        Self::default()
     }
 
     /// Horizontal split.
@@ -961,6 +979,50 @@ impl SplitState {
 
     /// Set all area lengths and hidden lengths.
     ///
+    /// This will also change the inner Rect to match
+    /// the total size of all splits. This will probably
+    /// re-layout the widget with the next render.
+    ///
+    /// __Parameter__
+    ///
+    /// * direction - This function needs the direction of
+    /// the split when storing the area-lengths.
+    ///
+    /// __Info__
+    ///
+    /// Use this to restore a persisted split-state.
+    ///
+    /// __Note__
+    ///
+    /// If the *number* of areas doesn't match the split
+    /// it will rebuild its layout from scratch.
+    pub fn restore_lengths(
+        &mut self,
+        area_lengths: &[u16],
+        hidden_lengths: &[u16],
+        direction: Direction,
+    ) {
+        self.direction = direction;
+        self.area_length = area_lengths.into();
+        self.hidden_length = hidden_lengths.into();
+        self.hidden_length.resize(self.area_length.len(), 0);
+        self.area_constraint.clear();
+
+        if self.area_length.len() == 0 {
+            return;
+        }
+
+        // fit in areas
+        let sum = self.total_area_len();
+        if direction == Direction::Horizontal {
+            self.inner.width = sum;
+        } else {
+            self.inner.height = sum;
+        }
+    }
+
+    /// Set all area lengths.
+    ///
     /// __Caution__
     ///
     /// If the sum of the lengths doesn't match the display-width
@@ -970,10 +1032,6 @@ impl SplitState {
     /// __Caution__
     ///
     /// If a length is 0 it will not display the split at all.
-    ///
-    /// __Info__
-    ///
-    /// Use this to restore a persisted split-state.
     pub fn set_area_lengths(&mut self, area_lengths: Vec<u16>) {
         self.area_length = area_lengths;
         self.hidden_length.resize(self.area_length.len(), 0);
@@ -982,19 +1040,7 @@ impl SplitState {
 
     /// Set all hidden lengths.
     ///
-    /// __Caution__
-    ///
-    /// If the sum of the lengths doesn't match the display-width
-    /// this will trigger a layout and will use the given lengths
-    /// as Constraint::Fill().
-    ///
-    /// __Caution__
-    ///
-    /// If a length is 0 it will not display the split at all.
-    ///
-    /// __Info__
-    ///
-    /// Use this to restore a persisted split-state.
+    /// A hidden length 0 indicates that the split is visible.
     pub fn set_hidden_lengths(&mut self, hidden_lengths: Vec<u16>) {
         self.hidden_length = hidden_lengths;
         self.hidden_length.resize(self.area_length.len(), 0);
@@ -1148,7 +1194,7 @@ impl SplitState {
 
     // converts the area-lengths to a vec of split-positions.
     // the last entry is not a real split but the total width of all splits.
-    fn areas2pos(&mut self) -> Vec<u16> {
+    fn areas2pos(&self) -> Vec<u16> {
         // create dual
         let mut pos_vec = Vec::new();
         let mut pp = 0;
