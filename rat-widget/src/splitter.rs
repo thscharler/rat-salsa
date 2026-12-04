@@ -1471,6 +1471,18 @@ impl HandleEvent<Event, MouseOnly, Outcome> for SplitState {
             ct_event!(mouse any for m) if self.mouse.hover(&self.splitline_areas, m) => {
                 Outcome::Changed
             }
+            ct_event!(mouse down Left for x,y) => {
+                if self.is_focused() {
+                    if let Some(idx) = item_at(&self.splitline_areas, *x, *y) {
+                        self.focus_marker = Some(idx);
+                        Outcome::Changed
+                    } else {
+                        Outcome::Continue
+                    }
+                } else {
+                    Outcome::Continue
+                }
+            }
             ct_event!(mouse any for m) => {
                 let was_drag = self.mouse.drag.get();
                 if self.mouse.drag(&self.splitline_areas, m) {
