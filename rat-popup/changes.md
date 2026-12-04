@@ -1,3 +1,7 @@
+# 3.1.1
+
+* fix: clone needs to create an independent state.
+
 # 3.1.0
 
 * feat: add Regular event handling.

@@ -1,3 +1,14 @@
+# 3.5.0
+
+* feat: Toolbar: gap() text, spacing(),
+* break: Split: set_area_len() now adjusts the other areas
+  instead of blindly setting a width.
+* fix: Split: handling of an overridden focus-navigation was wrong.
+* fix: Split: allow mouse focus of individual splits.
+* feat: Split: hidden splits are now completely hidden and transparent.
+* feat: Split::restore_lengths() allows restoring the split-state
+  from stored area lengths and hidden split widths.
+
 # 3.4.1
 
 * fix: Choice: handle_events should use Regular

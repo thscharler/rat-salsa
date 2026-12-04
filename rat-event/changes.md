@@ -1,3 +1,8 @@
+# 2.2.1
+
+* add tests
+* feat: add clear_doubleclick()
+
 # 2.2.0
 
 * add clear_hover() and clear_drag(). works better with the new obscured flag.
@@ -17,11 +22,11 @@
 
 # 2.1.0
 
-* feat: The `Popup` event-marker is now considered obsolete. 
-  The new focus-feature `mouse-focus` makes this redundant. 
+* feat: The `Popup` event-marker is now considered obsolete.
+  The new focus-feature `mouse-focus` makes this redundant.
 
   It is still left as is and not even marked deprecated for now,
-  as it might still be worthwhile if an application doesn't use Focus. 
+  as it might still be worthwhile if an application doesn't use Focus.
 
 # 2.0.4
 
