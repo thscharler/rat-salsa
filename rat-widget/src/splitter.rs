@@ -1326,10 +1326,9 @@ impl SplitState {
         }
         self.hidden_length.resize(self.area_length.len(), 0);
 
-        if self.hidden_length[n] > 0 {
+        if self.is_hidden(n) {
             let new_length = self.area_length[n] + self.hidden_length[n];
             self.hidden_length[n] = 0;
-
             self.adjust_length(n, new_length, self.max_area_length())
         } else {
             false
@@ -1342,7 +1341,7 @@ impl SplitState {
         if diff > 0 {
             let mut diff = diff as u16;
             for idx in n + 1..self.area_length.len() {
-                if self.hidden_length[idx] == 0 {
+                if !self.is_hidden(idx) {
                     // steal as much as we can
                     if self.area_length[idx] > diff + SPLIT_WIDTH {
                         self.area_length[idx] -= diff;
@@ -1362,7 +1361,7 @@ impl SplitState {
             }
             if diff > 0 {
                 for idx in (0..n).rev() {
-                    if self.hidden_length[idx] == 0 {
+                    if !self.is_hidden(idx) {
                         if self.area_length[idx] > diff + SPLIT_WIDTH {
                             self.area_length[idx] -= diff;
                             diff = 0;
@@ -1398,7 +1397,7 @@ impl SplitState {
         } else if diff < 0 {
             let mut diff = diff.abs() as u16;
             for idx in n + 1..self.area_length.len() {
-                if self.hidden_length[idx] == 0 {
+                if !self.is_hidden(idx) {
                     // give away as much as we can
                     self.area_length[idx] += diff;
                     diff = 0;
@@ -1407,7 +1406,7 @@ impl SplitState {
             }
             if diff > 0 {
                 for idx in (0..n).rev() {
-                    if self.hidden_length[idx] == 0 {
+                    if !self.is_hidden(idx) {
                         self.area_length[idx] += diff;
                         diff = 0;
                         break;
