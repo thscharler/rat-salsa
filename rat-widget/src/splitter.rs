@@ -1476,41 +1476,42 @@ impl HandleEvent<Event, MouseOnly, Outcome> for SplitState {
             }
         }
 
-        match event {
-            ct_event!(mouse any for m) if self.mouse.hover(&self.splitline_areas, m) => {
-                Outcome::Changed
-            }
-            ct_event!(mouse down Left for x,y) => {
-                if self.is_focused() {
-                    if let Some(idx) = item_at(&self.splitline_areas, *x, *y) {
-                        self.focus_marker = Some(idx);
-                        Outcome::Changed
-                    } else {
-                        Outcome::Continue
-                    }
-                } else {
-                    Outcome::Continue
-                }
-            }
-            ct_event!(mouse any for m) => {
-                let was_drag = self.mouse.drag.get();
-                if self.mouse.drag(&self.splitline_areas, m) {
+        if let ct_event!(mouse any for m) = event
+            && self.mouse.hover(&self.splitline_areas, m)
+        {
+            event_flow!(return { Outcome::Changed })
+        }
+
+        if let ct_event!(mouse any for m) = event
+            && self.mouse.drag(&self.splitline_areas, m)
+        {
+            event_flow!(
+                return {
                     if let Some(n) = self.mouse.drag.get() {
                         self.set_screen_split_pos(n, self.mouse.pos_of(m)).into()
                     } else {
                         Outcome::Continue
                     }
-                } else {
-                    // repaint after drag is finished. resets the displayed style.
-                    if was_drag.is_some() {
-                        Outcome::Changed
-                    } else {
-                        Outcome::Continue
-                    }
                 }
-            }
-            _ => Outcome::Continue,
+            )
         }
+
+        if self.is_focused() {
+            if let ct_event!(mouse down Left for x,y) = event {
+                event_flow!(
+                    return {
+                        if let Some(idx) = item_at(&self.splitline_areas, *x, *y) {
+                            self.focus_marker = Some(idx);
+                            Outcome::Changed
+                        } else {
+                            Outcome::Continue
+                        }
+                    }
+                )
+            }
+        }
+
+        Outcome::Continue
     }
 }
 
