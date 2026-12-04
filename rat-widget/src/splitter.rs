@@ -38,7 +38,7 @@ use crate::_private::NonExhaustive;
 use crate::splitter::split_impl::{get_fill_char, get_join_0, get_join_1, get_mark_0, get_mark_1};
 use crate::splitter::split_layout::layout_split;
 use crate::util::{fill_buf_area, revert_style};
-use rat_event::util::MouseFlagsN;
+use rat_event::util::{MouseFlagsN, item_at};
 use rat_event::{HandleEvent, MouseOnly, Outcome, Regular, ct_event, event_flow};
 use rat_focus::{FocusBuilder, FocusFlag, HasFocus, Navigation};
 use rat_reloc::{RelocatableState, relocate_area, relocate_areas, relocate_positions};
@@ -1025,7 +1025,6 @@ impl SplitState {
         if n >= self.area_length.len() {
             return false;
         }
-        self.hidden_length.resize(self.area_length.len(), 0);
 
         self.hidden_length[n] = 0;
         self.adjust_length(n, len, self.max_area_length())
@@ -1077,47 +1076,71 @@ impl SplitState {
         if n + 1 >= self.area_length.len() {
             return;
         }
-
-        match self.resize {
-            SplitResize::Neighbours => {
-                self.set_split_pos_neighbour(n, pos);
-            }
-            SplitResize::Full => {
-                self.set_split_pos_full(n, pos);
-            }
-        }
-    }
-
-    /// Limits the possible position of the split to the
-    /// width of the two direct neighbours of the split.
-    fn set_split_pos_neighbour(&mut self, n: usize, pos: u16) {
-        assert!(n + 1 < self.area_length.len());
-
-        // create dual
-        let mut pos_vec = Vec::new();
-        let mut pp = 0;
-        for len in &self.area_length {
-            pp += *len;
-            pos_vec.push(pp);
+        if self.area_length.len() < 2 {
+            // no visible split, single area.
+            return;
         }
 
-        // last is not a split
-        let pos_count = pos_vec.len();
+        let mut pos_vec = self.areas2pos();
 
-        let (min_pos, max_pos) = if n == 0 {
-            if n + 2 >= pos_count {
-                (SPLIT_WIDTH, pos_vec[n + 1])
-            } else {
-                (SPLIT_WIDTH, pos_vec[n + 1] - SPLIT_WIDTH)
-            }
-        } else if n + 2 < pos_count {
-            (pos_vec[n - 1] + 1, pos_vec[n + 1] - SPLIT_WIDTH)
-        } else {
-            (pos_vec[n - 1] + 1, pos_vec[n + 1])
+        let (min_pos, max_pos) = match self.resize {
+            SplitResize::Neighbours => self.min_max_split_neighbour(n, &pos_vec),
+            SplitResize::Full => self.min_max_split_full(n),
         };
 
-        pos_vec[n] = min(max(min_pos, pos), max_pos);
+        // limit pos
+        pos_vec[n] = min(max(pos, min_pos), max_pos);
 
+        // rebuild split-pos before n.
+        let mut p = pos_vec[n];
+        for idx in (0..n).rev() {
+            if !self.is_hidden(idx) {
+                p -= SPLIT_WIDTH;
+                if pos_vec[idx] > p {
+                    pos_vec[idx] = p;
+                }
+            }
+        }
+        // rebuild split-pos after n.
+        let mut p = pos_vec[n];
+        for idx in n + 1..self.area_length.len() - 1 {
+            if !self.is_hidden(idx) && !self.remaining_all_hidden(idx) {
+                p += SPLIT_WIDTH;
+                if pos_vec[idx] < p {
+                    pos_vec[idx] = p;
+                }
+            }
+        }
+        // rebuild hidden
+        let mut p = 0;
+        for idx in 0..self.area_length.len() - 1 {
+            if self.is_hidden(idx) {
+                pos_vec[idx] = p;
+            } else {
+                p = pos_vec[idx];
+            }
+        }
+
+        self.pos2areas(pos_vec);
+    }
+
+    // converts the area-lengths to a vec of split-positions.
+    // the last entry is not a real split but the total width of all splits.
+    fn areas2pos(&mut self) -> Vec<u16> {
+        // create dual
+        let mut pos_vec = Vec::new();
+        let mut pp = 0;
+        for len in &self.area_length {
+            pp += *len;
+            pos_vec.push(pp);
+        }
+
+        pos_vec
+    }
+
+    // converts from a vec of split-positions back to area-lengths.
+    // opposite to areas2pos().
+    fn pos2areas(&mut self, pos_vec: Vec<u16>) {
         // revert dual
         for i in 0..pos_vec.len() {
             if i > 0 {
@@ -1130,94 +1153,50 @@ impl SplitState {
         self.area_constraint.clear();
     }
 
-    /// Allows the full range for the split-pos.
-    /// Minus the space needed to render the split itself.
-    #[allow(clippy::needless_range_loop)]
-    #[allow(clippy::comparison_chain)]
-    fn set_split_pos_full(&mut self, n: usize, pos: u16) {
-        assert!(n + 1 < self.area_length.len());
-
-        let total_len = self.total_area_len();
-
-        // create dual
-        let mut pos_vec = Vec::new();
-        let mut pp = 0;
-        for len in &self.area_length {
-            pp += *len;
-            pos_vec.push(pp);
-        }
-
-        // last is not a split
-        pos_vec.pop();
-        let pos_count = pos_vec.len();
-
+    fn min_max_split_neighbour(&mut self, n: usize, pos_vec: &[u16]) -> (u16, u16) {
         let mut min_pos = SPLIT_WIDTH;
-        for i in 0..pos_vec.len() {
-            if i < n {
-                if self.area_length[i] == 0 {
-                    pos_vec[i] = min_pos;
-                } else if self.hidden_length[i] != 0 {
-                    pos_vec[i] = min_pos;
-                    min_pos += SPLIT_WIDTH;
+        for idx in (0..n).rev() {
+            if !self.is_hidden(idx) {
+                min_pos = pos_vec[idx] + 1;
+                break;
+            }
+        }
+        let mut max_pos = pos_vec[pos_vec.len() - 1];
+        for idx in n + 1..pos_vec.len() {
+            if !self.is_hidden(idx) {
+                if idx + 1 == pos_vec.len() {
+                    max_pos = pos_vec[idx];
                 } else {
-                    if pos_vec[i] >= pos {
-                        // how many split between here and there
-                        let rest_area_count = n - (i + 1);
-                        let rest_area_width = rest_area_count as u16 * SPLIT_WIDTH;
-                        // min
-                        pos_vec[i] = max(
-                            min_pos,
-                            pos.saturating_sub(SPLIT_WIDTH)
-                                .saturating_sub(rest_area_width),
-                        );
-                        min_pos += SPLIT_WIDTH;
-                    } else {
-                        // unchanged
-                    }
+                    max_pos = pos_vec[idx] - 1;
                 }
-            } else if i == n {
-                // remaining area count with a split
-                let rest_area_count = pos_count - (i + 1);
-                let rest_area_width = rest_area_count as u16 * SPLIT_WIDTH;
-                let rest_len = total_len - (min_pos + 1);
-                // min for remaining areas
-                let rest_len = rest_len - rest_area_width;
-                // last can be 0
-                let rest_len = rest_len + SPLIT_WIDTH;
-
-                let max_pos = min_pos + rest_len;
-
-                pos_vec[i] = min(max(min_pos, pos), max_pos);
-
-                min_pos = pos_vec[i] + SPLIT_WIDTH;
-            } else {
-                if self.area_length[i] == 0 {
-                    pos_vec[i] = min_pos;
-                } else if self.hidden_length[i] != 0 {
-                    pos_vec[i] = min_pos;
-                    min_pos += SPLIT_WIDTH;
-                } else {
-                    if pos_vec[i] <= pos {
-                        pos_vec[i] = min_pos;
-                        min_pos += SPLIT_WIDTH;
-                    } else {
-                        // unchanged
-                    }
-                }
+                break;
             }
         }
 
-        // revert dual
-        for i in 0..pos_vec.len() {
-            if i > 0 {
-                self.area_length[i] = pos_vec[i] - pos_vec[i - 1];
-            } else {
-                self.area_length[i] = pos_vec[i];
+        (min_pos, max_pos)
+    }
+
+    fn min_max_split_full(&mut self, n: usize) -> (u16, u16) {
+        // find minimal allowable position for n.
+        let mut min_pos = 0;
+        for idx in 0..n {
+            if !self.is_hidden(idx) {
+                min_pos += SPLIT_WIDTH;
             }
         }
-        self.area_length[pos_count] = total_len - pos_vec[pos_count - 1];
+        let min_pos = min_pos + 1;
+        // find maximum allowable position for n.
+        let mut max_pos = 0;
+        // never touch the last split-pos.
+        // it's at the area.width and not a real split.
+        for idx in n + 1..self.area_length.len() - 1 {
+            if !self.is_hidden(idx) && !self.remaining_all_hidden(idx) {
+                max_pos += SPLIT_WIDTH;
+            }
+        }
+        let max_pos = self.total_area_len() - max_pos;
 
-        self.area_constraint.clear();
+        (min_pos, max_pos)
     }
 
     /// Set the position for the nth splitter from a screen position.
@@ -1268,8 +1247,22 @@ impl SplitState {
     /// __Panic__
     ///
     /// Panics if n is out of bounds.
+    #[inline]
     pub fn is_hidden(&self, n: usize) -> bool {
         self.hidden_length[n] > 0
+    }
+
+    // all areas to the right are hidden.
+    fn remaining_all_hidden(&self, n: usize) -> bool {
+        // all remaining splits are hidden?
+        let mut rest_hidden = true;
+        for j in n + 1..self.area_length.len() {
+            if !self.is_hidden(j) {
+                rest_hidden = false;
+                break;
+            }
+        }
+        rest_hidden
     }
 
     /// Hide the split and adds its area to the following split.
@@ -1290,15 +1283,10 @@ impl SplitState {
         if n >= self.area_length.len() {
             return false;
         }
-        self.hidden_length.resize(self.area_length.len(), 0);
 
-        if self.hidden_length[n] == 0 {
-            let (old_length, new_length) = if n + 1 == self.area_length.len() {
-                (self.area_length[n], 0)
-            } else {
-                (self.area_length[n].saturating_sub(SPLIT_WIDTH), SPLIT_WIDTH)
-            };
-
+        if !self.is_hidden(n) {
+            let old_length = self.area_length[n];
+            let new_length = 0;
             self.hidden_length[n] = old_length;
             self.adjust_length(n, new_length, self.max_area_length())
         } else {

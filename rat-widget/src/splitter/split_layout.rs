@@ -1,7 +1,6 @@
 use crate::splitter::{ResizeConstraint, SPLIT_WIDTH, Split, SplitState, SplitType};
 use ratatui_core::layout::{Constraint, Direction, Flex, Layout, Position, Rect};
 use ratatui_widgets::block::BlockExt;
-use std::cmp::min;
 
 /// Calculates the first layout according to the constraints.
 /// When a resize is detected, the current widths are used as constraints.
@@ -55,11 +54,7 @@ pub(super) fn layout_split<'a>(widget: &Split<'a>, area: Rect, state: &mut Split
                         }
                         ResizeConstraint::ScaleProportional => {
                             if state.is_hidden(i) {
-                                if i + 1 < state.area_length.len() {
-                                    state.area_constraint.push(Constraint::Length(SPLIT_WIDTH));
-                                } else {
-                                    state.area_constraint.push(Constraint::Length(0));
-                                }
+                                state.area_constraint.push(Constraint::Length(0));
                             } else {
                                 state
                                     .area_constraint
@@ -68,11 +63,7 @@ pub(super) fn layout_split<'a>(widget: &Split<'a>, area: Rect, state: &mut Split
                         }
                         ResizeConstraint::ScaleEqual => {
                             if state.is_hidden(i) {
-                                if i + 1 < state.area_length.len() {
-                                    state.area_constraint.push(Constraint::Length(SPLIT_WIDTH));
-                                } else {
-                                    state.area_constraint.push(Constraint::Length(0));
-                                }
+                                state.area_constraint.push(Constraint::Length(0));
                             } else {
                                 state.area_constraint.push(Constraint::Fill(1));
                             }
@@ -113,41 +104,45 @@ fn layout_from_widths<'a>(widget: &Split<'a>, state: &mut SplitState) {
     let inner = state.inner;
 
     let mut total = 0;
-    for length in state
-        .area_length
-        .iter()
-        .take(state.area_length.len().saturating_sub(1))
-        .copied()
-    {
+    for idx in 0..state.area_length.len() - 1 {
+        let length = state.area_length[idx];
+
         let mut area = if widget.direction == Direction::Horizontal {
             Rect::new(inner.x + total, inner.y, length, inner.height)
         } else {
             Rect::new(inner.x, inner.y + total, inner.width, length)
         };
+
+        // all remaining splits are hidden?
+        let split_width = if state.is_hidden(idx) || state.remaining_all_hidden(idx) {
+            0
+        } else {
+            SPLIT_WIDTH
+        };
         let mut split = if widget.direction == Direction::Horizontal {
             Rect::new(
-                inner.x + total + length.saturating_sub(SPLIT_WIDTH),
+                inner.x + total + length.saturating_sub(split_width),
                 inner.y,
-                min(1, length),
+                split_width,
                 inner.height,
             )
         } else {
             Rect::new(
                 inner.x,
-                inner.y + total + length.saturating_sub(SPLIT_WIDTH),
+                inner.y + total + length.saturating_sub(split_width),
                 inner.width,
-                min(1, length),
+                split_width,
             )
         };
         let mut mark = if widget.direction == Direction::Horizontal {
             Position::new(
-                inner.x + total + length.saturating_sub(SPLIT_WIDTH),
+                inner.x + total + length.saturating_sub(split_width),
                 inner.y + widget.mark_offset,
             )
         } else {
             Position::new(
                 inner.x + widget.mark_offset,
-                inner.y + total + length.saturating_sub(SPLIT_WIDTH),
+                inner.y + total + length.saturating_sub(split_width),
             )
         };
 
@@ -165,37 +160,15 @@ fn layout_from_widths<'a>(widget: &Split<'a>, state: &mut SplitState) {
 
         total += length;
     }
-    if let Some(length) = state.area_length.last().copied() {
+
+    if state.area_length.len() > 0 {
+        let length = state.area_length[state.area_length.len() - 1];
         let area = if widget.direction == Direction::Horizontal {
             Rect::new(inner.x + total, inner.y, length, inner.height)
         } else {
             Rect::new(inner.x, inner.y + total, inner.width, length)
         };
-
         state.widget_areas.push(area);
-    }
-
-    // Set 2nd dimension too, if necessary.
-    if let Some(test) = state.widget_areas.first() {
-        if widget.direction == Direction::Horizontal {
-            if test.height != state.inner.height {
-                for r in &mut state.widget_areas {
-                    r.height = state.inner.height;
-                }
-                for r in &mut state.splitline_areas {
-                    r.height = state.inner.height;
-                }
-            }
-        } else {
-            if test.width != state.inner.width {
-                for r in &mut state.widget_areas {
-                    r.width = state.inner.width;
-                }
-                for r in &mut state.splitline_areas {
-                    r.width = state.inner.width;
-                }
-            }
-        }
     }
 }
 
