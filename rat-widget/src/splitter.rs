@@ -768,6 +768,15 @@ impl HasFocus for SplitState {
         } else {
             0
         };
+        let navigable_base = if navigable == Navigation::Mouse {
+            if self.is_focused() {
+                Navigation::Leave
+            } else {
+                Navigation::Mouse
+            }
+        } else {
+            navigable
+        };
         let navigable_extra = if navigable == Navigation::Mouse {
             Navigation::Mouse
         } else {
@@ -776,7 +785,7 @@ impl HasFocus for SplitState {
 
         for (n, area) in self.splitline_areas.iter().enumerate() {
             if n == 0 {
-                builder.leaf_with_flags(self.focus(), *area, z, navigable);
+                builder.leaf_with_flags(self.focus(), *area, z, navigable_base);
             } else {
                 builder.leaf_with_flags(self.focus(), *area, z, navigable_extra);
             }
@@ -794,11 +803,7 @@ impl HasFocus for SplitState {
     }
 
     fn navigable(&self) -> Navigation {
-        if self.is_focused() {
-            Navigation::Leave
-        } else {
-            Navigation::None
-        }
+        Navigation::None
     }
 }
 
