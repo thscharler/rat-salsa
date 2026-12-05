@@ -950,7 +950,7 @@ fn render_choice<T: PartialEq + Clone + Default>(
             .right()
             .saturating_sub(min(3, state.inner.width)),
         state.inner.y,
-        3,
+        min(3, state.inner.width),
         state.inner.height,
     );
 
@@ -996,7 +996,12 @@ fn render_choice<T: PartialEq + Clone + Default>(
         " ▼ "
     };
     Span::from(bc).render(
-        Rect::new(state.button_area.x, state.button_area.y + dy, 3, 1),
+        Rect::new(
+            state.button_area.x,
+            state.button_area.y + dy,
+            state.button_area.width,
+            1,
+        ),
         buf,
     );
 }
