@@ -1,4 +1,4 @@
-use rat_event::{ConsumedEvent, Outcome, event_flow};
+use rat_event::{Outcome, event_flow};
 
 #[test]
 fn test_flow1() {

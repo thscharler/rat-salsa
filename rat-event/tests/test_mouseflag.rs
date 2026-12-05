@@ -2,7 +2,7 @@ use rat_event::crossterm::event::{KeyModifiers, MouseButton, MouseEvent, MouseEv
 use rat_event::util::{Clicks, MouseFlags};
 use ratatui_core::layout::Rect;
 use std::ops::Sub;
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
 fn mouse(kind: MouseEventKind, column: u16, row: u16) -> MouseEvent {
     MouseEvent {

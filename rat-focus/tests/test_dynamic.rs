@@ -1,5 +1,5 @@
 use log::debug;
-use rat_focus::{FocusBuilder, FocusFlag, HasFocus, Navigation};
+use rat_focus::{FocusBuilder, FocusFlag, HasFocus};
 use ratatui_core::layout::Rect;
 
 fn init_log() {

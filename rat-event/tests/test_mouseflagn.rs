@@ -1,8 +1,8 @@
 use rat_event::crossterm::event::{KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
-use rat_event::util::{Clicks, MouseFlags, MouseFlagsN};
+use rat_event::util::{Clicks, MouseFlagsN};
 use ratatui_core::layout::Rect;
 use std::ops::Sub;
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
 fn mouse(kind: MouseEventKind, column: u16, row: u16) -> MouseEvent {
     MouseEvent {
