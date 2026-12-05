@@ -371,13 +371,16 @@ impl MenubarState {
 
     /// Set the z-value for the popup-menu.
     ///
-    /// This is the z-index used when adding the menubar to
-    /// the focus list.
+    /// __Default__
+    ///
+    /// Defaults to 1.
+    #[deprecated(since = "3.3.1", note = "api bloat")]
     pub fn set_popup_z(&mut self, z: u16) {
         self.popup.set_popup_z(z)
     }
 
     /// The z-index for the popup-menu.
+    #[deprecated(since = "3.3.1", note = "api bloat")]
     pub fn popup_z(&self) -> u16 {
         self.popup.popup_z()
     }
