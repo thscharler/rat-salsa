@@ -7,9 +7,9 @@ use std::collections::HashSet;
 use std::ops::Range;
 use std::rc::Rc;
 
-macro_rules! focus_debug {
+macro_rules! focus_debug4 {
     ($core:expr, $($arg:tt)+) => {
-        if $core.log.get() {
+        if $core.log.get() & 4 != 0 {
             log::log!(log::Level::Debug, $($arg)+);
         }
     }
@@ -20,7 +20,7 @@ macro_rules! focus_debug {
 pub struct FocusBuilder {
     last: Option<FocusCore>,
 
-    log: Cell<bool>,
+    log: Cell<u8>,
 
     // base z value.
     // starting a container adds the z-value of the container
@@ -134,15 +134,20 @@ impl FocusBuilder {
         b.widget(container);
         b.build()
     }
+    
+    /// Set the log-level.
+    pub fn set_log(&self, log: u8) {
+        self.log.set(log);
+    }
 
     /// Do some logging of the build.
     pub fn enable_log(&self) {
-        self.log.set(true);
+        self.log.set(0b111);
     }
 
     /// Do some logging of the build.
     pub fn disable_log(&self) {
-        self.log.set(false);
+        self.log.set(0b111);
     }
 
     /// Enable insta-panic for certain failures.
@@ -178,10 +183,10 @@ impl FocusBuilder {
     fn override_navigation(&mut self, flag: FocusFlag, navigation: Navigation) {
         // override navigation for the widget
         if let Some(idx) = self.focus_flags.iter().position(|v| *v == flag) {
-            focus_debug!(
+            focus_debug4!(
                 self,
                 "override navigation for {:#?} with {:?}",
-                flag,
+                flag.name(),
                 navigation
             );
             // only change the flag for the main area.
@@ -191,16 +196,16 @@ impl FocusBuilder {
             }
         } else {
             if self.container_ids.contains(&flag.widget_id()) {
-                focus_debug!(
+                focus_debug4!(
                     self,
                     "fail to override navigation for {:#?}. This is a container.",
-                    flag,
+                    flag.name(),
                 );
             } else {
-                focus_debug!(
+                focus_debug4!(
                     self,
                     "fail to override navigation for {:#?}. Widget doesn't use this focus-flag",
-                    flag,
+                    flag.name(),
                 );
             }
         }
@@ -254,7 +259,7 @@ impl FocusBuilder {
         area: Rect,
         area_z: u16,
     ) -> FocusFlag {
-        focus_debug!(self, "start container {:#?}", container_flag);
+        focus_debug4!(self, "start container {:#?}", container_flag.name());
 
         // no duplicates allowed for containers.
         if self.container_ids.contains(&container_flag.widget_id()) {
@@ -290,7 +295,7 @@ impl FocusBuilder {
     /// If the matchup with start() fails.
     ///
     pub fn end(&mut self, tag: FocusFlag) {
-        focus_debug!(self, "end container {:#?}", tag);
+        focus_debug4!(self, "end container {:#?}", tag.name());
 
         if !self.container_ids.contains(&tag.widget_id()) {
             panic!("Container has not been started");
@@ -305,7 +310,7 @@ impl FocusBuilder {
                 r.end = self.focus_flags.len();
                 c.complete = true;
 
-                focus_debug!(self, "container range {:?}", r);
+                focus_debug4!(self, "container range {:?}", r);
 
                 self.z_base -= c.delta_z;
 
@@ -372,7 +377,7 @@ impl FocusBuilder {
         // if it is only for mouse interactions.
         if duplicate {
             if !matches!(navigable, Navigation::Mouse | Navigation::None) {
-                focus_debug!(self, "{:#?}", self);
+                focus_debug4!(self, "{:#?}", self);
                 panic!(
                     "Duplicate flag is only allowed if the second call uses Navigation::Mouse|Navigation::None. Was {:#?}.",
                     focus
@@ -380,7 +385,7 @@ impl FocusBuilder {
             }
         }
 
-        focus_debug!(self, "widget {:#?}", focus);
+        focus_debug4!(self, "widget {:#?}", focus.name());
 
         self.focus_ids.insert(focus.widget_id());
         self.focus_flags.push(focus);
@@ -399,7 +404,7 @@ impl FocusBuilder {
                     f.set_gained(false);
                     f.set_obscured(false);
                     f.set_focus_core(None);
-                    focus_debug!(self, "reset widget {:#?}", f);
+                    focus_debug4!(self, "reset widget {:#?}", f.name());
                 }
             }
             for (f, _) in &last.containers {
@@ -409,7 +414,7 @@ impl FocusBuilder {
                     f.container_flag.set_gained(false);
                     f.container_flag.set_obscured(false);
                     f.container_flag.set_focus_core(None);
-                    focus_debug!(self, "reset container {:#?}", f);
+                    focus_debug4!(self, "reset container {:#?}", f);
                 }
             }
 
@@ -422,7 +427,10 @@ impl FocusBuilder {
         // check new tree.
         for (c, _) in self.containers.iter().rev() {
             if !c.complete {
-                panic!("FocusBuilder: Unclosed container {:?}", c.container_flag);
+                panic!(
+                    "FocusBuilder: Unclosed container {:?}",
+                    c.container_flag.name()
+                );
             }
         }
         let log = self.log.get();

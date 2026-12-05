@@ -8,7 +8,15 @@ use std::ops::Range;
 
 macro_rules! focus_debug {
     ($core:expr, $($arg:tt)+) => {
-        if $core.log.get() {
+        if $core.log.get() & 1 != 0 {
+            log::log!(log::Level::Debug, $($arg)+);
+        }
+    }
+}
+
+macro_rules! focus_debug2 {
+    ($core:expr, $($arg:tt)+) => {
+        if $core.log.get() & 2 != 0{
             log::log!(log::Level::Debug, $($arg)+);
         }
     }
@@ -34,7 +42,7 @@ pub(crate) struct Container {
 #[derive(Default)]
 pub(crate) struct FocusCore {
     /// Focus logging
-    pub(crate) log: Cell<bool>,
+    pub(crate) log: Cell<u8>,
 
     /// List of focus-ids.
     pub(crate) focus_ids: HashSet<usize, FxBuildHasher>,
@@ -311,7 +319,7 @@ impl FocusCore {
         }
 
         FocusCore {
-            log: Cell::new(false),
+            log: Cell::new(0),
             focus_ids,
             focus_flags,
             duplicate,
@@ -540,7 +548,7 @@ impl FocusCore {
 
         for (idx, (sub, _)) in self.containers.iter().enumerate() {
             if sub.area.0.contains(pos) {
-                focus_debug!(
+                focus_debug2!(
                     self,
                     "    | container area-match {:?} {:?} z={}",
                     sub.container_flag.name(),
@@ -566,7 +574,7 @@ impl FocusCore {
                 continue;
             }
             if area.0.contains(pos) {
-                focus_debug!(
+                focus_debug2!(
                     self,
                     "    | area-match {:?} {:?} z={}",
                     self.focus_flags[idx].name(),
@@ -597,7 +605,7 @@ impl FocusCore {
         }
         let mut r = false;
         for (idx, _) in z_container.iter().copied() {
-            focus_debug!(
+            focus_debug2!(
                 self,
                 "    -> unobscured {:?} {:?} z={}",
                 self.containers[idx].0.container_flag.name(),
@@ -608,7 +616,7 @@ impl FocusCore {
             r = true;
         }
         for (idx, _) in z_widget.iter().copied() {
-            focus_debug!(
+            focus_debug2!(
                 self,
                 "    -> unobscured {:?} {:?} z={}",
                 self.focus_flags[idx].name(),

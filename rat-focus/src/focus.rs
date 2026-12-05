@@ -21,21 +21,34 @@ pub struct Focus {
 
 macro_rules! focus_debug {
     ($core:expr, $($arg:tt)+) => {
-        if $core.log.get() {
+        if $core.log.get() & 1 != 0{
+            log::log!(log::Level::Debug, $($arg)+);
+        }
+    }
+}
+
+macro_rules! focus_debug2 {
+    ($core:expr, $($arg:tt)+) => {
+        if $core.log.get() & 2 != 0 {
             log::log!(log::Level::Debug, $($arg)+);
         }
     }
 }
 
 impl Focus {
+    /// Sets the log level.
+    pub fn set_log(&self, log: u8) {
+        self.core.borrow().log.set(log);
+    }
+
     /// Writes a log for each operation.
     pub fn enable_log(&self) {
-        self.core.borrow().log.set(true);
+        self.core.borrow().log.set(0b11);
     }
 
     /// Writes a log for each operation.
     pub fn disable_log(&self) {
-        self.core.borrow().log.set(false);
+        self.core.borrow().log.set(0b00);
     }
 
     /// Enable insta-panic if any function is called
@@ -197,14 +210,9 @@ impl Focus {
             // a single widget or a container, so like this.
             focus_debug!(core, "    | build focus for widget and focus first");
             let mut builder = FocusBuilder::new(None);
-            if core.log.get() {
-                builder.enable_log();
-            }
+            builder.set_log(core.log.get());
             builder.widget(widget_state);
             let focus = builder.build();
-            if core.log.get() {
-                focus.enable_log();
-            }
             focus.core.borrow().first();
         }
     }
@@ -244,7 +252,7 @@ impl Focus {
     #[inline(always)]
     pub fn find_obscured(&self, col: u16, row: u16) {
         let core = self.core.borrow();
-        focus_debug!(core, "find_obscured {} {}", col, row);
+        focus_debug2!(core, "find_obscured {} {}", col, row);
         core.find_obscured(col, row);
     }
 
@@ -562,9 +570,7 @@ impl Focus {
                 let removed = core.remove_container(cidx);
 
                 let mut b = FocusBuilder::new_from_core(removed);
-                if core.log.get() {
-                    b.enable_log();
-                }
+                b.set_log(core.log.get());
                 b.cleanup();
 
                 focus_debug!(core, "    -> removed");
@@ -595,9 +601,7 @@ impl Focus {
                 let removed = core.remove_container(cidx);
 
                 let mut b = FocusBuilder::new_from_core(removed);
-                if core.log.get() {
-                    b.enable_log();
-                }
+                b.set_log(core.log.get());
                 b.widget(container);
                 b.cleanup();
                 core.insert_container(range.start, cidx, b.build_core());
@@ -638,9 +642,7 @@ impl Focus {
                 let removed = core.remove_container(cidx);
 
                 let mut b = FocusBuilder::new_from_core(removed);
-                if core.log.get() {
-                    b.enable_log();
-                }
+                b.set_log(core.log.get());
                 b.widget(new);
                 b.cleanup();
                 core.insert_container(range.start, cidx, b.build_core());

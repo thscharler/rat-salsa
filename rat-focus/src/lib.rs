@@ -19,6 +19,13 @@ pub use crate::builder::FocusBuilder;
 pub use crate::flag::FocusFlag;
 pub use crate::focus::{Focus, handle_focus};
 
+/// Log-level
+pub const LOG_FOCUS: u8 = 1;
+/// Log-level
+pub const LOG_OBSCURED: u8 = 2;
+/// Log-level
+pub const LOG_BUILDER: u8 = 4;
+
 /// Focus navigation for widgets.
 ///
 /// The effects that hinder focus-change (`Reach*`, `Lock`) only work
