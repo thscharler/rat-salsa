@@ -533,7 +533,6 @@ impl PopupCoreState {
     /// Clear all stored areas.
     pub fn clear_areas(&mut self) {
         self.area = Default::default();
-        self.area_z = 0;
     }
 }
 
