@@ -50,7 +50,6 @@ use ratatui_crossterm::crossterm::event::Event;
 use ratatui_widgets::block::Block;
 use ratatui_widgets::borders::BorderType;
 use std::cmp::{max, min};
-use std::iter;
 use std::rc::Rc;
 use unicode_segmentation::UnicodeSegmentation;
 
