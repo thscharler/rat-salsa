@@ -1,3 +1,10 @@
+# 3.5.2
+
+* fix: Choice: Button shouldn't overflow the render area.
+* fix: Split: Navigable::None should also change to Navigable::Leave
+  when the split is focused.
+* feat: better logging for rat-focus
+
 # 3.5.1
 
 * fix: panic with no split-areas

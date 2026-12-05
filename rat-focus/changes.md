@@ -1,3 +1,8 @@
+# 2.4.1
+
+* feat: change log-flag to a bit-map for more granularity.
+  add set_log() and some constants.
+
 # 2.4.0
 
 * break: minor: focused_name() should return Box<str> not String.

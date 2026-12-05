@@ -1,3 +1,8 @@
+# 3.1.2
+
+* fix: mistakenly reset z-index in clear_areas. this doesn't need
+  and shouldn't be reset.
+
 # 3.1.1
 
 * fix: clone needs to create an independent state.
