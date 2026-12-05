@@ -40,8 +40,8 @@ pub mod event {
 /// See [rat-focus](https://docs.rs/rat-focus)
 pub mod focus {
     pub use rat_focus::{
-        Focus, FocusBuilder, FocusFlag, HasFocus, Navigation, handle_focus, impl_has_focus,
-        match_focus, on_gained, on_lost,
+        Focus, FocusBuilder, FocusFlag, HasFocus, LOG_BUILDER, LOG_FOCUS, LOG_OBSCURED, Navigation,
+        handle_focus, impl_has_focus, match_focus, on_gained, on_lost,
     };
 }
 
