@@ -1,3 +1,7 @@
+# 3.5.1
+
+* fix: panic with no split-areas
+
 # 3.5.0
 
 * feat: Toolbar: gap() text, spacing(),
