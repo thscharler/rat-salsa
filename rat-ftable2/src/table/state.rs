@@ -9,10 +9,10 @@ use rat_event::{DoubleClick, HandleEvent, MouseOnly, Regular, ct_event};
 use rat_focus::{FocusBuilder, FocusFlag, HasFocus};
 use rat_reloc::{RelocatableState, relocate_areas};
 use rat_scrolled::ScrollState;
+use ratatui_core::buffer::Buffer;
 use ratatui_core::layout::Rect;
 use std::cmp::min;
 use std::collections::HashSet;
-use ratatui_core::buffer::Buffer;
 
 /// State for the table.
 #[derive(Debug)]

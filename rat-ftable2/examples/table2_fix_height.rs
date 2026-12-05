@@ -65,10 +65,7 @@ fn render(
     ctx: &mut MiniSalsaState,
     state: &mut State,
 ) -> Result<(), anyhow::Error> {
-    let l0 = Layout::horizontal([
-        Constraint::Percentage(61),
-        Constraint::Percentage(39),
-    ])
+    let l0 = Layout::horizontal([Constraint::Percentage(61), Constraint::Percentage(39)])
         .flex(Flex::Center)
         .split(area);
 

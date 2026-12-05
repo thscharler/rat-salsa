@@ -221,7 +221,7 @@ impl<'a> Tabbed<'a> {
     }
 
     /// Tab-text.
-    pub fn tabs(mut self, tabs: impl IntoIterator<Item=impl Into<Line<'a>>>) -> Self {
+    pub fn tabs(mut self, tabs: impl IntoIterator<Item = impl Into<Line<'a>>>) -> Self {
         self.tabs = tabs.into_iter().map(|v| v.into()).collect::<Vec<_>>();
         self
     }
@@ -629,17 +629,17 @@ impl HandleEvent<Event, MouseOnly, TabbedOutcome> for TabbedState {
                 }
             }
             ct_event!(mouse down Left for x, y)
-            if self.tab_title_area.contains((*x, *y).into()) =>
-                {
-                    if let Some(sel) = self.mouse.item_at(&self.tab_title_close_areas, *x, *y) {
-                        TabbedOutcome::Close(sel)
-                    } else if let Some(sel) = self.mouse.item_at(&self.tab_title_areas, *x, *y) {
-                        self.select(Some(sel));
-                        TabbedOutcome::Select(sel)
-                    } else {
-                        TabbedOutcome::Continue
-                    }
+                if self.tab_title_area.contains((*x, *y).into()) =>
+            {
+                if let Some(sel) = self.mouse.item_at(&self.tab_title_close_areas, *x, *y) {
+                    TabbedOutcome::Close(sel)
+                } else if let Some(sel) = self.mouse.item_at(&self.tab_title_areas, *x, *y) {
+                    self.select(Some(sel));
+                    TabbedOutcome::Select(sel)
+                } else {
+                    TabbedOutcome::Continue
                 }
+            }
 
             _ => TabbedOutcome::Continue,
         }

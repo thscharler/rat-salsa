@@ -27,9 +27,9 @@ use std::any::TypeId;
 use std::cmp::min;
 use std::io::stdout;
 use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
+use std::rc::Rc;
 use std::time::{Duration, SystemTime};
 use std::{io, thread};
-use std::rc::Rc;
 
 pub(crate) mod control_queue;
 mod poll_queue;

@@ -138,7 +138,7 @@ impl Clipboard for Box<dyn Clipboard> {
 
 #[cfg(feature = "cli-clipboard")]
 pub mod cli {
-    use crate::clipboard::{set_global_clipboard, Clipboard, ClipboardError};
+    use crate::clipboard::{Clipboard, ClipboardError, set_global_clipboard};
     use std::cell::RefCell;
 
     /// Init the cli_clipboard crate and set it as global clipboard.

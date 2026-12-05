@@ -134,7 +134,7 @@ impl FocusBuilder {
         b.widget(container);
         b.build()
     }
-    
+
     /// Set the log-level.
     pub fn set_log(&self, log: u8) {
         self.log.set(log);

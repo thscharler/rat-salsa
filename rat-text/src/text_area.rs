@@ -2702,7 +2702,7 @@ impl HandleEvent<Event, Regular, TextOutcome> for TextAreaState {
                     } else {
                         false
                     }
-                        .into_text_changed()
+                    .into_text_changed()
                 }
                 ct_event!(keycode press SHIFT-BackTab) => {
                     // ignore tab from focus
@@ -2711,7 +2711,7 @@ impl HandleEvent<Event, Regular, TextOutcome> for TextAreaState {
                     } else {
                         false
                     }
-                        .into_text_changed()
+                    .into_text_changed()
                 }
                 ct_event!(keycode press Enter) => self.insert_newline().into_text_changed(),
                 ct_event!(keycode press Backspace) | ct_event!(keycode press SHIFT-Backspace) => {

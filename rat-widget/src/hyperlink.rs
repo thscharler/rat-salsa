@@ -95,7 +95,7 @@ impl<'a> Widget for Hyperlink<'a> {
                     "\u{1B}]8;;{}\u{1B}\\{}\u{1B}]8;;\u{1B}\\",
                     self.link, link_text
                 )
-                    .as_str(),
+                .as_str(),
             );
             cell.set_diff_option(CellDiffOption::ForcedWidth(
                 NonZeroU16::new(1).expect("fine"),

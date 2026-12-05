@@ -1,5 +1,4 @@
 /// Debug functions.
-
 use crate::styles::MDStyle;
 use log::info;
 use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd};

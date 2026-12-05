@@ -11,6 +11,7 @@ use rat_theme4::palette::Colors;
 use rat_theme4::theme::SalsaTheme;
 use rat_theme4::{WidgetStyle, create_salsa_theme};
 use rat_widget::event::{HandleEvent, Regular, ct_event};
+use rat_widget::text::clipboard::cli::setup_cli_clipboard;
 use rat_widget::text::cursor::{CursorType, set_cursor_type};
 use rat_widget::text_input::{TextInput, TextInputState};
 use ratatui_core::buffer::Buffer;
@@ -19,7 +20,6 @@ use ratatui_core::style::{Style, Stylize};
 use ratatui_core::text::{Span, Text};
 use ratatui_core::widgets::{StatefulWidget, Widget};
 use ratatui_crossterm::crossterm::event::Event;
-use rat_widget::text::clipboard::cli::setup_cli_clipboard;
 
 fn main() -> Result<(), Error> {
     setup_logging()?;

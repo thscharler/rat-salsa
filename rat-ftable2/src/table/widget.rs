@@ -618,7 +618,7 @@ fn reserve_n<T>(vec: &mut Vec<T>, n: usize) {
 
 fn render_table<'a, T: Copy, Selection: TableSelection>(
     mut widget: Table<'a, T, Selection>,
-    mut data: Option<&mut dyn Iterator<Item=T>>,
+    mut data: Option<&mut dyn Iterator<Item = T>>,
     area: Rect,
     buf: &mut Buffer,
     state: &mut TableState<Selection>,

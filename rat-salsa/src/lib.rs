@@ -12,9 +12,9 @@ use rat_focus::Focus;
 use ratatui_core::terminal::Terminal;
 use std::cell::{Cell, Ref, RefCell, RefMut};
 use std::fmt::{Debug, Formatter};
+use std::rc;
 use std::rc::Rc;
 use std::time::Duration;
-use std::rc;
 #[cfg(feature = "async")]
 use tokio::task::AbortHandle;
 
@@ -23,7 +23,6 @@ use ratatui_crossterm::CrosstermBackend;
 #[cfg(feature = "async")]
 use std::future::Future;
 use std::io::Stdout;
-
 
 mod control;
 mod framework;

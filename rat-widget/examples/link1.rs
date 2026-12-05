@@ -33,15 +33,15 @@ fn render(
         Constraint::Length(1),
         Constraint::Fill(1),
     ])
-        .spacing(1)
-        .split(area);
+    .spacing(1)
+    .split(area);
 
     let l1 = Layout::horizontal([
         Constraint::Length(15),
         Constraint::Fill(1),
         Constraint::Length(11),
     ])
-        .split(l0[1]);
+    .split(l0[1]);
 
     debug!("first link {:?}", l1[1]);
     buf.set_style(l1[1], Style::new().on_gray());
@@ -55,8 +55,8 @@ fn render(
         "link link link",
         "https://github.com/ratatui/ratatui/issues/1227",
     )
-        .style(Style::new().green())
-        .render(l1[2], buf);
+    .style(Style::new().green())
+    .render(l1[2], buf);
 
     debug!("{:#?}", buf);
 

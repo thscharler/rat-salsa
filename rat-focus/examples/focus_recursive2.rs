@@ -271,8 +271,7 @@ pub mod substratum1 {
                 block
             } else {
                 Block::bordered()
-            }
-             ;
+            };
             if state.container_focus.get() {
                 block = block.border_style(Style::new().bg(Color::LightCyan))
             }
