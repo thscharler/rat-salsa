@@ -103,65 +103,65 @@ fn layout_from_widths<'a>(widget: &Split<'a>, state: &mut SplitState) {
 
     let inner = state.inner;
 
-    let mut total = 0;
-    for idx in 0..state.area_length.len() - 1 {
-        let length = state.area_length[idx];
-
-        let mut area = if widget.direction == Direction::Horizontal {
-            Rect::new(inner.x + total, inner.y, length, inner.height)
-        } else {
-            Rect::new(inner.x, inner.y + total, inner.width, length)
-        };
-
-        // all remaining splits are hidden?
-        let split_width = if state.is_hidden(idx) || state.remaining_all_hidden(idx) {
-            0
-        } else {
-            SPLIT_WIDTH
-        };
-        let mut split = if widget.direction == Direction::Horizontal {
-            Rect::new(
-                inner.x + total + length.saturating_sub(split_width),
-                inner.y,
-                split_width,
-                inner.height,
-            )
-        } else {
-            Rect::new(
-                inner.x,
-                inner.y + total + length.saturating_sub(split_width),
-                inner.width,
-                split_width,
-            )
-        };
-        let mut mark = if widget.direction == Direction::Horizontal {
-            Position::new(
-                inner.x + total + length.saturating_sub(split_width),
-                inner.y + widget.mark_offset,
-            )
-        } else {
-            Position::new(
-                inner.x + widget.mark_offset,
-                inner.y + total + length.saturating_sub(split_width),
-            )
-        };
-
-        adjust_for_split_type(
-            widget.direction,
-            widget.split_type,
-            &mut area,
-            &mut split,
-            &mut mark,
-        );
-
-        state.widget_areas.push(area);
-        state.splitline_areas.push(split);
-        state.splitline_mark_position.push(mark);
-
-        total += length;
-    }
-
     if state.area_length.len() > 0 {
+        let mut total = 0;
+        for idx in 0..state.area_length.len() - 1 {
+            let length = state.area_length[idx];
+
+            let mut area = if widget.direction == Direction::Horizontal {
+                Rect::new(inner.x + total, inner.y, length, inner.height)
+            } else {
+                Rect::new(inner.x, inner.y + total, inner.width, length)
+            };
+
+            // all remaining splits are hidden?
+            let split_width = if state.is_hidden(idx) || state.remaining_all_hidden(idx) {
+                0
+            } else {
+                SPLIT_WIDTH
+            };
+            let mut split = if widget.direction == Direction::Horizontal {
+                Rect::new(
+                    inner.x + total + length.saturating_sub(split_width),
+                    inner.y,
+                    split_width,
+                    inner.height,
+                )
+            } else {
+                Rect::new(
+                    inner.x,
+                    inner.y + total + length.saturating_sub(split_width),
+                    inner.width,
+                    split_width,
+                )
+            };
+            let mut mark = if widget.direction == Direction::Horizontal {
+                Position::new(
+                    inner.x + total + length.saturating_sub(split_width),
+                    inner.y + widget.mark_offset,
+                )
+            } else {
+                Position::new(
+                    inner.x + widget.mark_offset,
+                    inner.y + total + length.saturating_sub(split_width),
+                )
+            };
+
+            adjust_for_split_type(
+                widget.direction,
+                widget.split_type,
+                &mut area,
+                &mut split,
+                &mut mark,
+            );
+
+            state.widget_areas.push(area);
+            state.splitline_areas.push(split);
+            state.splitline_mark_position.push(mark);
+
+            total += length;
+        }
+
         let length = state.area_length[state.area_length.len() - 1];
         let area = if widget.direction == Direction::Horizontal {
             Rect::new(inner.x + total, inner.y, length, inner.height)

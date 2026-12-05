@@ -373,9 +373,8 @@ impl<'a> Split<'a> {
     /// The number of constraints determines the number of areas.
     pub fn constraints(mut self, constraints: impl IntoIterator<Item = Constraint>) -> Self {
         self.constraints = constraints.into_iter().collect();
-        self.resize_constraints = iter::from_fn(|| Some(ResizeConstraint::ScaleProportional))
-            .take(self.constraints.len())
-            .collect();
+        self.resize_constraints
+            .resize(self.constraints.len(), ResizeConstraint::ScaleProportional);
         self
     }
 

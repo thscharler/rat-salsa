@@ -1,4 +1,4 @@
-use rat_widget::splitter::{SplitResize, SplitState};
+use rat_widget::splitter::{Split, SplitResize, SplitState};
 use ratatui_core::layout::{Direction, Rect};
 
 fn init_log() {
@@ -330,4 +330,15 @@ fn test_4() {
     assert_eq!(sp.area_lengths(), &[10, 10, 10, 10]);
     assert_eq!(sp.hidden_lengths(), &[0, 0, 0, 0]);
     assert_eq!(sp.is_hidden(3), false);
+}
+
+#[test]
+fn test_empty_split() {
+    let mut state = SplitState::default();
+
+    let _ = Split::horizontal()
+        .constraints([])
+        .into_widget(Rect::new(0, 0, 10, 10), &mut state);
+
+    assert_eq!(state.widget_areas.len(), 0);
 }
