@@ -784,11 +784,11 @@ impl HasFocus for SplitState {
         } else {
             0
         };
-        let navigable_base = if navigable == Navigation::Mouse {
+        let navigable_base = if matches!(navigable, Navigation::Mouse | Navigation::None) {
             if self.is_focused() {
                 Navigation::Leave
             } else {
-                Navigation::Mouse
+                navigable
             }
         } else {
             navigable
@@ -1481,30 +1481,86 @@ impl SplitState {
 
 impl HandleEvent<Event, Regular, Outcome> for SplitState {
     fn handle(&mut self, event: &Event, _qualifier: Regular) -> Outcome {
-        event_flow!(
-            return if self.is_focused() {
-                if let Some(n) = self.focus_marker {
-                    match event {
-                        ct_event!(keycode press Left) => self.select_prev_split().into(),
-                        ct_event!(keycode press Right) => self.select_next_split().into(),
-                        ct_event!(keycode press Up) => self.select_prev_split().into(),
-                        ct_event!(keycode press Down) => self.select_next_split().into(),
-
-                        ct_event!(keycode press CONTROL-Left) => self.move_split_left(n, 1).into(),
-                        ct_event!(keycode press CONTROL-Right) => {
-                            self.move_split_right(n, 1).into()
+        if let Some(n) = self.focus_marker
+            && self.is_focused()
+        {
+            match event {
+                ct_event!(keycode press Left) if self.direction == Direction::Horizontal => {
+                    event_flow!(
+                        return if self.move_split_left(n, 1) {
+                            Outcome::Changed
+                        } else {
+                            Outcome::Unchanged
                         }
-                        ct_event!(keycode press CONTROL-Up) => self.move_split_up(n, 1).into(),
-                        ct_event!(keycode press CONTROL-Down) => self.move_split_down(n, 1).into(),
-                        _ => Outcome::Continue,
-                    }
-                } else {
-                    Outcome::Continue
+                    )
                 }
-            } else {
-                Outcome::Continue
+                ct_event!(keycode press Right) if self.direction == Direction::Horizontal => {
+                    event_flow!(
+                        return if self.move_split_right(n, 1) {
+                            Outcome::Changed
+                        } else {
+                            Outcome::Unchanged
+                        }
+                    )
+                }
+                ct_event!(keycode press ALT-Left) if self.direction == Direction::Horizontal => {
+                    event_flow!(
+                        return if self.select_prev_split() {
+                            Outcome::Changed
+                        } else {
+                            Outcome::Unchanged
+                        }
+                    )
+                }
+                ct_event!(keycode press ALT-Right) if self.direction == Direction::Horizontal => {
+                    event_flow!(
+                        return if self.select_next_split() {
+                            Outcome::Changed
+                        } else {
+                            Outcome::Unchanged
+                        }
+                    )
+                }
+
+                ct_event!(keycode press Up) if self.direction == Direction::Vertical => {
+                    event_flow!(
+                        return if self.move_split_up(n, 1) {
+                            Outcome::Changed
+                        } else {
+                            Outcome::Unchanged
+                        }
+                    )
+                }
+                ct_event!(keycode press Down) if self.direction == Direction::Vertical => {
+                    event_flow!(
+                        return if self.move_split_down(n, 1) {
+                            Outcome::Changed
+                        } else {
+                            Outcome::Unchanged
+                        }
+                    )
+                }
+                ct_event!(keycode press ALT-Up) if self.direction == Direction::Vertical => {
+                    event_flow!(
+                        return if self.select_prev_split() {
+                            Outcome::Changed
+                        } else {
+                            Outcome::Unchanged
+                        }
+                    )
+                }
+                ct_event!(keycode press ALT-Down) if self.direction == Direction::Vertical => {
+                    event_flow!(
+                        return if self.select_next_split() {
+                            Outcome::Changed
+                        } else {
+                            Outcome::Unchanged
+                        }
+                    )
+                }
+                _ => {}
             }
-        );
+        }
 
         self.handle(event, MouseOnly)
     }
