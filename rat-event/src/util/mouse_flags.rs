@@ -21,6 +21,7 @@ pub struct MouseFlags {
     pub drag: Cell<bool>,
     /// Hover detect.
     pub hover: Cell<bool>,
+
     pub non_exhaustive: NonExhaustive,
 }
 
