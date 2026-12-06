@@ -676,6 +676,12 @@ impl ToolbarState {
     pub fn new() -> Self {
         Self::default()
     }
+
+    pub fn named(name: &str) -> Self {
+        let z = Self::default();
+        z.container.set_name(name);
+        z
+    }
 }
 
 impl ToolState {
