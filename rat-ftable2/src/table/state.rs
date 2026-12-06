@@ -102,14 +102,14 @@ impl RowHeights {
         }
     }
 
-    pub(crate) fn push(&mut self, row_height: u8, varying: bool) {
+    pub(crate) fn push(&mut self, row_height: u16, varying: bool) {
         if varying {
             match self {
-                RowHeights::Varying(h) => h.push(row_height),
-                _ => *self = RowHeights::Varying(vec![row_height]),
+                RowHeights::Varying(h) => h.push(row_height as u8),
+                _ => *self = RowHeights::Varying(vec![row_height as u8]),
             }
         } else {
-            *self = RowHeights::Uniform(row_height);
+            *self = RowHeights::Uniform(row_height as u8);
         }
     }
 

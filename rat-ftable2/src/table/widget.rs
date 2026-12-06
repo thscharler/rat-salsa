@@ -60,14 +60,23 @@ use std::rc::Rc;
 ///         .render(l0[0], buf, &mut state.table);
 /// ```
 pub struct Table<'a, T: Copy, Selection = RowSelection> {
-    header: Vec<Text<'a>>,
-    footer: Vec<Text<'a>>,
+    param: RenderParam<'a>,
+    data: DataParam<'a, T>,
+    _phantom: PhantomData<Selection>,
+}
 
+// half of the widget-data that is dependent on T
+struct DataParam<'a, T: Copy> {
     data: Option<Box<dyn Iterator<Item = T> + 'a>>,
-
     row_height_fn: Option<Box<dyn FnMut(T, &TableContext) -> u8 + 'a>>,
     render_row_fn: Option<Box<dyn FnMut(T, Rect, &mut Buffer, &TableContext) -> bool + 'a>>,
     render_cell_fn: Vec<Option<Box<dyn FnMut(T, Rect, &mut Buffer, &TableContext) + 'a>>>,
+}
+
+// widget data independent of T
+struct RenderParam<'a> {
+    header: Vec<Text<'a>>,
+    footer: Vec<Text<'a>>,
 
     widths: Vec<Constraint>,
     varying_heights: bool,
@@ -93,19 +102,118 @@ pub struct Table<'a, T: Copy, Selection = RowSelection> {
     show_header_focus: bool,
     select_footer_style: Option<Style>,
     show_footer_focus: bool,
-
-    _phantom: PhantomData<Selection>,
 }
 
-impl<'a, T: Copy, Selection> Default for Table<'a, T, Selection> {
+// Internal trait that hides T
+trait TableData<'a> {
+    fn row_estimate(&self) -> usize;
+    fn has_data(&self) -> bool;
+    fn nth(&mut self, n: usize) -> bool;
+    fn next(&mut self) -> bool;
+
+    fn row_height(&mut self, ctx: &TableContext) -> u16;
+    fn render_row(&mut self, row_area: Rect, buf: &mut Buffer, ctx: &TableContext) -> bool;
+    fn render_cell(&mut self, col: usize, row_area: Rect, buf: &mut Buffer, ctx: &TableContext);
+}
+
+// runtime data dependent on T
+struct DataCore<'a, T: Copy> {
+    value: Option<T>,
+    data: Option<Box<dyn Iterator<Item = T> + 'a>>,
+    row_height_fn: Option<Box<dyn FnMut(T, &TableContext) -> u8 + 'a>>,
+    render_row_fn: Option<Box<dyn FnMut(T, Rect, &mut Buffer, &TableContext) -> bool + 'a>>,
+    render_cell_fn: Vec<Option<Box<dyn FnMut(T, Rect, &mut Buffer, &TableContext) + 'a>>>,
+}
+
+impl<'a, T: Copy> DataCore<'a, T> {
+    pub fn new(param: DataParam<'a, T>) -> Self {
+        Self {
+            value: None,
+            data: param.data,
+            row_height_fn: param.row_height_fn,
+            render_row_fn: param.render_row_fn,
+            render_cell_fn: param.render_cell_fn,
+        }
+    }
+}
+
+impl<'a, T: Copy> TableData<'a> for DataCore<'a, T> {
+    fn row_estimate(&self) -> usize {
+        if let Some(it) = self.data.as_ref() {
+            it.size_hint().0
+        } else {
+            0
+        }
+    }
+
+    fn has_data(&self) -> bool {
+        self.data.is_some()
+    }
+
+    fn nth(&mut self, n: usize) -> bool {
+        let Some(data) = &mut self.data else {
+            unreachable!("invalid state");
+        };
+        self.value = data.nth(n);
+        self.value.is_some()
+    }
+
+    fn next(&mut self) -> bool {
+        let Some(data) = &mut self.data else {
+            unreachable!("invalid state");
+        };
+        self.value = data.next();
+        self.value.is_some()
+    }
+
+    fn row_height(&mut self, ctx: &TableContext) -> u16 {
+        let Some(value) = self.value else {
+            unreachable!("invalid state");
+        };
+        if let Some(row_height_fn) = self.row_height_fn.as_mut() {
+            row_height_fn(value, ctx) as u16
+        } else {
+            1u16
+        }
+    }
+
+    fn render_row(&mut self, row_area: Rect, buf: &mut Buffer, ctx: &TableContext) -> bool {
+        let Some(value) = self.value else {
+            unreachable!("invalid state");
+        };
+        if let Some(render_row_fn) = self.render_row_fn.as_mut() {
+            render_row_fn(value, row_area, buf, ctx)
+        } else {
+            true
+        }
+    }
+
+    fn render_cell(&mut self, col: usize, cell_area: Rect, buf: &mut Buffer, ctx: &TableContext) {
+        let Some(value) = self.value else {
+            unreachable!("invalid state");
+        };
+        if let Some(Some(render_cell)) = self.render_cell_fn.get_mut(col) {
+            render_cell(value, cell_area, buf, ctx);
+        }
+    }
+}
+
+impl<'a, T: Copy> Default for DataParam<'a, T> {
     fn default() -> Self {
         Self {
-            header: Default::default(),
-            footer: Default::default(),
             data: Default::default(),
             row_height_fn: Default::default(),
             render_row_fn: Default::default(),
             render_cell_fn: Default::default(),
+        }
+    }
+}
+
+impl<'a> Default for RenderParam<'a> {
+    fn default() -> Self {
+        Self {
+            header: Default::default(),
+            footer: Default::default(),
             widths: Default::default(),
             varying_heights: Default::default(),
             flex: Default::default(),
@@ -128,6 +236,15 @@ impl<'a, T: Copy, Selection> Default for Table<'a, T, Selection> {
             show_header_focus: Default::default(),
             select_footer_style: Default::default(),
             show_footer_focus: Default::default(),
+        }
+    }
+}
+
+impl<'a, T: Copy, Selection> Default for Table<'a, T, Selection> {
+    fn default() -> Self {
+        Self {
+            param: Default::default(),
+            data: Default::default(),
             _phantom: Default::default(),
         }
     }
@@ -145,14 +262,14 @@ impl<'a, T: Copy, Selection> Table<'a, T, Selection> {
     /// Set the table-data as an iterator over the row-values.
     #[inline]
     pub fn data(mut self, data: impl IntoIterator<Item = T> + 'a) -> Self {
-        self.data = Some(Box::new(data.into_iter()));
+        self.data.data = Some(Box::new(data.into_iter()));
         self
     }
 
     /// A closure that calculates the row-height for a given row-value.
     #[inline]
     pub fn row_height(mut self, row_height_fn: impl FnMut(T, &TableContext) -> u8 + 'a) -> Self {
-        self.row_height_fn = Some(Box::new(row_height_fn));
+        self.data.row_height_fn = Some(Box::new(row_height_fn));
         self
     }
 
@@ -168,7 +285,7 @@ impl<'a, T: Copy, Selection> Table<'a, T, Selection> {
         mut self,
         render_row_fn: impl FnMut(T, Rect, &mut Buffer, &TableContext) -> bool + 'a,
     ) -> Self {
-        self.render_row_fn = Some(Box::new(render_row_fn));
+        self.data.render_row_fn = Some(Box::new(render_row_fn));
         self
     }
 
@@ -186,10 +303,10 @@ impl<'a, T: Copy, Selection> Table<'a, T, Selection> {
         column: usize,
         render_cell_fn: impl FnMut(T, Rect, &mut Buffer, &TableContext) + 'a,
     ) -> Self {
-        while self.render_cell_fn.len() <= column {
-            self.render_cell_fn.push(None);
+        while self.data.render_cell_fn.len() <= column {
+            self.data.render_cell_fn.push(None);
         }
-        self.render_cell_fn[column] = Some(Box::new(render_cell_fn));
+        self.data.render_cell_fn[column] = Some(Box::new(render_cell_fn));
         self
     }
 
@@ -200,7 +317,7 @@ impl<'a, T: Copy, Selection> Table<'a, T, Selection> {
         I: IntoIterator,
         I::Item: Into<Text<'a>>,
     {
-        self.header = header.into_iter().map(|v| v.into()).collect();
+        self.param.header = header.into_iter().map(|v| v.into()).collect();
         self
     }
 
@@ -211,7 +328,7 @@ impl<'a, T: Copy, Selection> Table<'a, T, Selection> {
         I: IntoIterator,
         I::Item: Into<Text<'a>>,
     {
-        self.footer = footer.into_iter().map(|v| v.into()).collect();
+        self.param.footer = footer.into_iter().map(|v| v.into()).collect();
         self
     }
 
@@ -224,7 +341,7 @@ impl<'a, T: Copy, Selection> Table<'a, T, Selection> {
         I: IntoIterator,
         I::Item: Into<Constraint>,
     {
-        self.widths = widths.into_iter().map(|v| v.into()).collect();
+        self.param.widths = widths.into_iter().map(|v| v.into()).collect();
         self
     }
 
@@ -234,22 +351,23 @@ impl<'a, T: Copy, Selection> Table<'a, T, Selection> {
     /// If you set this flag the row-height for each row is
     /// stored in the state and will be used for positioning
     /// and offset.
+    #[inline]
     pub fn varying_heights(mut self) -> Self {
-        self.varying_heights = true;
+        self.param.varying_heights = true;
         self
     }
 
     /// Flex for the column layout.
     #[inline]
     pub fn flex(mut self, flex: Flex) -> Self {
-        self.flex = flex;
+        self.param.flex = flex;
         self
     }
 
     /// Spacing between columns.
     #[inline]
     pub fn column_spacing(mut self, spacing: u16) -> Self {
-        self.column_spacing = spacing;
+        self.param.column_spacing = spacing;
         self
     }
 
@@ -259,96 +377,100 @@ impl<'a, T: Copy, Selection> Table<'a, T, Selection> {
     /// The width of the rendered area is used.
     #[inline]
     pub fn layout_width(mut self, width: LayoutWidth) -> Self {
-        self.layout_width = width;
+        self.param.layout_width = width;
         self
     }
 
     /// Draws a block around the table widget.
     #[inline]
     pub fn block(mut self, block: Block<'a>) -> Self {
-        self.block = Some(block);
-        self.block = self.block.map(|v| v.style(self.style));
+        self.param.block = Some(block);
+        self.param.block = self.param.block.map(|v| v.style(self.param.style));
         self
     }
 
     /// Sets the border-style for the Block, if any.
+    #[inline]
     pub fn border_style(mut self, style: Style) -> Self {
-        self.block = self.block.map(|v| v.border_style(style));
+        self.param.block = self.param.block.map(|v| v.border_style(style));
         self
     }
 
     /// Sets the title-style for the Block, if any.
+    #[inline]
     pub fn title_style(mut self, style: Style) -> Self {
-        self.block = self.block.map(|v| v.title_style(style));
+        self.param.block = self.param.block.map(|v| v.title_style(style));
         self
     }
 
     /// Scrollbars
+    #[inline]
     pub fn scroll(mut self, scroll: Scroll<'a>) -> Self {
-        self.hscroll = Some(scroll.clone().override_horizontal());
-        self.vscroll = Some(scroll.override_vertical());
+        self.param.hscroll = Some(scroll.clone().override_horizontal());
+        self.param.vscroll = Some(scroll.override_vertical());
         self
     }
 
     /// Scrollbars
+    #[inline]
     pub fn hscroll(mut self, scroll: Scroll<'a>) -> Self {
-        self.hscroll = Some(scroll.override_horizontal());
+        self.param.hscroll = Some(scroll.override_horizontal());
         self
     }
 
     /// Scrollbars
+    #[inline]
     pub fn vscroll(mut self, scroll: Scroll<'a>) -> Self {
-        self.vscroll = Some(scroll.override_vertical());
+        self.param.vscroll = Some(scroll.override_vertical());
         self
     }
 
     /// Set all styles as a bundle.
-    #[inline]
     pub fn styles(mut self, styles: TableStyle) -> Self {
-        self.style = styles.style;
+        self.param.style = styles.style;
         if styles.block.is_some() {
-            self.block = styles.block;
+            self.param.block = styles.block;
         }
         if let Some(border_style) = styles.border_style {
-            self.block = self.block.map(|v| v.border_style(border_style));
+            self.param.block = self.param.block.map(|v| v.border_style(border_style));
         }
         if let Some(title_style) = styles.title_style {
-            self.block = self.block.map(|v| v.title_style(title_style));
+            self.param.block = self.param.block.map(|v| v.title_style(title_style));
         }
-        self.block = self.block.map(|v| v.style(self.style));
+        self.param.block = self.param.block.map(|v| v.style(self.param.style));
 
         if let Some(styles) = styles.scroll {
-            self.hscroll = self.hscroll.map(|v| v.styles(styles.clone()));
-            self.vscroll = self.vscroll.map(|v| v.styles(styles));
+            self.param.hscroll = self.param.hscroll.map(|v| v.styles(styles.clone()));
+            self.param.vscroll = self.param.vscroll.map(|v| v.styles(styles));
         }
         if styles.header.is_some() {
-            self.header_style = styles.header;
+            self.param.header_style = styles.header;
         }
         if styles.footer.is_some() {
-            self.footer_style = styles.footer;
+            self.param.footer_style = styles.footer;
         }
         if styles.select_row.is_some() {
-            self.select_row_style = styles.select_row;
+            self.param.select_row_style = styles.select_row;
         }
-        self.show_row_focus = styles.show_row_focus;
+        self.param.show_row_focus = styles.show_row_focus;
         if styles.select_column.is_some() {
-            self.select_column_style = styles.select_column;
+            self.param.select_column_style = styles.select_column;
         }
-        self.show_column_focus = styles.show_column_focus;
+        self.param.show_column_focus = styles.show_column_focus;
         if styles.select_cell.is_some() {
-            self.select_cell_style = styles.select_cell;
+            self.param.select_cell_style = styles.select_cell;
         }
-        self.show_cell_focus = styles.show_cell_focus;
+        self.param.show_cell_focus = styles.show_cell_focus;
         if styles.select_header.is_some() {
-            self.select_header_style = styles.select_header;
+            self.param.select_header_style = styles.select_header;
         }
-        self.show_header_focus = styles.show_header_focus;
+        self.param.show_header_focus = styles.show_header_focus;
         if styles.select_footer.is_some() {
-            self.select_footer_style = styles.select_footer;
+            self.param.select_footer_style = styles.select_footer;
         }
-        self.show_footer_focus = styles.show_footer_focus;
+        self.param.show_footer_focus = styles.show_footer_focus;
         if styles.focus_style.is_some() {
-            self.focus_style = styles.focus_style;
+            self.param.focus_style = styles.focus_style;
         }
         self
     }
@@ -356,22 +478,22 @@ impl<'a, T: Copy, Selection> Table<'a, T, Selection> {
     /// Base style for the table.
     #[inline]
     pub fn style(mut self, style: Style) -> Self {
-        self.style = style;
-        self.block = self.block.map(|v| v.style(self.style));
+        self.param.style = style;
+        self.param.block = self.param.block.map(|v| v.style(self.param.style));
         self
     }
 
     /// Base style for the table.
     #[inline]
     pub fn header_style(mut self, style: Option<Style>) -> Self {
-        self.header_style = style;
+        self.param.header_style = style;
         self
     }
 
     /// Base style for the table.
     #[inline]
     pub fn footer_style(mut self, style: Option<Style>) -> Self {
-        self.footer_style = style;
+        self.param.footer_style = style;
         self
     }
 
@@ -379,14 +501,14 @@ impl<'a, T: Copy, Selection> Table<'a, T, Selection> {
     /// row-selection for this to take effect.
     #[inline]
     pub fn select_row_style(mut self, select_style: Option<Style>) -> Self {
-        self.select_row_style = select_style;
+        self.param.select_row_style = select_style;
         self
     }
 
     /// Add the focus-style to the row-style if the table is focused.
     #[inline]
     pub fn show_row_focus(mut self, show: bool) -> Self {
-        self.show_row_focus = show;
+        self.param.show_row_focus = show;
         self
     }
 
@@ -394,14 +516,14 @@ impl<'a, T: Copy, Selection> Table<'a, T, Selection> {
     /// column-selection for this to take effect.
     #[inline]
     pub fn select_column_style(mut self, select_style: Option<Style>) -> Self {
-        self.select_column_style = select_style;
+        self.param.select_column_style = select_style;
         self
     }
 
     /// Add the focus-style to the column-style if the table is focused.
     #[inline]
     pub fn show_column_focus(mut self, show: bool) -> Self {
-        self.show_column_focus = show;
+        self.param.show_column_focus = show;
         self
     }
 
@@ -409,14 +531,14 @@ impl<'a, T: Copy, Selection> Table<'a, T, Selection> {
     /// cell-selection for this to take effect.
     #[inline]
     pub fn select_cell_style(mut self, select_style: Option<Style>) -> Self {
-        self.select_cell_style = select_style;
+        self.param.select_cell_style = select_style;
         self
     }
 
     /// Add the focus-style to the cell-style if the table is focused.
     #[inline]
     pub fn show_cell_focus(mut self, show: bool) -> Self {
-        self.show_cell_focus = show;
+        self.param.show_cell_focus = show;
         self
     }
 
@@ -424,14 +546,14 @@ impl<'a, T: Copy, Selection> Table<'a, T, Selection> {
     /// support column-selection for this to take effect.
     #[inline]
     pub fn select_header_style(mut self, select_style: Option<Style>) -> Self {
-        self.select_header_style = select_style;
+        self.param.select_header_style = select_style;
         self
     }
 
     /// Add the focus-style to the header-style if the table is focused.
     #[inline]
     pub fn show_header_focus(mut self, show: bool) -> Self {
-        self.show_header_focus = show;
+        self.param.show_header_focus = show;
         self
     }
 
@@ -439,14 +561,14 @@ impl<'a, T: Copy, Selection> Table<'a, T, Selection> {
     /// support column-selection for this to take effect.
     #[inline]
     pub fn select_footer_style(mut self, select_style: Option<Style>) -> Self {
-        self.select_footer_style = select_style;
+        self.param.select_footer_style = select_style;
         self
     }
 
     /// Add the footer-style to the table-style if the table is focused.
     #[inline]
     pub fn show_footer_focus(mut self, show: bool) -> Self {
-        self.show_footer_focus = show;
+        self.param.show_footer_focus = show;
         self
     }
 
@@ -457,38 +579,42 @@ impl<'a, T: Copy, Selection> Table<'a, T, Selection> {
     /// be effective.
     #[inline]
     pub fn focus_style(mut self, focus_style: Option<Style>) -> Self {
-        self.focus_style = focus_style;
+        self.param.focus_style = focus_style;
         self
     }
 
     /// Inherent width.
+    #[inline]
     pub fn width(&self) -> u16 {
         let sa = ScrollArea::new()
-            .style(self.style)
-            .block(self.block.as_ref())
-            .h_scroll(self.hscroll.as_ref())
-            .v_scroll(self.vscroll.as_ref());
+            .style(self.param.style)
+            .block(self.param.block.as_ref())
+            .h_scroll(self.param.hscroll.as_ref())
+            .v_scroll(self.param.vscroll.as_ref());
         let padding = sa.padding();
-        let width = total_width(self, 0);
+        let width = total_width(&self.param, 0);
 
         width + padding.left + padding.right
     }
 
     /// Inherent height.
+    #[inline]
     pub fn height(&self) -> u16 {
         let sa = ScrollArea::new()
-            .style(self.style)
-            .block(self.block.as_ref())
-            .h_scroll(self.hscroll.as_ref())
-            .v_scroll(self.vscroll.as_ref());
+            .style(self.param.style)
+            .block(self.param.block.as_ref())
+            .h_scroll(self.param.hscroll.as_ref())
+            .v_scroll(self.param.vscroll.as_ref());
         let padding = sa.padding();
         let header = self
+            .param
             .header
             .iter()
             .map(|v| v.height() as u16)
             .max()
             .unwrap_or(0);
         let footer = self
+            .param
             .footer
             .iter()
             .map(|v| v.height() as u16)
@@ -497,41 +623,18 @@ impl<'a, T: Copy, Selection> Table<'a, T, Selection> {
 
         1 + header + footer + padding.top + padding.bottom
     }
-
-    fn call_row_height_fn(&mut self, value: T, ctx: &TableContext) -> u8 {
-        self.row_height_fn.as_mut().map_or(
-            1, //
-            |f| (*f)(value, ctx),
-        )
-    }
-
-    // reuses and existing uniform row-height or evaluates a varying one.
-    fn load_row_height(
-        &mut self,
-        row_heights: &mut RowHeights,
-        value: T,
-        ctx: &TableContext,
-    ) -> u8 {
-        if let RowHeights::Uniform(h) = row_heights {
-            *h
-        } else {
-            let h = self.call_row_height_fn(value, ctx);
-            row_heights.push(h, true);
-            h
-        }
-    }
 }
 
-fn total_width<T: Copy, Selection>(widget: &Table<'_, T, Selection>, area_width: u16) -> u16 {
-    match widget.layout_width {
+fn total_width(param: &RenderParam<'_>, area_width: u16) -> u16 {
+    match param.layout_width {
         LayoutWidth::Length(len) => len,
         LayoutWidth::Columns => {
             let mut width = 0;
-            for w in widget.widths.iter().copied() {
+            for w in param.widths.iter().copied() {
                 match w {
-                    Constraint::Min(v) => width += v + widget.column_spacing,
-                    Constraint::Max(v) => width += v + widget.column_spacing,
-                    Constraint::Length(v) => width += v + widget.column_spacing,
+                    Constraint::Min(v) => width += v + param.column_spacing,
+                    Constraint::Max(v) => width += v + param.column_spacing,
+                    Constraint::Length(v) => width += v + param.column_spacing,
                     Constraint::Percentage(p) => {
                         width += (((area_width as u32) * (p as u32)) / 100) as u16;
                     }
@@ -551,16 +654,13 @@ fn total_width<T: Copy, Selection>(widget: &Table<'_, T, Selection>, area_width:
 }
 
 // Do the column-layout. Fill in missing columns, if necessary.
-fn layout_columns<T: Copy, Selection>(
-    widget: &Table<'_, T, Selection>,
-    area_width: u16,
-) -> (u16, Rc<[Rect]>, Rc<[Rect]>) {
-    let width = total_width(widget, area_width);
+fn layout_columns(param: &RenderParam<'_>, area_width: u16) -> (u16, Rc<[Rect]>, Rc<[Rect]>) {
+    let width = total_width(param, area_width);
     let area = Rect::new(0, 0, width, 0);
 
-    let (layout, spacers) = Layout::horizontal(&widget.widths)
-        .flex(widget.flex)
-        .spacing(widget.column_spacing)
+    let (layout, spacers) = Layout::horizontal(&param.widths)
+        .flex(param.flex)
+        .spacing(param.column_spacing)
         .split_with_spacers(area);
 
     (width, layout, spacers)
@@ -568,10 +668,10 @@ fn layout_columns<T: Copy, Selection>(
 
 // Layout header/table/footer
 #[inline]
-fn layout_areas<T: Copy, Selection>(widget: &Table<'_, T, Selection>, area: Rect) -> Rc<[Rect]> {
+fn layout_areas(param: &RenderParam<'_>, area: Rect) -> Rc<[Rect]> {
     let heights = [
         Constraint::Length(
-            widget
+            param
                 .header
                 .iter()
                 .map(|v| v.height() as u16)
@@ -580,7 +680,7 @@ fn layout_areas<T: Copy, Selection>(widget: &Table<'_, T, Selection>, area: Rect
         ),
         Constraint::Fill(1),
         Constraint::Length(
-            widget
+            param
                 .footer
                 .iter()
                 .map(|v| v.height() as u16)
@@ -599,13 +699,9 @@ where
 {
     type State = TableState<Selection>;
 
-    fn render(mut self, area: Rect, buf: &mut Buffer, state: &mut Self::State) {
-        let data = self.data.take();
-        if let Some(mut data) = data {
-            render_table(self, Some(data.as_mut()), area, buf, state);
-        } else {
-            render_table(self, None, area, buf, state);
-        }
+    fn render(self, area: Rect, buf: &mut Buffer, state: &mut Self::State) {
+        let mut data = DataCore::new(self.data);
+        render_table(&mut data, &self.param, area, buf, state);
     }
 }
 
@@ -616,31 +712,31 @@ fn reserve_n<T>(vec: &mut Vec<T>, n: usize) {
     }
 }
 
-fn render_table<'a, T: Copy, Selection: TableSelection>(
-    mut widget: Table<'a, T, Selection>,
-    mut data: Option<&mut dyn Iterator<Item = T>>,
+fn render_table<'a, Selection: TableSelection>(
+    table: &mut dyn TableData,
+    param: &RenderParam<'a>,
     area: Rect,
     buf: &mut Buffer,
     state: &mut TableState<Selection>,
 ) {
-    state.rows = data.as_mut().map(|v| v.size_hint().0).unwrap_or(0);
-    state.columns = widget.widths.len();
+    state.rows = table.row_estimate();
+    state.columns = param.widths.len();
     state.area = area;
 
     let sa = ScrollArea::new()
-        .style(widget.style)
-        .block(widget.block.as_ref())
-        .h_scroll(widget.hscroll.as_ref())
-        .v_scroll(widget.vscroll.as_ref());
+        .style(param.style)
+        .block(param.block.as_ref())
+        .h_scroll(param.hscroll.as_ref())
+        .v_scroll(param.vscroll.as_ref());
     state.inner = sa.inner(area, Some(&state.hscroll), Some(&state.vscroll));
 
-    let l_rows = layout_areas(&widget, state.inner);
+    let l_rows = layout_areas(param, state.inner);
     state.header_area = l_rows[0];
     state.table_area = l_rows[1];
     state.footer_area = l_rows[2];
 
     // horizontal layout
-    let (width, l_columns, l_spacers) = layout_columns(&widget, state.table_area.width);
+    let (width, l_columns, l_spacers) = layout_columns(param, state.table_area.width);
     calculate_column_areas(state.columns, l_columns.as_ref(), l_spacers.as_ref(), state);
 
     // render block only
@@ -648,7 +744,7 @@ fn render_table<'a, T: Copy, Selection: TableSelection>(
 
     // render header & footer
     render_header(
-        &widget,
+        param,
         state.columns,
         width,
         l_columns.as_ref(),
@@ -658,7 +754,7 @@ fn render_table<'a, T: Copy, Selection: TableSelection>(
         state,
     );
     render_footer(
-        &widget,
+        param,
         state.columns,
         width,
         l_columns.as_ref(),
@@ -671,7 +767,7 @@ fn render_table<'a, T: Copy, Selection: TableSelection>(
     // render table
     state.row_areas.clear();
     reserve_n(&mut state.row_areas, area.height as usize);
-    state.row_heights = if widget.varying_heights {
+    state.row_heights = if param.varying_heights {
         RowHeights::Varying(Default::default())
     } else {
         RowHeights::Uniform(1)
@@ -681,11 +777,12 @@ fn render_table<'a, T: Copy, Selection: TableSelection>(
 
     let mut ctx = TableContext {
         row: 0,
+        col: 0,
         focus: state.focus.get(),
         selected_cell: false,
         selected_row: false,
         selected_column: false,
-        style: widget.style,
+        style: param.style,
         select_style: None,
         column_layout: &state.column_layout,
         space_area: Default::default(),
@@ -698,30 +795,25 @@ fn render_table<'a, T: Copy, Selection: TableSelection>(
     reserve_n(&mut row_heights, area.height as usize);
     let mut row_buf = mem::take(&mut state.tmp_row_buf);
     'll: {
-        let Some(data) = data else {
+        if !table.has_data() {
             break 'll;
-        };
+        }
 
         // iterate to offset row.
-        let mut value;
         let mut row_y = state.table_area.y;
         row_buf.resize(Rect::new(0, 0, width, 1));
 
         // skip to offset.
-        if state.rows != 0 && !widget.varying_heights {
+        if state.rows != 0 && !param.varying_heights {
             // fast path. iterator knows its len.
-            value = if let Some(v) = data.nth(state.vscroll.offset()) {
-                v
-            } else {
+            if !table.nth(state.vscroll.offset()) {
                 break 'll;
-            };
+            }
             row = Some(state.vscroll.offset());
         } else {
             // loooop
             loop {
-                value = if let Some(v) = data.next() {
-                    v
-                } else {
+                if !table.next() {
                     break 'll;
                 };
 
@@ -731,22 +823,23 @@ fn render_table<'a, T: Copy, Selection: TableSelection>(
                     break;
                 }
 
-                if widget.varying_heights {
-                    let row_height = widget.call_row_height_fn(value, &ctx);
+                if param.varying_heights {
+                    let row_height = table.row_height(&ctx);
                     state.row_heights.push(row_height, true)
                 }
             }
         }
-        if !widget.varying_heights {
-            // need to establish a fixed row-height.
-            // later only this cached value will be used.
-            let row_height = widget.call_row_height_fn(value, &ctx);
-            state.row_heights.push(row_height, false);
-        }
+        // if !param.varying_heights {
+        //     // need to establish a fixed row-height.
+        //     // later only this cached value will be used.
+        //     let row_height = table.call_row_height(&ctx);
+        //     state.row_heights.push(row_height, false);
+        // }
 
         // render-loop
         loop {
             ctx.row = row.expect("row");
+            ctx.col = 0;
             ctx.selected_cell = false;
             ctx.selected_row = false;
             ctx.selected_column = false;
@@ -756,7 +849,8 @@ fn render_table<'a, T: Copy, Selection: TableSelection>(
             ctx.space_area = Rect::default();
 
             // Render each row to a temporary buffer.
-            let row_height = widget.load_row_height(&mut state.row_heights, value, &ctx) as u16;
+            let row_height = table.row_height(&ctx);
+            state.row_heights.push(row_height, false);
             let render_row_area = Rect::new(0, 0, width, row_height);
             ctx.row_area = render_row_area;
             row_buf.resize(render_row_area);
@@ -776,10 +870,10 @@ fn render_table<'a, T: Copy, Selection: TableSelection>(
             if state.selection.is_selected_row(row.expect("row")) {
                 ctx.selected_row = true;
                 ctx.select_style = patch_select(
-                    widget.select_row_style,
-                    widget.focus_style,
+                    param.select_row_style,
+                    param.focus_style,
                     state.focus.get(),
-                    widget.show_row_focus,
+                    param.show_row_focus,
                 );
             }
 
@@ -787,14 +881,9 @@ fn render_table<'a, T: Copy, Selection: TableSelection>(
                 if let Some(row_style) = ctx.select_style {
                     row_buf.set_style(render_row_area, row_style);
                 } else {
-                    row_buf.set_style(render_row_area, widget.style);
+                    row_buf.set_style(render_row_area, param.style);
                 }
-
-                if let Some(render_row) = widget.render_row_fn.as_mut() {
-                    render_row(value, render_row_area, &mut row_buf, &ctx)
-                } else {
-                    true
-                }
+                table.render_row(render_row_area, &mut row_buf, &ctx)
             } else {
                 true
             };
@@ -807,6 +896,7 @@ fn render_table<'a, T: Copy, Selection: TableSelection>(
                         break;
                     }
 
+                    ctx.col = col;
                     ctx.selected_cell = false;
                     ctx.selected_column = false;
                     ctx.select_style = None;
@@ -827,20 +917,20 @@ fn render_table<'a, T: Copy, Selection: TableSelection>(
                     if state.selection.is_selected_column(col) {
                         ctx.selected_column = true;
                         ctx.select_style = patch_select(
-                            widget.select_column_style,
-                            widget.focus_style,
+                            param.select_column_style,
+                            param.focus_style,
                             state.focus.get(),
-                            widget.show_column_focus,
+                            param.show_column_focus,
                         );
                     }
 
                     if state.selection.is_selected_cell(col, row.expect("row")) {
                         ctx.selected_cell = true;
                         ctx.select_style = patch_select(
-                            widget.select_cell_style,
-                            widget.focus_style,
+                            param.select_cell_style,
+                            param.focus_style,
                             state.focus.get(),
-                            widget.show_cell_focus,
+                            param.show_cell_focus,
                         );
                     }
 
@@ -852,10 +942,7 @@ fn render_table<'a, T: Copy, Selection: TableSelection>(
                             row_buf.set_style(render_cell_area, select_style);
                             row_buf.set_style(ctx.space_area, select_style);
                         }
-
-                        if let Some(Some(render_cell)) = widget.render_cell_fn.get_mut(col) {
-                            render_cell(value, render_cell_area, &mut row_buf, &ctx);
-                        }
+                        table.render_cell(col, render_cell_area, &mut row_buf, &ctx);
                     }
 
                     col += 1;
@@ -871,11 +958,9 @@ fn render_table<'a, T: Copy, Selection: TableSelection>(
                 );
             }
 
-            value = if let Some(value) = data.next() {
-                value
-            } else {
+            if !table.next() {
                 break 'll;
-            };
+            }
 
             row = Some(row.expect("row").saturating_add(1));
             row_y += render_row_area.height;
@@ -885,7 +970,7 @@ fn render_table<'a, T: Copy, Selection: TableSelection>(
             }
         }
 
-        if !widget.varying_heights {
+        if !param.varying_heights {
             // skip to a guess for the last page.
             //
             // the guess uses row-height is 1, which may read a few more lines than
@@ -901,9 +986,8 @@ fn render_table<'a, T: Copy, Selection: TableSelection>(
                 row_heights.clear();
             }
 
-            value = if let Some(value) = data.nth(skip_rows) {
+            if table.nth(skip_rows) {
                 row = Some(row.map_or(skip_rows, |row| row + skip_rows + 1));
-                value
             } else {
                 break 'll;
             }
@@ -911,7 +995,8 @@ fn render_table<'a, T: Copy, Selection: TableSelection>(
 
         let mut sum_height = row_heights.iter().sum::<u16>();
         loop {
-            let row_height = widget.load_row_height(&mut state.row_heights, value, &ctx) as u16;
+            let row_height = table.row_height(&ctx);
+            state.row_heights.push(row_height, false);
             row_heights.push(row_height);
 
             // Keep a rolling sum of the heights and drop unnecessary info.
@@ -924,9 +1009,7 @@ fn render_table<'a, T: Copy, Selection: TableSelection>(
                 sum_height -= lost_height;
             }
 
-            value = if let Some(value) = data.next() {
-                value
-            } else {
+            if !table.next() {
                 break;
             };
 
@@ -954,10 +1037,10 @@ fn render_table<'a, T: Copy, Selection: TableSelection>(
 
     // render only the scrollbars.
     ScrollArea::new()
-        .style(widget.style)
-        .block(widget.block.as_ref())
-        .h_scroll(widget.hscroll.as_ref())
-        .v_scroll(widget.vscroll.as_ref())
+        .style(param.style)
+        .block(param.block.as_ref())
+        .h_scroll(param.hscroll.as_ref())
+        .v_scroll(param.vscroll.as_ref())
         .render_scrollbars(
             area,
             buf,
@@ -972,8 +1055,8 @@ fn render_table<'a, T: Copy, Selection: TableSelection>(
 }
 
 #[allow(clippy::too_many_arguments)]
-fn render_footer<T: Copy, Selection: TableSelection>(
-    widget: &Table<'_, T, Selection>,
+fn render_footer<Selection: TableSelection>(
+    param: &RenderParam<'_>,
     columns: usize,
     width: u16,
     l_columns: &[Rect],
@@ -982,7 +1065,7 @@ fn render_footer<T: Copy, Selection: TableSelection>(
     buf: &mut Buffer,
     state: &mut TableState<Selection>,
 ) {
-    let height = widget
+    let height = param
         .footer
         .iter()
         .map(|v| v.height() as u16)
@@ -994,12 +1077,12 @@ fn render_footer<T: Copy, Selection: TableSelection>(
         let mut row_buf = mem::take(&mut state.tmp_row_buf);
         row_buf.resize(render_row_area);
 
-        row_buf.set_style(render_row_area, widget.style);
-        if let Some(footer_style) = widget.footer_style {
+        row_buf.set_style(render_row_area, param.style);
+        if let Some(footer_style) = param.footer_style {
             row_buf.set_style(render_row_area, footer_style);
         }
 
-        for (col, text) in widget.footer.iter().enumerate() {
+        for (col, text) in param.footer.iter().enumerate() {
             if col >= columns {
                 break;
             }
@@ -1015,10 +1098,10 @@ fn render_footer<T: Copy, Selection: TableSelection>(
 
             if state.selection.is_selected_column(col) {
                 if let Some(selected_style) = patch_select(
-                    widget.select_footer_style,
-                    widget.focus_style,
+                    param.select_footer_style,
+                    param.focus_style,
                     state.focus.get(),
-                    widget.show_footer_focus,
+                    param.show_footer_focus,
                 ) {
                     row_buf.set_style(render_cell_area, selected_style);
                     row_buf.set_style(render_space_area, selected_style);
@@ -1041,8 +1124,8 @@ fn render_footer<T: Copy, Selection: TableSelection>(
 }
 
 #[allow(clippy::too_many_arguments)]
-fn render_header<T: Copy, Selection: TableSelection>(
-    widget: &Table<'_, T, Selection>,
+fn render_header<Selection: TableSelection>(
+    param: &RenderParam<'_>,
     columns: usize,
     width: u16,
     l_columns: &[Rect],
@@ -1051,7 +1134,7 @@ fn render_header<T: Copy, Selection: TableSelection>(
     buf: &mut Buffer,
     state: &mut TableState<Selection>,
 ) {
-    let height = widget
+    let height = param
         .header
         .iter()
         .map(|v| v.height() as u16)
@@ -1063,12 +1146,12 @@ fn render_header<T: Copy, Selection: TableSelection>(
         let mut row_buf = mem::take(&mut state.tmp_row_buf);
         row_buf.resize(render_row_area);
 
-        row_buf.set_style(render_row_area, widget.style);
-        if let Some(header_style) = widget.header_style {
+        row_buf.set_style(render_row_area, param.style);
+        if let Some(header_style) = param.header_style {
             row_buf.set_style(render_row_area, header_style);
         }
 
-        for (col, text) in widget.header.iter().enumerate() {
+        for (col, text) in param.header.iter().enumerate() {
             if col >= columns {
                 break;
             }
@@ -1084,10 +1167,10 @@ fn render_header<T: Copy, Selection: TableSelection>(
 
             if state.selection.is_selected_column(col) {
                 if let Some(selected_style) = patch_select(
-                    widget.select_header_style,
-                    widget.focus_style,
+                    param.select_header_style,
+                    param.focus_style,
                     state.focus.get(),
-                    widget.show_header_focus,
+                    param.show_header_focus,
                 ) {
                     row_buf.set_style(render_cell_area, selected_style);
                     row_buf.set_style(render_space_area, selected_style);

@@ -21,6 +21,7 @@ use ratatui_core::widgets::{StatefulWidget, Widget};
 use ratatui_crossterm::crossterm::event::Event;
 use ratatui_widgets::block::Block;
 use ratatui_widgets::borders::BorderType;
+use std::time::SystemTime;
 
 mod data;
 mod mini_salsa;
@@ -77,6 +78,7 @@ fn render(
     let mut num1_fmt = NumberFormat::new("####0.00").expect("fmt");
     let mut num2_fmt = NumberFormat::new("####0.00").expect("fmt");
 
+    let tt = SystemTime::now();
     Table::default()
         .data(state.table_data.iter())
         .widths([
@@ -113,6 +115,8 @@ fn render(
         .vscroll(Scroll::new())
         .styles(table(&ctx.theme))
         .render(l0[0], buf, &mut state.table);
+    let tt = tt.elapsed();
+    ctx.status[0] = format!("{:?}", tt);
 
     render_tablestate_row(&state.table, l0[1], buf);
 

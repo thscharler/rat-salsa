@@ -37,6 +37,7 @@ pub enum LayoutWidth {
 pub struct TableContext<'a> {
     /// Current row.
     pub row: usize,
+    pub col: usize,
 
     /// Focus flag is set.
     pub focus: bool,
