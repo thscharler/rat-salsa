@@ -814,6 +814,7 @@ impl HasFocus for SplitState {
         self.focus.clone()
     }
 
+    #[allow(clippy::misnamed_getters)]
     fn area(&self) -> Rect {
         self.inner
     }
@@ -984,7 +985,7 @@ impl SplitState {
     /// __Parameter__
     ///
     /// * direction - This function needs the direction of
-    /// the split when storing the area-lengths.
+    ///   the split when storing the area-lengths.
     ///
     /// __Info__
     ///
@@ -1006,7 +1007,7 @@ impl SplitState {
         self.hidden_length.resize(self.area_length.len(), 0);
         self.area_constraint.clear();
 
-        if self.area_length.len() == 0 {
+        if self.area_length.is_empty() {
             return;
         }
 
@@ -1449,7 +1450,7 @@ impl SplitState {
             self.area_constraint.clear();
             true
         } else if diff < 0 {
-            let mut diff = diff.abs() as u16;
+            let mut diff = diff.unsigned_abs();
             for idx in n + 1..self.area_length.len() {
                 if !self.is_hidden(idx) {
                     // give away as much as we can

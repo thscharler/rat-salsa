@@ -501,7 +501,7 @@ impl<'a, T: Copy, Selection> Table<'a, T, Selection> {
     fn call_row_height_fn(&mut self, value: T, ctx: &TableContext) -> u8 {
         self.row_height_fn.as_mut().map_or(
             1, //
-            |f| (*f)(value, &ctx),
+            |f| (*f)(value, ctx),
         )
     }
 
@@ -515,7 +515,7 @@ impl<'a, T: Copy, Selection> Table<'a, T, Selection> {
         if let RowHeights::Uniform(h) = row_heights {
             *h
         } else {
-            let h = self.call_row_height_fn(value, &ctx);
+            let h = self.call_row_height_fn(value, ctx);
             row_heights.push(h, true);
             h
         }

@@ -372,6 +372,7 @@ impl<'de> Visitor<'de> for PaletteVisitor {
         write!(f, "struct Palette")
     }
 
+    #[allow(clippy::field_reassign_with_default)]
     fn visit_seq<A>(self, mut seq: A) -> Result<Self::Value, A::Error>
     where
         A: SeqAccess<'de>,
@@ -601,7 +602,7 @@ impl<'de> Deserialize<'de> for Palette {
         D: Deserializer<'de>,
     {
         use Colors::*;
-        const FIELDS: &'static [&'static str] = &[
+        const FIELDS: &[&str] = &[
             "theme_name",
             "theme",
             "name",

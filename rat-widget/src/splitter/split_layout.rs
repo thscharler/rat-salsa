@@ -103,7 +103,7 @@ fn layout_from_widths<'a>(widget: &Split<'a>, state: &mut SplitState) {
 
     let inner = state.inner;
 
-    if state.area_length.len() > 0 {
+    if !state.area_length.is_empty() {
         let mut total = 0;
         for idx in 0..state.area_length.len() - 1 {
             let length = state.area_length[idx];

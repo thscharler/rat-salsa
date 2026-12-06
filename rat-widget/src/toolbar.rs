@@ -390,12 +390,14 @@ enum ToolWidget1<'a> {
     Text(Rect, Line<'a>),
 }
 
+#[allow(clippy::large_enum_variant)]
 #[derive(Debug)]
 enum ToolWidget2<'a> {
     None,
     BasicChoice(ChoicePopup<'a, usize>),
 }
 
+#[allow(clippy::large_enum_variant)]
 fn layout<'a>(
     widget: Toolbar<'a>,
     area: Rect,
@@ -452,10 +454,10 @@ fn layout<'a>(
     }
 
     enum ToolLayout<'a> {
-        BasicButton(Button<'a>),
-        BasicCheckbox(Checkbox<'a>),
-        BasicChoice(Line<'a>, Choice<'a>),
-        BasicText(Line<'a>),
+        Button(Button<'a>),
+        Checkbox(Checkbox<'a>),
+        Choice(Line<'a>, Choice<'a>),
+        Text(Line<'a>),
     }
 
     let mut tools = Vec::with_capacity(widget.tools.len());
@@ -469,7 +471,7 @@ fn layout<'a>(
                 ]);
                 let button = Button::new(button_txt).styles(widget.button_style.clone());
                 let width = button.width();
-                tools.push(ToolLayout::BasicButton(button));
+                tools.push(ToolLayout::Button(button));
                 layout.push(Constraint::Length(width));
             }
             Tool::BasicCheckbox(key_txt, checkbox_txt, _, _) => {
@@ -481,7 +483,7 @@ fn layout<'a>(
                     .text(text)
                     .styles(widget.checkbox_style.clone());
                 let width = checkbox.width();
-                tools.push(ToolLayout::BasicCheckbox(checkbox));
+                tools.push(ToolLayout::Checkbox(checkbox));
                 layout.push(Constraint::Length(width));
             }
             Tool::BasicChoice(key_txt, choice_items, _, _) => {
@@ -491,12 +493,12 @@ fn layout<'a>(
                     .popup_scroll(Scroll::new())
                     .styles(widget.choice_style.clone());
                 let width = key_txt.width() as u16 + choice.width();
-                tools.push(ToolLayout::BasicChoice(key_txt, choice));
+                tools.push(ToolLayout::Choice(key_txt, choice));
                 layout.push(Constraint::Length(width));
             }
             Tool::Text(text) => {
                 let width = text.width() as u16;
-                tools.push(ToolLayout::BasicText(text));
+                tools.push(ToolLayout::Text(text));
                 layout.push(Constraint::Length(width));
             }
         }
@@ -513,17 +515,17 @@ fn layout<'a>(
 
     for (n, tool) in tools.into_iter().enumerate() {
         match tool {
-            ToolLayout::BasicButton(button) => {
+            ToolLayout::Button(button) => {
                 let area = ll[n];
                 widgets1.push(ToolWidget1::BasicButton(area, button));
                 widgets2.push(ToolWidget2::None);
             }
-            ToolLayout::BasicCheckbox(check) => {
+            ToolLayout::Checkbox(check) => {
                 let area = ll[n];
                 widgets1.push(ToolWidget1::BasicCheckbox(area, check));
                 widgets2.push(ToolWidget2::None);
             }
-            ToolLayout::BasicChoice(key_txt, choice) => {
+            ToolLayout::Choice(key_txt, choice) => {
                 let key_len = key_txt.width() as u16;
                 let (choice, choice_popup) = choice.into_widgets();
                 let area = ll[n];
@@ -535,7 +537,7 @@ fn layout<'a>(
                 ));
                 widgets2.push(ToolWidget2::BasicChoice(choice_popup));
             }
-            ToolLayout::BasicText(text) => {
+            ToolLayout::Text(text) => {
                 let area = ll[n];
                 widgets1.push(ToolWidget1::Text(area, text));
                 widgets2.push(ToolWidget2::None);
@@ -750,7 +752,7 @@ impl From<ToolbarOutcome> for Outcome {
     }
 }
 
-impl<'a> HandleEvent<Event, Regular, ToolbarOutcome> for ToolbarState {
+impl HandleEvent<Event, Regular, ToolbarOutcome> for ToolbarState {
     fn handle(&mut self, event: &Event, _: Regular) -> ToolbarOutcome {
         if let Event::Key(event) = event {
             let mut n_button = 0;
@@ -879,7 +881,7 @@ impl<'a> HandleEvent<Event, Regular, ToolbarOutcome> for ToolbarState {
     }
 }
 
-impl<'a> HandleEvent<Event, MouseOnly, ToolbarOutcome> for ToolbarState {
+impl HandleEvent<Event, MouseOnly, ToolbarOutcome> for ToolbarState {
     fn handle(&mut self, event: &Event, _: MouseOnly) -> ToolbarOutcome {
         let mut n_button = 0;
         let mut n_checkbox = 0;
