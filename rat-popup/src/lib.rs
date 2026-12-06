@@ -1,6 +1,4 @@
 #![doc = include_str!("../readme.md")]
-//
-#![allow(clippy::collapsible_else_if)]
 
 use ratatui_core::layout::{Alignment, Rect};
 
@@ -76,7 +74,6 @@ pub enum Placement {
 impl Placement {
     /// Convert the placement to a PopupConstraint.
     /// Needs an extra alignment and the area of the main widget.
-    ///
     pub fn into_constraint(self, alignment: Alignment, relative_to_area: Rect) -> PopupConstraint {
         match self {
             Placement::None => PopupConstraint::None,

@@ -41,7 +41,7 @@ pub struct PopupCore {
     /// with constraint.
     pub offset: (i16, i16),
     /// Outer boundary for the popup-placement.
-    /// If not set uses the buffer-area.
+    /// If not set the buffer-area is used.
     pub boundary_area: Option<Rect>,
 
     pub non_exhaustive: NonExhaustive,
