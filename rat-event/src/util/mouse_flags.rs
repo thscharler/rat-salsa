@@ -177,11 +177,7 @@ impl MouseFlags {
                 modifiers,
                 ..
             } if *modifiers == filter => {
-                if self.drag.get() {
-                    true
-                } else {
-                    false
-                }
+                self.drag.get() // 
             }
             MouseEvent {
                 kind: MouseEventKind::Up(MouseButton::Left) | MouseEventKind::Moved,

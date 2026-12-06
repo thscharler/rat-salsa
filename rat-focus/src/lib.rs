@@ -228,9 +228,9 @@ pub trait HasFocus {
     /// __Return__
     ///
     /// * Returns true, if the default behavior is ok. The default is
-    /// that the navigation will be overridden after this call.
+    ///   that the navigation will be overridden after this call.
     /// * Returns false, if the overridden flag is handled by the
-    /// widget manually.
+    ///   widget manually.
     ///
     /// __Default__
     ///

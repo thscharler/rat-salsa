@@ -380,8 +380,8 @@ impl Default for MsgDialogState {
 impl MsgDialogState {
     fn build_focus(&self) -> Focus {
         let mut fb = FocusBuilder::default();
-        fb.widget(&*self.paragraph.borrow())
-            .widget(&*self.button.borrow());
+        fb.widget(&*self.paragraph.borrow());
+        fb.widget(&*self.button.borrow());
         fb.build()
     }
 }

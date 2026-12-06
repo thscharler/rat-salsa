@@ -236,10 +236,7 @@ impl Focus {
                 focus_debug!(core, "    -> locked");
                 false
             }
-            _ => {
-                let r = core.focus_at(col, row);
-                r
-            }
+            _ => core.focus_at(col, row),
         }
     }
 
@@ -672,7 +669,7 @@ impl Focus {
 impl Debug for Focus {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         if f.alternate() {
-            write!(f, "{:?}", &self.core.borrow())
+            write!(f, "{:?}", self.core.borrow())
         } else {
             f.debug_struct("Focus").field("core", &self.core).finish()
         }

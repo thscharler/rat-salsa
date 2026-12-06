@@ -226,7 +226,7 @@ fn reformat(core: &mut TextCore<TextString>, mask: &[MaskToken], section: Range<
 
         // remove all non numbers and leading 0.
         let mut clean = String::new();
-        _ = clean_num(sec_str.as_ref(), &sym, &mut clean);
+        clean_num(sec_str.as_ref(), &sym, &mut clean);
 
         // create number format
         let mut tok = String::new();

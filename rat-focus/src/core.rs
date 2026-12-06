@@ -772,7 +772,7 @@ impl FocusCore {
             } else {
                 focus_debug!(self, "    -> widget not focused. skip");
             }
-        } else if let Some((_idx, range)) = self.container_index_of(&flag) {
+        } else if let Some((_idx, range)) = self.container_index_of(flag) {
             if flag.is_focused() {
                 self.__start_change(true);
                 let n = self.next_navigable(range.end.saturating_sub(1));

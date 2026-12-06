@@ -72,6 +72,7 @@ impl HasFocus for FocusFlag {
     }
 }
 
+#[derive(Default)]
 pub(crate) struct FocusFlagCore {
     /// Field name for debugging purposes.
     pub(crate) name: Cell<Option<Box<str>>>,
@@ -378,21 +379,6 @@ impl FocusFlag {
     /// Set the Focus core.
     pub(crate) fn set_focus_core(&self, core: Option<Rc<RefCell<FocusCore>>>) {
         self.0.focus_core.set(core);
-    }
-}
-
-impl Default for FocusFlagCore {
-    fn default() -> Self {
-        Self {
-            name: Default::default(),
-            focus: Default::default(),
-            gained: Default::default(),
-            on_gained: Default::default(),
-            lost: Default::default(),
-            on_lost: Default::default(),
-            obscured: Default::default(),
-            focus_core: Default::default(),
-        }
     }
 }
 
