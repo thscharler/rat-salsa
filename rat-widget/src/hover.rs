@@ -52,6 +52,10 @@ impl HoverState {
     ///
     /// Resizes the buffer, any previous content will be
     /// (partially) lost.
+    ///
+    /// __Note__
+    ///
+    /// The buffer is cleared after rendering.
     pub fn buffer_mut(&mut self, area: Rect) -> &mut Buffer {
         self.hover_buf = match self.hover_buf.take() {
             None => Some(Buffer::empty(area)),
