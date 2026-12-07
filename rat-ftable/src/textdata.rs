@@ -43,9 +43,9 @@ impl<'a> TableData<'a> for TextTableData<'a> {
         self.rows.len()
     }
 
-    fn row_height(&self, r: usize) -> u16 {
+    fn row_height(&self, r: usize) -> u8 {
         if let Some(row) = self.rows.get(r) {
-            row.top_margin + row.height + row.bottom_margin
+            (row.top_margin + row.height + row.bottom_margin) as u8
         } else {
             0
         }

@@ -86,7 +86,7 @@ fn render(
             self.item.is_some()
         }
 
-        fn row_height(&self) -> u16 {
+        fn row_height(&self) -> u8 {
             1
         }
 

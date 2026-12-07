@@ -185,7 +185,7 @@ mod data {
         }
 
         /// Row height.
-        fn row_height(&self) -> u16 {
+        fn row_height(&self) -> u8 {
             match self {
                 DataReprIter::None => 1,
                 DataReprIter::Invalid(_) => 1,
@@ -319,7 +319,7 @@ impl RowHeights {
         match self {
             RowHeights::Varying(h) => {
                 if pos <= h.len() {
-                    h.splice(pos..pos, height.iter().copied());
+                    h.splice(pos..pos, height.iter().map(|v| *v));
                 }
             }
             _ => {}
@@ -1193,7 +1193,7 @@ where
         state.row_areas.clear();
         state.row_heights = RowHeights::default();
         state.vscroll.set_page_len(0);
-        state.hscroll.set_page_len(area.width as usize);
+        state.hscroll.set_page_len(state.inner.width as usize);
 
         let mut row_buf = Buffer::empty(Rect::new(0, 0, width, 1));
         let mut row = None;
@@ -1224,13 +1224,13 @@ where
                     row = match row {
                         Some(row) => {
                             if row + 1 < state.vscroll.offset() {
-                                state.row_heights.push(data.row_height() as u8, true);
+                                state.row_heights.push(data.row_height(), true);
                             }
                             Some(row + 1)
                         }
                         None => {
                             if 0 < state.vscroll.offset() {
-                                state.row_heights.push(data.row_height() as u8, true);
+                                state.row_heights.push(data.row_height(), true);
                             }
                             Some(0)
                         }
@@ -1253,7 +1253,7 @@ where
                 // buffer. This enables the column offset and any
                 // clipping needed. Still only at least partially
                 // visible cells are rendered.
-                let render_row_area = Rect::new(0, 0, width, row_height);
+                let render_row_area = Rect::new(0, 0, width, row_height as u16);
 
                 // Target area for the finished row.
                 let visible_row_area = Rect::new(
@@ -1265,9 +1265,7 @@ where
                 .intersection(state.table_area);
 
                 row_heights.push(row_height);
-                state
-                    .row_heights
-                    .push(row_height as u8, self.varying_heights);
+                state.row_heights.push(row_height, self.varying_heights);
                 ctx.row_area = render_row_area;
                 state.row_areas.push(visible_row_area);
                 state.vscroll.page_len += 1;
@@ -1297,7 +1295,8 @@ where
                         );
 
                         if render_cell_area.right() <= state.hscroll.offset as u16
-                            || render_cell_area.left() >= state.hscroll.offset as u16 + area.width
+                            || render_cell_area.left()
+                                >= state.hscroll.offset as u16 + state.inner.width
                         {
                             // skip invisible cells.
                             col += 1;
@@ -1419,7 +1418,7 @@ where
                 let nth_row = skip_rows;
                 // collect the remaining row-heights.
                 if data.nth(nth_row) {
-                    let mut sum_height = row_heights.iter().sum::<u16>();
+                    let mut sum_height = row_heights.iter().map(|v| *v as u16).sum::<u16>();
                     row = Some(row.map_or(nth_row, |row| row + nth_row + 1));
                     loop {
                         let row_height = data.row_height();
@@ -1427,13 +1426,13 @@ where
 
                         // Keep a rolling sum of the heights and drop unnecessary info.
                         // We don't need more info, and there will be a lot more otherwise.
-                        sum_height += row_height;
+                        sum_height += row_height as u16;
                         if sum_height
-                            .saturating_sub(row_heights.first().copied().unwrap_or_default())
+                            .saturating_sub(row_heights.first().copied().unwrap_or_default() as u16)
                             > state.table_area.height
                         {
                             let lost_height = row_heights.remove(0);
-                            sum_height -= lost_height;
+                            sum_height -= lost_height as u16;
                         }
 
                         if !data.nth(0) {
@@ -1501,23 +1500,22 @@ where
                 algorithm = 2;
 
                 // Read all the rest to establish the exact row-count.
-                let mut sum_height = row_heights.iter().sum::<u16>();
+                let mut sum_height = row_heights.iter().map(|v| *v as u16).sum::<u16>();
                 while data.nth(0) {
                     let row_height = data.row_height();
                     row = Some(row.map_or(0, |v| v + 1));
-                    state
-                        .row_heights
-                        .push(row_height as u8, self.varying_heights);
+                    state.row_heights.push(row_height, self.varying_heights);
                     row_heights.push(row_height);
 
                     // Keep a rolling sum of the heights and drop unnecessary info.
                     // We don't need more info, and there will be a lot more otherwise.
-                    sum_height += row_height;
-                    if sum_height.saturating_sub(row_heights.first().copied().unwrap_or_default())
+                    sum_height += row_height as u16;
+                    if sum_height
+                        .saturating_sub(row_heights.first().copied().unwrap_or_default() as u16)
                         > state.table_area.height
                     {
                         let lost_height = row_heights.remove(0);
-                        sum_height -= lost_height;
+                        sum_height -= lost_height as u16;
                     }
                 }
 
@@ -1921,11 +1919,11 @@ impl<Selection> RelocatableState for TableState<Selection> {
 }
 
 impl<Selection> TableState<Selection> {
-    fn calc_last_page(&self, mut row_heights: Vec<u16>) -> Option<usize> {
-        let mut sum_heights = 0;
+    fn calc_last_page(&self, mut row_heights: Vec<u8>) -> Option<usize> {
+        let mut sum_heights = 0u16;
         let mut n_rows = 0;
         while let Some(h) = row_heights.pop() {
-            sum_heights += h;
+            sum_heights += h as u16;
             n_rows += 1;
             if sum_heights >= self.table_area.height {
                 break;
@@ -2215,31 +2213,35 @@ impl<Selection: TableSelection> TableState<Selection> {
         } else if self.table_area.is_empty() {
             self.set_row_offset(pos)
         } else if let RowHeights::Uniform(row_height) = &self.row_heights {
-            let page_len = self.table_area.height.div_ceil(*row_height as u16) as usize;
-            if pos >= self.row_offset().saturating_add(page_len - 1) {
-                if page_len as u16 * (*row_height) as u16 > self.table_area.height {
-                    self.set_row_offset(pos.saturating_sub(page_len - 2))
-                } else {
-                    self.set_row_offset(pos.saturating_sub(page_len - 1))
-                }
-            } else if pos < self.row_offset() {
-                self.set_row_offset(pos)
-            } else {
+            if *row_height == 0 {
                 false
+            } else {
+                let page_len = self.table_area.height.div_ceil(*row_height as u16) as usize;
+                if pos >= self.row_offset().saturating_add(page_len - 1) {
+                    if page_len as u16 * (*row_height) as u16 > self.table_area.height {
+                        self.set_row_offset(pos.saturating_sub(page_len - 2))
+                    } else {
+                        self.set_row_offset(pos.saturating_sub(page_len - 1))
+                    }
+                } else if pos < self.row_offset() {
+                    self.set_row_offset(pos)
+                } else {
+                    false
+                }
             }
         } else if let RowHeights::Varying(row_heights) = &self.row_heights {
             if pos >= self.row_offset().saturating_add(self.page_len() - 1) {
                 if pos >= row_heights.len() {
                     self.set_row_offset(pos)
                 } else {
-                    let mut sum_height = row_heights[pos];
-                    if sum_height < self.table_area.height as u8 {
+                    let mut sum_height = row_heights[pos] as u16;
+                    if sum_height < self.table_area.height {
                         loop {
                             if pos < 1 {
                                 break;
                             }
-                            sum_height += row_heights[pos - 1];
-                            if sum_height > self.table_area.height as u8 {
+                            sum_height += row_heights[pos - 1] as u16;
+                            if sum_height > self.table_area.height {
                                 break;
                             }
                             pos -= 1;

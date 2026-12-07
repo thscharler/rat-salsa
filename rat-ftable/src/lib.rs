@@ -67,7 +67,7 @@ pub trait TableData<'a> {
 
     /// Row height.
     #[allow(unused_variables)]
-    fn row_height(&self, row: usize) -> u16 {
+    fn row_height(&self, row: usize) -> u8 {
         1
     }
 
@@ -107,7 +107,7 @@ impl<'a> TableData<'a> for Box<dyn TableData<'a> + 'a> {
         (**self).footer()
     }
 
-    fn row_height(&self, row: usize) -> u16 {
+    fn row_height(&self, row: usize) -> u8 {
         (**self).row_height(row)
     }
 
@@ -168,7 +168,7 @@ pub trait TableDataIter<'a> {
     fn nth(&mut self, n: usize) -> bool;
 
     /// Row height for the current item.
-    fn row_height(&self) -> u16 {
+    fn row_height(&self) -> u8 {
         1
     }
 

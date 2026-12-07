@@ -40,7 +40,7 @@ fn main() -> Result<(), anyhow::Error> {
                 num1: rand::random(),
                 num2: rand::random(),
                 check: rand::random(),
-                row_height: rand::random::<u16>() % 4,
+                row_height: rand::random::<u8>() % 4,
             })
             .take(100_000)
             .collect(),
@@ -55,7 +55,7 @@ struct Sample {
     pub(crate) num1: f32,
     pub(crate) num2: f32,
     pub(crate) check: bool,
-    pub(crate) row_height: u16,
+    pub(crate) row_height: u8,
 }
 
 struct State {
@@ -93,7 +93,7 @@ fn render(
             self.item.is_some()
         }
 
-        fn row_height(&self) -> u16 {
+        fn row_height(&self) -> u8 {
             self.item.map(|v| v.1.row_height).unwrap_or_default()
         }
 
