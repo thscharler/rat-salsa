@@ -766,14 +766,14 @@ fn render_table<'a, Selection: TableSelection>(
 
     // render table
     state.row_areas.clear();
-    reserve_n(&mut state.row_areas, area.height as usize);
+    reserve_n(&mut state.row_areas, state.inner.height as usize);
     state.row_heights = if param.varying_heights {
         RowHeights::Varying(Default::default())
     } else {
         RowHeights::Uniform(1)
     };
     state.vscroll.set_page_len(0);
-    state.hscroll.set_page_len(area.width as usize);
+    state.hscroll.set_page_len(state.inner.width as usize);
 
     let mut ctx = TableContext {
         row: 0,
@@ -792,7 +792,7 @@ fn render_table<'a, Selection: TableSelection>(
 
     let mut row = None;
     let mut row_heights = mem::take(&mut state.tmp_row_heights);
-    reserve_n(&mut row_heights, area.height as usize);
+    reserve_n(&mut row_heights, state.inner.height as usize);
     let mut row_buf = mem::take(&mut state.tmp_row_buf);
     'll: {
         if !table.has_data() {
@@ -931,7 +931,7 @@ fn render_table<'a, Selection: TableSelection>(
 
                     // at least partially visible?
                     if render_cell_area.right() > state.hscroll.offset as u16
-                        || render_cell_area.left() < state.hscroll.offset as u16 + area.width
+                        || render_cell_area.left() < state.hscroll.offset as u16 + state.inner.width
                     {
                         if let Some(select_style) = ctx.select_style {
                             row_buf.set_style(render_cell_area, select_style);
