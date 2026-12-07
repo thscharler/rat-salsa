@@ -706,6 +706,8 @@ impl ScrollState {
     }
 
     /// Scroll up by n.
+    ///
+    /// Limits the result to max_offset + overscroll_by.
     #[inline]
     pub fn scroll_up(&mut self, n: usize) -> bool {
         let old = self.offset;
@@ -714,6 +716,8 @@ impl ScrollState {
     }
 
     /// Scroll down by n.
+    ///
+    /// Limits the result to max_offset + overscroll_by.
     #[inline]
     pub fn scroll_down(&mut self, n: usize) -> bool {
         let old = self.offset;
@@ -722,12 +726,16 @@ impl ScrollState {
     }
 
     /// Scroll left by n.
+    ///
+    /// Limits the result to max_offset + overscroll_by.
     #[inline]
     pub fn scroll_left(&mut self, n: usize) -> bool {
         self.scroll_up(n)
     }
 
     /// Scroll right by n.
+    ///
+    /// Limits the result to max_offset + overscroll_by.
     #[inline]
     pub fn scroll_right(&mut self, n: usize) -> bool {
         self.scroll_down(n)
