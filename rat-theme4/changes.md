@@ -1,3 +1,15 @@
+# 4.5.6
+
+* doc: fix links
+* fix: check idx when parsing ColorIdx
+* fix: normal_contrast_color and high_contrast_color panic when
+  called with empty array.
+* refactor: move serde impl to mod serde.
+* refactor: extract building the color-table from base-colors to
+  generate() and use it for both serde and ini formats.
+* fix: "color-4-dark" was not loaded because of name shadowing.
+* test: fix io round-trip tests
+
 # 4.5.5
 
 * fix: Hover style for Choice
