@@ -659,7 +659,7 @@ impl ScrollState {
 
         let new = if self.page_len == 0 {
             pos
-        } else if pos >= self.offset + self.page_len {
+        } else if pos >= self.offset.saturating_add(self.page_len) {
             pos - self.page_len + 1
         } else if pos < self.offset {
             pos
@@ -683,7 +683,7 @@ impl ScrollState {
         // prefer the visibility of the start of the range
         let new = if self.page_len == 0 {
             range.start
-        } else if range.start >= self.offset + self.page_len {
+        } else if range.start >= self.offset.saturating_add(self.page_len) {
             if range.end - range.start < self.page_len {
                 range.end - self.page_len
             } else {
