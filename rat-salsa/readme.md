@@ -6,7 +6,7 @@
 [![License](https://img.shields.io/badge/license-APACHE-blue.svg)](https://www.apache.org/licenses/LICENSE-2.0)
 ![](https://tokei.rs/b1/github/thscharler/rat-salsa)
 
-# rat-salsa 2
+# rat-salsa
 
 Runs an application event-loop for ratatui and crossterm.
 
@@ -53,7 +53,7 @@ returns a [control-flow](Control) which dictates further actions.
       Utility widgets for scrolling.
     * [rat-popup](https://docs.rs/rat-popup)
       Utility widget to help with popups.
-    * [rat-dialog](https:://docs.rs/rat-dialog)
+    * [rat-dialog](https://docs.rs/rat-dialog)
       Stacks windows/dialogs above the main application.
 
   Crates for specific widgets
