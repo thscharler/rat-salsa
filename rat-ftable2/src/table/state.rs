@@ -526,14 +526,14 @@ impl<Selection: TableSelection> TableState<Selection> {
                 if pos >= row_heights.len() {
                     self.set_row_offset(pos)
                 } else {
-                    let mut sum_height = row_heights[pos];
-                    if sum_height < self.table_area.height as u8 {
+                    let mut sum_height = row_heights[pos] as u16;
+                    if sum_height < self.table_area.height {
                         loop {
                             if pos < 1 {
                                 break;
                             }
-                            sum_height += row_heights[pos - 1];
-                            if sum_height > self.table_area.height as u8 {
+                            sum_height += row_heights[pos - 1] as u16;
+                            if sum_height > self.table_area.height {
                                 break;
                             }
                             pos -= 1;

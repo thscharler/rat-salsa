@@ -824,17 +824,12 @@ fn render_table<'a, Selection: TableSelection>(
                 }
 
                 if param.varying_heights {
+                    ctx.row = row.expect("row");
                     let row_height = table.row_height(&ctx);
                     state.row_heights.push(row_height, true)
                 }
             }
         }
-        // if !param.varying_heights {
-        //     // need to establish a fixed row-height.
-        //     // later only this cached value will be used.
-        //     let row_height = table.call_row_height(&ctx);
-        //     state.row_heights.push(row_height, false);
-        // }
 
         // render-loop
         loop {
@@ -850,7 +845,7 @@ fn render_table<'a, Selection: TableSelection>(
 
             // Render each row to a temporary buffer.
             let row_height = table.row_height(&ctx);
-            state.row_heights.push(row_height, false);
+            state.row_heights.push(row_height, param.varying_heights);
             let render_row_area = Rect::new(0, 0, width, row_height);
             ctx.row_area = render_row_area;
             row_buf.resize(render_row_area);
@@ -995,8 +990,9 @@ fn render_table<'a, Selection: TableSelection>(
 
         let mut sum_height = row_heights.iter().sum::<u16>();
         loop {
+            ctx.row = row.expect("row");
             let row_height = table.row_height(&ctx);
-            state.row_heights.push(row_height, false);
+            state.row_heights.push(row_height, param.varying_heights);
             row_heights.push(row_height);
 
             // Keep a rolling sum of the heights and drop unnecessary info.
