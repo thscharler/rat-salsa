@@ -1,9 +1,17 @@
+# 2.1.0
+
+* fix: wrong mapping in override_vertical() and override_horizontal.
+* fix: possible overflow of offset
+* fix: items_removed() should shrink the removed area and drag
+  the offset to the start.
+* feat: expose layout() fn
+
 # 2.0.3
 
-* fix: ScrollState::scroll_to_pos(): if the page_len is 0 uses the given 
-position as the new offset.
+* fix: ScrollState::scroll_to_pos(): if the page_len is 0 uses the given
+  position as the new offset.
 * fix: ScrollState::scroll_to_range() works similarly. and it now limits
-the new offset. 
+  the new offset.
 
 # 2.0.2
 

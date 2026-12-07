@@ -3,6 +3,14 @@
 * feat: add RightOrLeft and LeftOrRight constraints to PopupCore.
 * feat: rewrite and test the placement-logic of PopupCore.
 
+## Scroll
+
+* fix: wrong mapping in override_vertical() and override_horizontal.
+* fix: possible overflow of offset
+* fix: items_removed() should shrink the removed area and drag
+  the offset to the start.
+* feat: expose layout() fn
+
 # 3.5.2
 
 * fix: Choice: Button shouldn't overflow the render area.
