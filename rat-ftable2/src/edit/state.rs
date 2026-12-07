@@ -175,11 +175,15 @@ where
     }
 
     /// Clear the widget.
-    pub fn clear(&mut self) {
+    ///
+    /// Stops the editor and clears the data, selection and resets all offsets.
+    pub fn clear<'a>(&mut self, ctx: &'a E::Context<'a>) -> Result<(), E::Err> {
         self.mode = Mode::View;
+        self.editor.stop(ctx)?;
         self.table.clear_offset();
         self.table.clear_selection();
         self.data.clear();
+        Ok(())
     }
 
     /// Editing is active?
