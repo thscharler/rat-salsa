@@ -254,7 +254,7 @@ impl<'a> Scroll<'a> {
             ScrollbarOrientation::VerticalRight => ScrollbarOrientation::VerticalRight,
             ScrollbarOrientation::VerticalLeft => ScrollbarOrientation::VerticalLeft,
             ScrollbarOrientation::HorizontalBottom => ScrollbarOrientation::VerticalRight,
-            ScrollbarOrientation::HorizontalTop => ScrollbarOrientation::VerticalRight,
+            ScrollbarOrientation::HorizontalTop => ScrollbarOrientation::VerticalLeft,
         };
         if self.orientation != orientation {
             self.orientation = orientation.clone();
@@ -270,7 +270,7 @@ impl<'a> Scroll<'a> {
     pub fn override_horizontal(mut self) -> Self {
         let orientation = match self.orientation {
             ScrollbarOrientation::VerticalRight => ScrollbarOrientation::HorizontalBottom,
-            ScrollbarOrientation::VerticalLeft => ScrollbarOrientation::HorizontalBottom,
+            ScrollbarOrientation::VerticalLeft => ScrollbarOrientation::HorizontalTop,
             ScrollbarOrientation::HorizontalBottom => ScrollbarOrientation::HorizontalBottom,
             ScrollbarOrientation::HorizontalTop => ScrollbarOrientation::HorizontalTop,
         };
