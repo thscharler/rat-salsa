@@ -819,8 +819,10 @@ impl ScrollState {
     /// Update the state to match removing items.
     #[inline]
     pub fn items_removed(&mut self, pos: usize, n: usize) {
-        if self.offset >= pos && self.offset >= n {
+        if self.offset >= pos + n {
             self.offset -= n;
+        } else if self.offset >= pos {
+            self.offset = pos;
         }
         self.max_offset = self.max_offset.saturating_sub(n);
     }
