@@ -477,6 +477,12 @@ impl MenuLineState {
         self.selected
     }
 
+    /// Selected index, validated against the number of items.
+    #[inline]
+    pub fn selected_checked(&self) -> Option<usize> {
+        self.selected.filter(|v| *v < self.item_areas.len())
+    }
+
     /// Previous item.
     #[inline]
     pub fn prev_item(&mut self) -> bool {

@@ -507,7 +507,7 @@ fn render_items(widget: &PopupMenu<'_>, buf: &mut Buffer, state: &mut PopupMenuS
 
         let item_line = if let Some(highlight) = item.highlight.clone() {
             Line::from_iter([
-                Span::from(&item.item[..highlight.start - 1]), // account for _
+                Span::from(&item.item[..highlight.start.saturating_sub(1)]), // account for _
                 Span::from(&item.item[highlight.start..highlight.end]).style(highlight_style),
                 Span::from(&item.item[highlight.end..]),
             ])
