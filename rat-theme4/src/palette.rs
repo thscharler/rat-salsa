@@ -98,6 +98,9 @@ impl FromStr for ColorIdx {
         let Ok(idx) = idx.parse::<usize>() else {
             return Err(ColorIdxError);
         };
+        if idx >= Colors::LEN {
+            return Err(ColorIdxError);
+        }
         Ok(ColorIdx(c, idx))
     }
 }
@@ -977,6 +980,9 @@ impl Palette {
         if bg == Color::Reset {
             return Style::new();
         }
+        if text.is_empty() {
+            return Style::new().bg(bg);
+        }
         let mut color0 = text[0];
         let mut color1 = text[0];
         let mut contrast1 = Self::contrast_bt_srgb(color1, bg);
@@ -998,6 +1004,9 @@ impl Palette {
     pub fn high_contrast_color(&self, bg: Color, text: &[Color]) -> Style {
         if bg == Color::Reset {
             return Style::new();
+        }
+        if text.is_empty() {
+            return Style::new().bg(bg);
         }
         let mut color0 = text[0];
         let mut color1 = text[0];
