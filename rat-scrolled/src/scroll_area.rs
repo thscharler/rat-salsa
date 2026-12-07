@@ -87,15 +87,197 @@ impl<'a> ScrollArea<'a> {
         hscroll_state: Option<&ScrollState>,
         vscroll_state: Option<&ScrollState>,
     ) -> Rect {
-        layout(
-            self.block,
-            self.h_scroll,
-            self.v_scroll,
-            area,
-            hscroll_state,
-            vscroll_state,
-        )
-        .0
+        self.layout(area, hscroll_state, vscroll_state).0
+    }
+
+    /// Calculate the layout for the given scrollbars.
+    /// This prevents overlaps in the corners, if both scrollbars are
+    /// visible, and tries to fit in the given block.
+    ///
+    /// __Return__
+    ///
+    /// Returns (inner, h_area, v_area).
+    ///
+    /// __Panic__
+    ///
+    /// Panics if the orientation doesn't match,
+    /// - h_scroll doesn't accept ScrollBarOrientation::Vertical* and
+    /// - v_scroll doesn't accept ScrollBarOrientation::Horizontal*.
+    ///
+    /// __Panic__
+    ///
+    /// if the state doesn't contain the necessary scroll-states.
+    pub fn layout(
+        &self,
+        area: Rect,
+        hscroll_state: Option<&ScrollState>,
+        vscroll_state: Option<&ScrollState>,
+    ) -> (Rect, Rect, Rect) {
+        let mut inner = area;
+
+        if let Some(block) = self.block {
+            inner = block.inner(area);
+        }
+
+        if let Some(hscroll) = self.h_scroll {
+            let show = match hscroll.get_policy() {
+                ScrollbarPolicy::Always => true,
+                ScrollbarPolicy::Minimize => true,
+                ScrollbarPolicy::Collapse => {
+                    if let Some(hscroll_state) = hscroll_state {
+                        hscroll_state.max_offset > 0
+                    } else {
+                        true
+                    }
+                }
+            };
+            if show {
+                match hscroll.get_orientation() {
+                    ScrollbarOrientation::VerticalRight => {
+                        unimplemented!(
+                            "ScrollbarOrientation::VerticalRight not supported for horizontal scrolling."
+                        );
+                    }
+                    ScrollbarOrientation::VerticalLeft => {
+                        unimplemented!(
+                            "ScrollbarOrientation::VerticalLeft not supported for horizontal scrolling."
+                        );
+                    }
+                    ScrollbarOrientation::HorizontalBottom => {
+                        if inner.bottom() == area.bottom() {
+                            inner.height = inner.height.saturating_sub(1);
+                        }
+                    }
+                    ScrollbarOrientation::HorizontalTop => {
+                        if inner.top() == area.top() {
+                            inner.y += 1;
+                            inner.height = inner.height.saturating_sub(1);
+                        }
+                    }
+                }
+            }
+        }
+
+        if let Some(vscroll) = self.v_scroll {
+            let show = match vscroll.get_policy() {
+                ScrollbarPolicy::Always => true,
+                ScrollbarPolicy::Minimize => true,
+                ScrollbarPolicy::Collapse => {
+                    if let Some(vscroll_state) = vscroll_state {
+                        vscroll_state.max_offset > 0
+                    } else {
+                        true
+                    }
+                }
+            };
+            if show {
+                match vscroll.get_orientation() {
+                    ScrollbarOrientation::VerticalRight => {
+                        if inner.right() == area.right() {
+                            inner.width = inner.width.saturating_sub(1);
+                        }
+                    }
+                    ScrollbarOrientation::VerticalLeft => {
+                        if inner.left() == area.left() {
+                            inner.x += 1;
+                            inner.width = inner.width.saturating_sub(1);
+                        }
+                    }
+                    ScrollbarOrientation::HorizontalBottom => {
+                        unimplemented!(
+                            "ScrollbarOrientation::HorizontalBottom not supported for vertical scrolling."
+                        );
+                    }
+                    ScrollbarOrientation::HorizontalTop => {
+                        unimplemented!(
+                            "ScrollbarOrientation::HorizontalTop not supported for vertical scrolling."
+                        );
+                    }
+                }
+            }
+        }
+
+        // horizontal
+        let h_area = if let Some(hscroll) = self.h_scroll {
+            let show = match hscroll.get_policy() {
+                ScrollbarPolicy::Always => true,
+                ScrollbarPolicy::Minimize => true,
+                ScrollbarPolicy::Collapse => {
+                    if let Some(hscroll_state) = hscroll_state {
+                        hscroll_state.max_offset > 0
+                    } else {
+                        true
+                    }
+                }
+            };
+            if show {
+                match hscroll.get_orientation() {
+                    ScrollbarOrientation::HorizontalBottom => Rect::new(
+                        inner.x + hscroll.get_start_margin(),
+                        area.bottom().saturating_sub(1),
+                        inner
+                            .width
+                            .saturating_sub(hscroll.get_start_margin() + hscroll.get_end_margin()),
+                        if area.height > 0 { 1 } else { 0 },
+                    ),
+                    ScrollbarOrientation::HorizontalTop => Rect::new(
+                        inner.x + hscroll.get_start_margin(),
+                        area.y,
+                        inner
+                            .width
+                            .saturating_sub(hscroll.get_start_margin() + hscroll.get_end_margin()),
+                        if area.height > 0 { 1 } else { 0 },
+                    ),
+                    _ => unreachable!(),
+                }
+            } else {
+                Rect::new(area.x, area.y, 0, 0)
+            }
+        } else {
+            Rect::new(area.x, area.y, 0, 0)
+        };
+
+        // vertical
+        let v_area = if let Some(vscroll) = self.v_scroll {
+            let show = match vscroll.get_policy() {
+                ScrollbarPolicy::Always => true,
+                ScrollbarPolicy::Minimize => true,
+                ScrollbarPolicy::Collapse => {
+                    if let Some(vscroll_state) = vscroll_state {
+                        vscroll_state.max_offset > 0
+                    } else {
+                        true
+                    }
+                }
+            };
+            if show {
+                match vscroll.get_orientation() {
+                    ScrollbarOrientation::VerticalRight => Rect::new(
+                        area.right().saturating_sub(1),
+                        inner.y + vscroll.get_start_margin(),
+                        if area.width > 0 { 1 } else { 0 },
+                        inner
+                            .height
+                            .saturating_sub(vscroll.get_start_margin() + vscroll.get_end_margin()),
+                    ),
+                    ScrollbarOrientation::VerticalLeft => Rect::new(
+                        area.x,
+                        inner.y + vscroll.get_start_margin(),
+                        if area.width > 0 { 1 } else { 0 },
+                        inner
+                            .height
+                            .saturating_sub(vscroll.get_start_margin() + vscroll.get_end_margin()),
+                    ),
+                    _ => unreachable!(),
+                }
+            } else {
+                Rect::new(area.x, area.y, 0, 0)
+            }
+        } else {
+            Rect::new(area.x, area.y, 0, 0)
+        };
+
+        (inner, h_area, v_area)
     }
 }
 
@@ -145,14 +327,8 @@ impl<'a> ScrollArea<'a> {
 
     /// Only render the scrollbars.
     pub fn render_scrollbars(&self, area: Rect, buf: &mut Buffer, state: &mut ScrollAreaState<'_>) {
-        let (_, hscroll_area, vscroll_area) = layout(
-            self.block,
-            self.h_scroll,
-            self.v_scroll,
-            area,
-            state.h_scroll.as_deref(),
-            state.v_scroll.as_deref(),
-        );
+        let (_, hscroll_area, vscroll_area) =
+            self.layout(area, state.h_scroll.as_deref(), state.v_scroll.as_deref());
 
         if let Some(h) = self.h_scroll {
             if let Some(hstate) = &mut state.h_scroll {
@@ -169,196 +345,6 @@ impl<'a> ScrollArea<'a> {
             }
         }
     }
-}
-
-/// Calculate the layout for the given scrollbars.
-/// This prevents overlaps in the corners, if both scrollbars are
-/// visible, and tries to fit in the given block.
-///
-/// Returns (inner, h_area, v_area).
-///
-/// __Panic__
-///
-/// Panics if the orientation doesn't match,
-/// - h_scroll doesn't accept ScrollBarOrientation::Vertical* and
-/// - v_scroll doesn't accept ScrollBarOrientation::Horizontal*.
-///
-/// __Panic__
-///
-/// if the state doesn't contain the necessary scroll-states.
-fn layout<'a>(
-    block: Option<&Block<'a>>,
-    hscroll: Option<&Scroll<'a>>,
-    vscroll: Option<&Scroll<'a>>,
-    area: Rect,
-    hscroll_state: Option<&ScrollState>,
-    vscroll_state: Option<&ScrollState>,
-) -> (Rect, Rect, Rect) {
-    let mut inner = area;
-
-    if let Some(block) = block {
-        inner = block.inner(area);
-    }
-
-    if let Some(hscroll) = hscroll {
-        let show = match hscroll.get_policy() {
-            ScrollbarPolicy::Always => true,
-            ScrollbarPolicy::Minimize => true,
-            ScrollbarPolicy::Collapse => {
-                if let Some(hscroll_state) = hscroll_state {
-                    hscroll_state.max_offset > 0
-                } else {
-                    true
-                }
-            }
-        };
-        if show {
-            match hscroll.get_orientation() {
-                ScrollbarOrientation::VerticalRight => {
-                    unimplemented!(
-                        "ScrollbarOrientation::VerticalRight not supported for horizontal scrolling."
-                    );
-                }
-                ScrollbarOrientation::VerticalLeft => {
-                    unimplemented!(
-                        "ScrollbarOrientation::VerticalLeft not supported for horizontal scrolling."
-                    );
-                }
-                ScrollbarOrientation::HorizontalBottom => {
-                    if inner.bottom() == area.bottom() {
-                        inner.height = inner.height.saturating_sub(1);
-                    }
-                }
-                ScrollbarOrientation::HorizontalTop => {
-                    if inner.top() == area.top() {
-                        inner.y += 1;
-                        inner.height = inner.height.saturating_sub(1);
-                    }
-                }
-            }
-        }
-    }
-
-    if let Some(vscroll) = vscroll {
-        let show = match vscroll.get_policy() {
-            ScrollbarPolicy::Always => true,
-            ScrollbarPolicy::Minimize => true,
-            ScrollbarPolicy::Collapse => {
-                if let Some(vscroll_state) = vscroll_state {
-                    vscroll_state.max_offset > 0
-                } else {
-                    true
-                }
-            }
-        };
-        if show {
-            match vscroll.get_orientation() {
-                ScrollbarOrientation::VerticalRight => {
-                    if inner.right() == area.right() {
-                        inner.width = inner.width.saturating_sub(1);
-                    }
-                }
-                ScrollbarOrientation::VerticalLeft => {
-                    if inner.left() == area.left() {
-                        inner.x += 1;
-                        inner.width = inner.width.saturating_sub(1);
-                    }
-                }
-                ScrollbarOrientation::HorizontalBottom => {
-                    unimplemented!(
-                        "ScrollbarOrientation::HorizontalBottom not supported for vertical scrolling."
-                    );
-                }
-                ScrollbarOrientation::HorizontalTop => {
-                    unimplemented!(
-                        "ScrollbarOrientation::HorizontalTop not supported for vertical scrolling."
-                    );
-                }
-            }
-        }
-    }
-
-    // horizontal
-    let h_area = if let Some(hscroll) = hscroll {
-        let show = match hscroll.get_policy() {
-            ScrollbarPolicy::Always => true,
-            ScrollbarPolicy::Minimize => true,
-            ScrollbarPolicy::Collapse => {
-                if let Some(hscroll_state) = hscroll_state {
-                    hscroll_state.max_offset > 0
-                } else {
-                    true
-                }
-            }
-        };
-        if show {
-            match hscroll.get_orientation() {
-                ScrollbarOrientation::HorizontalBottom => Rect::new(
-                    inner.x + hscroll.get_start_margin(),
-                    area.bottom().saturating_sub(1),
-                    inner
-                        .width
-                        .saturating_sub(hscroll.get_start_margin() + hscroll.get_end_margin()),
-                    if area.height > 0 { 1 } else { 0 },
-                ),
-                ScrollbarOrientation::HorizontalTop => Rect::new(
-                    inner.x + hscroll.get_start_margin(),
-                    area.y,
-                    inner
-                        .width
-                        .saturating_sub(hscroll.get_start_margin() + hscroll.get_end_margin()),
-                    if area.height > 0 { 1 } else { 0 },
-                ),
-                _ => unreachable!(),
-            }
-        } else {
-            Rect::new(area.x, area.y, 0, 0)
-        }
-    } else {
-        Rect::new(area.x, area.y, 0, 0)
-    };
-
-    // vertical
-    let v_area = if let Some(vscroll) = vscroll {
-        let show = match vscroll.get_policy() {
-            ScrollbarPolicy::Always => true,
-            ScrollbarPolicy::Minimize => true,
-            ScrollbarPolicy::Collapse => {
-                if let Some(vscroll_state) = vscroll_state {
-                    vscroll_state.max_offset > 0
-                } else {
-                    true
-                }
-            }
-        };
-        if show {
-            match vscroll.get_orientation() {
-                ScrollbarOrientation::VerticalRight => Rect::new(
-                    area.right().saturating_sub(1),
-                    inner.y + vscroll.get_start_margin(),
-                    if area.width > 0 { 1 } else { 0 },
-                    inner
-                        .height
-                        .saturating_sub(vscroll.get_start_margin() + vscroll.get_end_margin()),
-                ),
-                ScrollbarOrientation::VerticalLeft => Rect::new(
-                    area.x,
-                    inner.y + vscroll.get_start_margin(),
-                    if area.width > 0 { 1 } else { 0 },
-                    inner
-                        .height
-                        .saturating_sub(vscroll.get_start_margin() + vscroll.get_end_margin()),
-                ),
-                _ => unreachable!(),
-            }
-        } else {
-            Rect::new(area.x, area.y, 0, 0)
-        }
-    } else {
-        Rect::new(area.x, area.y, 0, 0)
-    };
-
-    (inner, h_area, v_area)
 }
 
 impl<'a> ScrollAreaState<'a> {
