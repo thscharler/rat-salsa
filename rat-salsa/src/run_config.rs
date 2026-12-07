@@ -140,6 +140,12 @@ pub struct TermInit {
     /// Key encoding options.
     pub keyboard_enhancements: KeyboardEnhancementFlags,
     /// Clear the configured terminal at shutdown.
+    ///
+    /// __Note__
+    ///
+    /// Will fail when panicking or writing to the terminal reports an error.
+    /// This should have no effect if you use the alternate screen.
+    /// It will leave some remains otherwise.
     pub clear_area: bool,
 
     pub non_exhaustive: NonExhaustive,
