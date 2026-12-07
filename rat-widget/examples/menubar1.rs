@@ -115,7 +115,7 @@ fn render(
         popup: PopupStyle {
             alignment: None,
             placement: Some(Placement::AboveOrBelow),
-            offset: Some((0, 0)),
+            offset: Some((-2, 0)),
             ..Default::default()
         },
         popup_style: Some(theme.p.fg_bg_style(Colors::White, 0, Colors::Gray, 2)),
