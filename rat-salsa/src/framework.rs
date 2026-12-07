@@ -301,7 +301,7 @@ where
         }
     }
 
-    if cfg.term_init.clear_area {
+    if !cfg.term_init.manual && cfg.term_init.clear_area {
         term.borrow_mut().clear()?;
     }
 
@@ -448,49 +448,81 @@ where
     Error: 'static + From<io::Error>,
 {
     let t = cfg.term_init;
+    let mut ts = TermState::default();
 
     if !t.manual {
-        init_terminal(t)?;
+        if let Err(e) = init_terminal(t, &mut ts) {
+            if let Err(e) = shutdown_terminal(ts) {
+                eprintln!("{:?}", e);
+            }
+            return Err(e.into());
+        }
     }
 
-    let r = match catch_unwind(AssertUnwindSafe(|| {
+    let mut r = match catch_unwind(AssertUnwindSafe(|| {
         _run_tui(init, render, event, error, global, state, cfg)
     })) {
-        Ok(v) => v,
-        Err(e) => {
+        Ok(r) => r,
+        Err(pe) => {
             if !t.manual {
-                _ = shutdown_terminal(t);
+                if let Err(e) = shutdown_terminal(ts) {
+                    eprintln!("{:?}", e);
+                }
             }
-            resume_unwind(e);
+            resume_unwind(pe);
         }
     };
 
     if !t.manual {
-        shutdown_terminal(t)?;
+        if let Err(e) = shutdown_terminal(ts) {
+            if r.is_ok() {
+                r = Err(e.into());
+            } else {
+                eprintln!("{:?}", e);
+            }
+        };
     }
 
     r
 }
 
-fn init_terminal(cfg: TermInit) -> io::Result<()> {
+#[derive(Default)]
+struct TermState {
+    alternate_screen: bool,
+    mouse_capture: bool,
+    bracketed_paste: bool,
+    cursor_blinking: bool,
+    cursor: bool,
+    #[cfg(not(windows))]
+    keyboard_enhancement: bool,
+    raw_mode: bool,
+}
+
+fn init_terminal(cfg: TermInit, cfg_out: &mut TermState) -> io::Result<()> {
     if cfg.alternate_screen {
         stdout().execute(EnterAlternateScreen)?;
+        cfg_out.alternate_screen = true;
     }
     if cfg.mouse_capture {
         stdout().execute(EnableMouseCapture)?;
+        cfg_out.mouse_capture = true;
     }
     if cfg.bracketed_paste {
         stdout().execute(EnableBracketedPaste)?;
+        cfg_out.bracketed_paste = true;
     }
     if cfg.cursor_blinking {
         stdout().execute(EnableBlinking)?;
+        cfg_out.cursor_blinking = true;
     }
     stdout().execute(cfg.cursor)?;
+    cfg_out.cursor = true;
     #[cfg(not(windows))]
     {
         stdout().execute(PushKeyboardEnhancementFlags(cfg.keyboard_enhancements))?;
         let enhanced = supports_keyboard_enhancement().unwrap_or_default();
         set_have_keyboard_enhancement(enhanced);
+        cfg_out.keyboard_enhancement = true;
     }
     #[cfg(windows)]
     {
@@ -499,31 +531,56 @@ fn init_terminal(cfg: TermInit) -> io::Result<()> {
 
     if cfg.raw_mode {
         enable_raw_mode()?;
+        cfg_out.raw_mode = true;
     }
 
     Ok(())
 }
 
-fn shutdown_terminal(cfg: TermInit) -> io::Result<()> {
-    if cfg.raw_mode {
-        disable_raw_mode()?;
-    }
+fn shutdown_terminal(cfg: TermState) -> io::Result<()> {
+    let mut r: io::Result<()> = Ok(());
 
+    if cfg.raw_mode {
+        if let Err(e) = disable_raw_mode() {
+            r = r.and(Err(e));
+        };
+    }
     #[cfg(not(windows))]
-    stdout().execute(PopKeyboardEnhancementFlags)?;
-    stdout().execute(SetCursorStyle::DefaultUserShape)?;
+    if cfg.keyboard_enhancement {
+        set_have_keyboard_enhancement(false);
+        if let Err(e) = stdout().execute(PopKeyboardEnhancementFlags) {
+            r = r.and(Err(e));
+        }
+    };
+    #[cfg(windows)]
+    {
+        set_have_keyboard_enhancement(false);
+    }
+    if cfg.cursor {
+        if let Err(e) = stdout().execute(SetCursorStyle::DefaultUserShape) {
+            r = r.and(Err(e));
+        }
+    }
     if cfg.cursor_blinking {
-        stdout().execute(DisableBlinking)?;
+        if let Err(e) = stdout().execute(DisableBlinking) {
+            r = r.and(Err(e));
+        }
     }
     if cfg.bracketed_paste {
-        stdout().execute(DisableBracketedPaste)?;
+        if let Err(e) = stdout().execute(DisableBracketedPaste) {
+            r = r.and(Err(e));
+        }
     }
     if cfg.mouse_capture {
-        stdout().execute(DisableMouseCapture)?;
+        if let Err(e) = stdout().execute(DisableMouseCapture) {
+            r = r.and(Err(e));
+        }
     }
     if cfg.alternate_screen {
-        stdout().execute(LeaveAlternateScreen)?;
+        if let Err(e) = stdout().execute(LeaveAlternateScreen) {
+            r = r.and(Err(e));
+        }
     }
 
-    Ok(())
+    r
 }
