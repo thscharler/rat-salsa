@@ -63,6 +63,10 @@ pub enum Placement {
     Left,
     /// Place right of the main widget area.
     Right,
+    /// Left or right the main widget dependent on available space.
+    LeftOrRight,
+    /// Right or left the main widget dependent on available space.
+    RightOrLeft,
     /// Above or below the main widget dependent on available space.
     AboveOrBelow,
     /// Below or above the main widget dependent on available space.
@@ -81,6 +85,8 @@ impl Placement {
             Placement::Below => PopupConstraint::Below(alignment, relative_to_area),
             Placement::Left => PopupConstraint::Left(alignment, relative_to_area),
             Placement::Right => PopupConstraint::Right(alignment, relative_to_area),
+            Placement::LeftOrRight => PopupConstraint::LeftOrRight(alignment, relative_to_area),
+            Placement::RightOrLeft => PopupConstraint::RightOrLeft(alignment, relative_to_area),
             Placement::AboveOrBelow => PopupConstraint::AboveOrBelow(alignment, relative_to_area),
             Placement::BelowOrAbove => PopupConstraint::BelowOrAbove(alignment, relative_to_area),
             Placement::Position(x, y) => PopupConstraint::Position(x, y),
@@ -105,6 +111,10 @@ pub enum PopupConstraint {
     /// Place left of the main widget area.
     /// Alignment::Left == Top, Alignment::Center == Middle, Alignment::Right == Bottom
     Left(Alignment, Rect),
+    /// Place left or right of the main widget area dependent on available space.
+    LeftOrRight(Alignment, Rect),
+    /// Place left or right of the main widget area dependent on available space.
+    RightOrLeft(Alignment, Rect),
     /// Place right of the main widget area.
     /// Alignment::Left == Top, Alignment::Center == Middle, Alignment::Right == Bottom
     Right(Alignment, Rect),

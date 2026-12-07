@@ -1,3 +1,13 @@
+# 3.2.0
+
+* feat: wrote tests for alignment calculations.
+* feat: add constraints LeftOrRight and RightOrLeft
+* refactor: rebuild calculations using i32. prevents
+  accidental truncating.
+* fix: for AboveOrBelow, BelowOrAbove, LeftOrRight and RightOrLeft
+  prefer the first if neither fits.
+*
+
 # 3.1.2
 
 * fix: mistakenly reset z-index in clear_areas. this doesn't need

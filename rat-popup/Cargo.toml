@@ -1,6 +1,6 @@
 [package]
 name = "rat-popup"
-version = "3.1.2"
+version = "3.2.0"
 edition = "2024"
 authors = ["thscharler <thscharler@gmail.com>"]
 description = "ratatui popup semi-window widget"

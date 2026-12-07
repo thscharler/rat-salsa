@@ -88,9 +88,9 @@ pub struct PopupCoreState {
 impl Default for PopupCore {
     fn default() -> Self {
         Self {
-            constraint: Cell::new(PopupConstraint::None),
-            offset: (0, 0),
-            boundary_area: None,
+            constraint: Default::default(),
+            offset: Default::default(),
+            boundary_area: Default::default(),
             non_exhaustive: NonExhaustive,
         }
     }
@@ -213,251 +213,265 @@ pub fn reset_buf_area(area: Rect, buf: &mut Buffer) {
     }
 }
 
+// helper fn
+#[inline]
+fn center(popup_len: u16, widget_start: u16, widget_len: u16) -> i32 {
+    widget_start as i32 + (widget_len as i32 - popup_len as i32) / 2
+}
+
+#[inline]
+fn middle(popup_len: u16, widget_start: u16, widget_len: u16) -> i32 {
+    center(popup_len, widget_start, widget_len)
+}
+
+#[inline]
+fn right(popup_len: u16, widget_start: u16, widget_len: u16) -> i32 {
+    widget_start as i32 + (widget_len as i32 - popup_len as i32)
+}
+
+#[inline]
+fn bottom(popup_len: u16, widget_start: u16, widget_len: u16) -> i32 {
+    right(popup_len, widget_start, widget_len)
+}
+
+#[inline]
+fn constrain_left(
+    area: Rect,
+    relative: Rect,
+    align: Alignment,
+    offset: (i32, i32),
+) -> (i32, i32, i32, i32) {
+    let x = relative.x as i32 - area.width as i32;
+    let y = match align {
+        Alignment::Left => relative.y as i32,
+        Alignment::Center => middle(area.height, relative.y, relative.height),
+        Alignment::Right => bottom(area.height, relative.y, relative.height),
+    };
+    (
+        x + offset.0,
+        y + offset.1,
+        area.width as i32,
+        area.height as i32,
+    )
+}
+
+#[inline]
+fn constrain_right(
+    area: Rect,
+    relative: Rect,
+    align: Alignment,
+    offset: (i32, i32),
+) -> (i32, i32, i32, i32) {
+    let x = relative.x as i32 + relative.width as i32;
+    let y = match align {
+        Alignment::Left => relative.y as i32,
+        Alignment::Center => middle(area.height, relative.y, relative.height),
+        Alignment::Right => bottom(area.height, relative.y, relative.height),
+    };
+    (
+        x + offset.0,
+        y + offset.1,
+        area.width as i32,
+        area.height as i32,
+    )
+}
+
+#[inline]
+fn constrain_above(
+    area: Rect,
+    relative: Rect,
+    align: Alignment,
+    offset: (i32, i32),
+) -> (i32, i32, i32, i32) {
+    let x = match align {
+        Alignment::Left => relative.x as i32,
+        Alignment::Center => center(area.width, relative.x, relative.width),
+        Alignment::Right => right(area.width, relative.x, relative.width),
+    };
+    let y = relative.y as i32 - area.height as i32;
+    (
+        x + offset.0,
+        y + offset.1,
+        area.width as i32,
+        area.height as i32,
+    )
+}
+
+#[inline]
+fn constrain_below(
+    area: Rect,
+    relative: Rect,
+    align: Alignment,
+    offset: (i32, i32),
+) -> (i32, i32, i32, i32) {
+    let x = match align {
+        Alignment::Left => relative.x as i32,
+        Alignment::Center => center(area.width, relative.x, relative.width),
+        Alignment::Right => right(area.width, relative.x, relative.width),
+    };
+    let y = relative.y as i32 + relative.height as i32;
+    (
+        x + offset.0,
+        y + offset.1,
+        area.width as i32,
+        area.height as i32,
+    )
+}
+
+#[inline]
+fn as_rect(area: (i32, i32, i32, i32)) -> Rect {
+    debug_assert!(area.0 >= 0);
+    debug_assert!(area.1 >= 0);
+    debug_assert!(area.2 >= 0);
+    debug_assert!(area.3 >= 0);
+    debug_assert!(area.0 <= u16::MAX as i32);
+    debug_assert!(area.1 <= u16::MAX as i32);
+    debug_assert!(area.2 <= u16::MAX as i32);
+    debug_assert!(area.3 <= u16::MAX as i32);
+
+    Rect::new(
+        area.0.clamp(0, u16::MAX as i32) as u16,
+        area.1.clamp(0, u16::MAX as i32) as u16,
+        area.2.clamp(0, u16::MAX as i32) as u16,
+        area.3.clamp(0, u16::MAX as i32) as u16,
+    )
+}
+
+#[inline]
+fn shift_inside_bounds(mut area: (i32, i32, i32, i32), bounds: Rect) -> (i32, i32, i32, i32) {
+    let bounds = (
+        bounds.x as i32,
+        bounds.y as i32,
+        bounds.width as i32,
+        bounds.height as i32,
+    );
+
+    if area.0 < bounds.0 {
+        area.0 = bounds.0;
+    }
+    if area.0 + area.2 > bounds.0 + bounds.2 {
+        let corr = (area.0 + area.2) - (bounds.0 + bounds.2);
+        // prefer left half visible
+        area.0 = max(bounds.0, area.0 - corr);
+    }
+    if area.1 < bounds.1 {
+        area.1 = bounds.1;
+    }
+    if area.1 + area.3 > bounds.1 + bounds.3 {
+        let corr = (area.1 + area.3) - (bounds.1 + bounds.3);
+        // prefer top half visible
+        area.1 = max(bounds.1, area.1 - corr);
+    }
+    area
+}
+
+#[inline]
+fn clip_to_bounds(mut area: (i32, i32, i32, i32), bounds: Rect) -> (i32, i32, i32, i32) {
+    let bounds = (
+        bounds.x as i32,
+        bounds.y as i32,
+        bounds.width as i32,
+        bounds.height as i32,
+    );
+
+    if area.0 + area.2 > bounds.0 + bounds.2 {
+        let corr = (area.0 + area.2) - (bounds.0 + bounds.2);
+        area.2 = area.2 - corr;
+    }
+    if area.1 + area.3 > bounds.1 + bounds.3 {
+        let corr = (area.1 + area.3) - (bounds.1 + bounds.3);
+        area.3 = area.3 - corr;
+    }
+    area
+}
+
 impl PopupCore {
     fn _layout(&self, area: Rect, boundary_area: Rect) -> Rect {
-        // helper fn
-        fn center(len: u16, within: u16) -> u16 {
-            ((within as i32 - len as i32) / 2).clamp(0, i16::MAX as i32) as u16
-        }
-        let middle = center;
-        fn right(len: u16, within: u16) -> u16 {
-            within.saturating_sub(len)
-        }
-        let bottom = right;
-
         // offsets may change
-        let mut offset = self.offset;
+        let offset = (self.offset.0 as i32, self.offset.1 as i32);
 
         let mut area = match self.constraint.get() {
-            PopupConstraint::None => area,
-            PopupConstraint::Above(Alignment::Left, rel) => Rect::new(
-                rel.x,
-                rel.y.saturating_sub(area.height),
-                area.width,
-                area.height,
-            ),
-            PopupConstraint::Above(Alignment::Center, rel) => Rect::new(
-                rel.x + center(area.width, rel.width),
-                rel.y.saturating_sub(area.height),
-                area.width,
-                area.height,
-            ),
-            PopupConstraint::Above(Alignment::Right, rel) => Rect::new(
-                rel.x + right(area.width, rel.width),
-                rel.y.saturating_sub(area.height),
-                area.width,
-                area.height,
-            ),
-            PopupConstraint::Below(Alignment::Left, rel) => Rect::new(
-                rel.x, //
-                rel.bottom(),
-                area.width,
-                area.height,
-            ),
-            PopupConstraint::Below(Alignment::Center, rel) => Rect::new(
-                rel.x + center(area.width, rel.width),
-                rel.bottom(),
-                area.width,
-                area.height,
-            ),
-            PopupConstraint::Below(Alignment::Right, rel) => Rect::new(
-                rel.x + right(area.width, rel.width),
-                rel.bottom(),
-                area.width,
-                area.height,
+            PopupConstraint::None => (
+                area.x as i32,
+                area.y as i32,
+                area.width as i32,
+                area.height as i32,
             ),
 
-            PopupConstraint::Left(Alignment::Left, rel) => Rect::new(
-                rel.x.saturating_sub(area.width),
-                rel.y,
-                area.width,
-                area.height,
-            ),
-            PopupConstraint::Left(Alignment::Center, rel) => Rect::new(
-                rel.x.saturating_sub(area.width),
-                rel.y + middle(area.height, rel.height),
-                area.width,
-                area.height,
-            ),
-            PopupConstraint::Left(Alignment::Right, rel) => Rect::new(
-                rel.x.saturating_sub(area.width),
-                rel.y + bottom(area.height, rel.height),
-                area.width,
-                area.height,
-            ),
-            PopupConstraint::Right(Alignment::Left, rel) => Rect::new(
-                rel.right(), //
-                rel.y,
-                area.width,
-                area.height,
-            ),
-            PopupConstraint::Right(Alignment::Center, rel) => Rect::new(
-                rel.right(),
-                rel.y + middle(area.height, rel.height),
-                area.width,
-                area.height,
-            ),
-            PopupConstraint::Right(Alignment::Right, rel) => Rect::new(
-                rel.right(),
-                rel.y + bottom(area.height, rel.height),
-                area.width,
-                area.height,
-            ),
+            PopupConstraint::Position(x, y) => {
+                (x as i32, y as i32, area.width as i32, area.height as i32)
+            }
 
-            PopupConstraint::Position(x, y) => Rect::new(
-                x, //
-                y,
-                area.width,
-                area.height,
-            ),
+            PopupConstraint::Left(align, relative) => constrain_left(area, relative, align, offset),
+            PopupConstraint::Right(align, relative) => {
+                constrain_right(area, relative, align, offset)
+            }
+            PopupConstraint::LeftOrRight(align, relative) => {
+                let left = constrain_left(area, relative, align, (offset.0, offset.1));
+                let right = constrain_right(area, relative, align, (-offset.0, offset.1));
 
-            PopupConstraint::AboveOrBelow(Alignment::Left, rel) => {
-                if area.height.saturating_add_signed(-self.offset.1) < rel.y {
-                    Rect::new(
-                        rel.x,
-                        rel.y.saturating_sub(area.height),
-                        area.width,
-                        area.height,
-                    )
-                } else {
-                    offset = (offset.0, -offset.1);
-                    Rect::new(
-                        rel.x, //
-                        rel.bottom(),
-                        area.width,
-                        area.height,
-                    )
-                }
-            }
-            PopupConstraint::AboveOrBelow(Alignment::Center, rel) => {
-                if area.height.saturating_add_signed(-self.offset.1) < rel.y {
-                    Rect::new(
-                        rel.x + center(area.width, rel.width),
-                        rel.y.saturating_sub(area.height),
-                        area.width,
-                        area.height,
-                    )
-                } else {
-                    offset = (offset.0, -offset.1);
-                    Rect::new(
-                        rel.x + center(area.width, rel.width), //
-                        rel.bottom(),
-                        area.width,
-                        area.height,
-                    )
-                }
-            }
-            PopupConstraint::AboveOrBelow(Alignment::Right, rel) => {
-                if area.height.saturating_add_signed(-self.offset.1) < rel.y {
-                    Rect::new(
-                        rel.x + right(area.width, rel.width),
-                        rel.y.saturating_sub(area.height),
-                        area.width,
-                        area.height,
-                    )
-                } else {
-                    offset = (offset.0, -offset.1);
-                    Rect::new(
-                        rel.x + right(area.width, rel.width), //
-                        rel.bottom(),
-                        area.width,
-                        area.height,
-                    )
-                }
-            }
-            PopupConstraint::BelowOrAbove(Alignment::Left, rel) => {
-                if (rel.bottom() + area.height).saturating_add_signed(self.offset.1)
-                    <= boundary_area.height
+                // fits left or doesn't fit right
+                if left.0 >= boundary_area.x as i32
+                    || right.0 + right.2 > (boundary_area.x + boundary_area.width) as i32
                 {
-                    Rect::new(
-                        rel.x, //
-                        rel.bottom(),
-                        area.width,
-                        area.height,
-                    )
+                    left
                 } else {
-                    offset = (offset.0, -offset.1);
-                    Rect::new(
-                        rel.x,
-                        rel.y.saturating_sub(area.height),
-                        area.width,
-                        area.height,
-                    )
+                    right
                 }
             }
-            PopupConstraint::BelowOrAbove(Alignment::Center, rel) => {
-                if (rel.bottom() + area.height).saturating_add_signed(self.offset.1)
-                    <= boundary_area.height
+            PopupConstraint::RightOrLeft(align, relative) => {
+                let left = constrain_left(area, relative, align, (-offset.0, offset.1));
+                let right = constrain_right(area, relative, align, (offset.0, offset.1));
+
+                // fits right or doesn't fit left
+                if right.0 + right.2 <= (boundary_area.x + boundary_area.width) as i32
+                    || left.0 < boundary_area.x as i32
                 {
-                    Rect::new(
-                        rel.x + center(area.width, rel.width), //
-                        rel.bottom(),
-                        area.width,
-                        area.height,
-                    )
+                    right
                 } else {
-                    offset = (offset.0, -offset.1);
-                    Rect::new(
-                        rel.x + center(area.width, rel.width),
-                        rel.y.saturating_sub(area.height),
-                        area.width,
-                        area.height,
-                    )
+                    left
                 }
             }
-            PopupConstraint::BelowOrAbove(Alignment::Right, rel) => {
-                if (rel.bottom() + area.height).saturating_add_signed(self.offset.1)
-                    <= boundary_area.height
+
+            PopupConstraint::Above(align, relative) => {
+                constrain_above(area, relative, align, offset)
+            }
+            PopupConstraint::Below(align, relative) => {
+                constrain_below(area, relative, align, offset)
+            }
+            PopupConstraint::AboveOrBelow(align, relative) => {
+                let above = constrain_above(area, relative, align, (offset.0, offset.1));
+                let below = constrain_below(area, relative, align, (offset.0, -offset.1));
+
+                // fits above or doesn't fit below
+                if above.1 >= boundary_area.y as i32
+                    || below.1 + below.3 > (boundary_area.y + boundary_area.height) as i32
                 {
-                    Rect::new(
-                        rel.x + right(area.width, rel.width), //
-                        rel.bottom(),
-                        area.width,
-                        area.height,
-                    )
+                    above
                 } else {
-                    offset = (offset.0, -offset.1);
-                    Rect::new(
-                        rel.x + right(area.width, rel.width),
-                        rel.y.saturating_sub(area.height),
-                        area.width,
-                        area.height,
-                    )
+                    below
+                }
+            }
+            PopupConstraint::BelowOrAbove(align, relative) => {
+                let above = constrain_above(area, relative, align, (offset.0, -offset.1));
+                let below = constrain_below(area, relative, align, (offset.0, offset.1));
+
+                // fits below or doesn't fit above
+                if below.1 + below.3 <= (boundary_area.y + boundary_area.height) as i32
+                    || above.1 < boundary_area.y as i32
+                {
+                    below
+                } else {
+                    above
                 }
             }
         };
 
-        // offset
-        area.x = area.x.saturating_add_signed(offset.0);
-        area.y = area.y.saturating_add_signed(offset.1);
+        // keep inside bounds
+        area = shift_inside_bounds(area, boundary_area);
+        area = clip_to_bounds(area, boundary_area);
 
-        // keep in sight
-        if area.left() < boundary_area.left() {
-            area.x = boundary_area.left();
-        }
-        if area.right() >= boundary_area.right() {
-            let corr = area.right().saturating_sub(boundary_area.right());
-            area.x = max(boundary_area.left(), area.x.saturating_sub(corr));
-        }
-        if area.top() < boundary_area.top() {
-            area.y = boundary_area.top();
-        }
-        if area.bottom() >= boundary_area.bottom() {
-            let corr = area.bottom().saturating_sub(boundary_area.bottom());
-            area.y = max(boundary_area.top(), area.y.saturating_sub(corr));
-        }
-
-        // shrink to size
-        if area.right() > boundary_area.right() {
-            let corr = area.right() - boundary_area.right();
-            area.width = area.width.saturating_sub(corr);
-        }
-        if area.bottom() > boundary_area.bottom() {
-            let corr = area.bottom() - boundary_area.bottom();
-            area.height = area.height.saturating_sub(corr);
-        }
-
-        area
+        as_rect(area)
     }
 }
 
