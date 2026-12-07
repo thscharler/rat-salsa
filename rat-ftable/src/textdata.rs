@@ -133,6 +133,10 @@ impl<'a> Row<'a> {
         T::Item: Into<Cell<'a>>,
     {
         self.cells = cells.into_iter().map(Into::into).collect();
+        // content heigth
+        if let Some(height) = self.cells.iter().map(|v| v.content.height()).max() {
+            self.height = height as u16;
+        }
         self
     }
 
