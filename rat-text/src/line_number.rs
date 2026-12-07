@@ -37,7 +37,6 @@ use format_num_pattern::NumberFormat;
 use rat_cursor::HasScreenCursor;
 use rat_event::util::MouseFlags;
 use rat_event::{HandleEvent, MouseOnly, Outcome, Regular};
-use rat_focus::{FocusBuilder, FocusFlag, HasFocus};
 use rat_reloc::RelocatableState;
 use ratatui_core::buffer::Buffer;
 use ratatui_core::layout::Rect;
@@ -254,7 +253,7 @@ impl StatefulWidget for LineNumbers<'_> {
         let nr_width = if let Some(text_area) = self.text_area {
             (text_area.vscroll.offset() + 50).ilog10() as u16 + 1
         } else if let Some(end) = self.end {
-            end.ilog10() as u16 + 1
+            if end == 0 { 1 } else { end.ilog10() as u16 + 1 }
         } else if let Some(start) = self.start {
             (start + 50).ilog10() as u16 + 1
         } else {
@@ -382,20 +381,6 @@ impl Default for LineNumberState {
             mouse: Default::default(),
             non_exhaustive: NonExhaustive,
         }
-    }
-}
-
-impl HasFocus for LineNumberState {
-    fn build(&self, _builder: &mut FocusBuilder) {
-        // none
-    }
-
-    fn focus(&self) -> FocusFlag {
-        unimplemented!("not available")
-    }
-
-    fn area(&self) -> Rect {
-        unimplemented!("not available")
     }
 }
 
