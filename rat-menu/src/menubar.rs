@@ -307,7 +307,7 @@ impl StatefulWidget for MenubarPopup<'_> {
     type State = MenubarState;
 
     fn render(mut self, _area: Rect, buf: &mut Buffer, state: &mut Self::State) {
-        let Some(selected) = state.bar.selected() else {
+        let Some(selected) = state.bar.selected_checked() else {
             return;
         };
         let Some(structure) = self.structure else {
