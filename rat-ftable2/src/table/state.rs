@@ -74,7 +74,7 @@ pub struct TableState<Selection = RowSelection> {
     pub mouse: MouseFlags,
 
     // internal tmp
-    pub(crate) tmp_row_heights: Vec<u16>,
+    pub(crate) tmp_row_heights: Vec<u8>,
     pub(crate) tmp_row_buf: Buffer,
 
     pub non_exhaustive: NonExhaustive,
@@ -102,14 +102,14 @@ impl RowHeights {
         }
     }
 
-    pub(crate) fn push(&mut self, row_height: u16, varying: bool) {
+    pub(crate) fn push(&mut self, row_height: u8, varying: bool) {
         if varying {
             match self {
-                RowHeights::Varying(h) => h.push(row_height as u8),
-                _ => *self = RowHeights::Varying(vec![row_height as u8]),
+                RowHeights::Varying(h) => h.push(row_height),
+                _ => *self = RowHeights::Varying(vec![row_height]),
             }
         } else {
-            *self = RowHeights::Uniform(row_height as u8);
+            *self = RowHeights::Uniform(row_height);
         }
     }
 

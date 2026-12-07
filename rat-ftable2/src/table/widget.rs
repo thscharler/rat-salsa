@@ -111,7 +111,7 @@ trait TableData<'a> {
     fn nth(&mut self, n: usize) -> bool;
     fn next(&mut self) -> bool;
 
-    fn row_height(&mut self, ctx: &TableContext) -> u16;
+    fn row_height(&mut self, ctx: &TableContext) -> u8;
     fn render_row(&mut self, row_area: Rect, buf: &mut Buffer, ctx: &TableContext) -> bool;
     fn render_cell(&mut self, col: usize, row_area: Rect, buf: &mut Buffer, ctx: &TableContext);
 }
@@ -166,14 +166,14 @@ impl<'a, T: Copy> TableData<'a> for DataCore<'a, T> {
         self.value.is_some()
     }
 
-    fn row_height(&mut self, ctx: &TableContext) -> u16 {
+    fn row_height(&mut self, ctx: &TableContext) -> u8 {
         let Some(value) = self.value else {
             unreachable!("invalid state");
         };
         if let Some(row_height_fn) = self.row_height_fn.as_mut() {
-            row_height_fn(value, ctx) as u16
+            row_height_fn(value, ctx)
         } else {
-            1u16
+            1
         }
     }
 
@@ -846,7 +846,7 @@ fn render_table<'a, Selection: TableSelection>(
             // Render each row to a temporary buffer.
             let row_height = table.row_height(&ctx);
             state.row_heights.push(row_height, param.varying_heights);
-            let render_row_area = Rect::new(0, 0, width, row_height);
+            let render_row_area = Rect::new(0, 0, width, row_height as u16);
             ctx.row_area = render_row_area;
             row_buf.resize(render_row_area);
             row_heights.push(row_height);
@@ -988,7 +988,7 @@ fn render_table<'a, Selection: TableSelection>(
             }
         }
 
-        let mut sum_height = row_heights.iter().sum::<u16>();
+        let mut sum_height = row_heights.iter().map(|v| *v as u16).sum::<u16>();
         loop {
             ctx.row = row.expect("row");
             let row_height = table.row_height(&ctx);
@@ -997,12 +997,12 @@ fn render_table<'a, Selection: TableSelection>(
 
             // Keep a rolling sum of the heights and drop unnecessary info.
             // We don't need more info, and there will be a lot more otherwise.
-            sum_height += row_height;
-            if sum_height.saturating_sub(row_heights.first().copied().unwrap_or_default())
+            sum_height += row_height as u16;
+            if sum_height.saturating_sub(row_heights.first().copied().unwrap_or_default() as u16)
                 > state.table_area.height
             {
                 let lost_height = row_heights.remove(0);
-                sum_height -= lost_height;
+                sum_height -= lost_height as u16;
             }
 
             if !table.next() {
@@ -1261,11 +1261,11 @@ fn patch_select(
     }
 }
 
-fn calc_last_page(height: u16, row_heights: &mut Vec<u16>) -> Option<usize> {
-    let mut sum_heights = 0;
+fn calc_last_page(height: u16, row_heights: &mut Vec<u8>) -> Option<usize> {
+    let mut sum_heights = 0u16;
     let mut n_rows = 0;
     while let Some(h) = row_heights.pop() {
-        sum_heights += h;
+        sum_heights += h as u16;
         n_rows += 1;
         if sum_heights >= height {
             break;
