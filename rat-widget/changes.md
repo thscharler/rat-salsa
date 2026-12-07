@@ -1,3 +1,8 @@
+# 3.6.0
+
+* feat: add RightOrLeft and LeftOrRight constraints to PopupCore.
+* feat: rewrite and test the placement-logic of PopupCore.
+
 # 3.5.2
 
 * fix: Choice: Button shouldn't overflow the render area.
