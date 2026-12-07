@@ -1295,7 +1295,7 @@ where
                         );
 
                         if render_cell_area.right() <= state.hscroll.offset as u16
-                            && render_cell_area.left()
+                            || render_cell_area.left()
                                 >= state.hscroll.offset as u16 + state.inner.width
                         {
                             // skip invisible cells.
