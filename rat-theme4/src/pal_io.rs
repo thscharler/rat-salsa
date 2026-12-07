@@ -30,28 +30,16 @@ pub fn store_palette(pal: &Palette, mut buf: impl io::Write) -> Result<(), io::E
                 *c, pal.color[*c as usize][0], pal.color[*c as usize][3]
             )?;
         }
-    } else if pal.generator.starts_with("color-1") {
+    } else if pal.generator == "color-1" {
         for c in Colors::array() {
             writeln!(buf, "{}={}", *c, pal.color[*c as usize][0])?;
         }
-    } else if pal.generator.starts_with("color-2") {
+    } else if pal.generator == "color-2" {
         for c in Colors::array() {
             writeln!(
                 buf,
                 "{}={}, {}",
                 *c, pal.color[*c as usize][0], pal.color[*c as usize][4]
-            )?;
-        }
-    } else if pal.generator.starts_with("color-4") {
-        for c in Colors::array() {
-            writeln!(
-                buf,
-                "{}={}, {}, {}, {}",
-                *c,
-                pal.color[*c as usize][0],
-                pal.color[*c as usize][1],
-                pal.color[*c as usize][2],
-                pal.color[*c as usize][3]
             )?;
         }
     } else if pal.generator.starts_with("color-4-dark") {
@@ -66,7 +54,19 @@ pub fn store_palette(pal: &Palette, mut buf: impl io::Write) -> Result<(), io::E
                 pal.color[*c as usize][3]
             )?;
         }
-    } else if pal.generator.starts_with("color-8") {
+    } else if pal.generator == "color-4" {
+        for c in Colors::array() {
+            writeln!(
+                buf,
+                "{}={}, {}, {}, {}",
+                *c,
+                pal.color[*c as usize][0],
+                pal.color[*c as usize][1],
+                pal.color[*c as usize][2],
+                pal.color[*c as usize][3]
+            )?;
+        }
+    } else if pal.generator == "color-8" {
         for c in Colors::array() {
             writeln!(
                 buf,
@@ -111,7 +111,6 @@ pub fn load_palette(mut r: impl io::Read) -> Result<Palette, io::Error> {
     }
 
     let mut pal = Palette::default();
-    let mut dark = 63u8;
 
     let mut state = S::Start;
     'm: for l in buf.lines() {
@@ -162,29 +161,15 @@ pub fn load_palette(mut r: impl io::Read) -> Result<Palette, io::Error> {
                 } else if l.starts_with("generator") {
                     if let Some(s) = l.split('=').nth(1) {
                         pal.generator = Cow::Owned(s.trim().to_string());
-                        if s.starts_with("light-dark") {
-                            if let Some(s) = l.split(':').nth(1) {
-                                dark = s.trim().parse::<u8>().unwrap_or(63);
-                            }
-                        } else if s.starts_with("color-1") {
-                        } else if s.starts_with("color-2") {
-                        } else if s.starts_with("color-4") {
-                        } else if s.starts_with("color-4-dark") {
-                            if let Some(s) = l.split(':').nth(1) {
-                                dark = s.trim().parse::<u8>().unwrap_or(63);
-                            }
-                        } else if s.starts_with("color-8") {
+                        if pal.generator.starts_with("light-dark") {
+                        } else if pal.generator == "color-1" {
+                        } else if pal.generator == "color-2" {
+                        } else if pal.generator.starts_with("color-4-dark") {
+                        } else if pal.generator == "color-4" {
+                        } else if pal.generator == "color-8" {
                         } else {
                             state = S::Fail(format!("Unknown generator format {:?}", s));
                             break 'm;
-                        }
-                    }
-                } else if l.starts_with("dark") {
-                    if let Some(s) = l.split('=').nth(1) {
-                        if let Ok(v) = s.trim().parse::<u8>() {
-                            dark = v;
-                        } else {
-                            // skip
                         }
                     }
                 } else {
@@ -209,45 +194,32 @@ pub fn load_palette(mut r: impl io::Read) -> Result<Palette, io::Error> {
                         state = S::Fail(format!("Invalid property format {:?}", l));
                         break 'm;
                     };
+                    let cidx = cn as usize;
                     if let Some(v) = kv.next() {
                         if pal.generator.starts_with("light-dark") {
                             let color = split_comma::<2>(v)?;
-                            if cn == Colors::TextLight || cn == Colors::TextDark {
-                                pal.color[cn as usize] = Palette::interpolatec2(
-                                    color[0],
-                                    color[1],
-                                    Color::default(),
-                                    Color::default(),
-                                )
-                            } else {
-                                pal.color[cn as usize] =
-                                    Palette::interpolatec(color[0], color[1], dark);
-                            }
-                        } else if pal.generator.starts_with("color-1") {
+                            pal.color[cidx][0] = color[0];
+                            pal.color[cidx][3] = color[1];
+                        } else if pal.generator == "color-1" {
                             let color = split_comma::<1>(v)?;
-                            pal.color[cn as usize] = array::from_fn(|_| color[0]);
-                        } else if pal.generator.starts_with("color-2") {
+                            pal.color[cn as usize][0] = color[0];
+                        } else if pal.generator == "color-2" {
                             let color = split_comma::<2>(v)?;
-                            pal.color[cn as usize][0..=3]
-                                .copy_from_slice(&array::from_fn::<_, 4, _>(|_| color[0]));
-                            pal.color[cn as usize][4..=7]
-                                .copy_from_slice(&array::from_fn::<_, 4, _>(|_| color[0]));
-                        } else if pal.generator.starts_with("color-4") {
-                            let color = split_comma::<4>(v)?;
-                            pal.color[cn as usize][0..=3].copy_from_slice(&color);
-                            pal.color[cn as usize][4..=7].copy_from_slice(&color);
+                            pal.color[cn as usize][0] = color[0];
+                            pal.color[cn as usize][4] = color[1];
                         } else if pal.generator.starts_with("color-4-dark") {
                             let color = split_comma::<4>(v)?;
-                            pal.color[cn as usize][0..=3].copy_from_slice(&color);
-                            pal.color[cn as usize][4] =
-                                Palette::scale_color_to(pal.color[cn as usize][0], dark);
-                            pal.color[cn as usize][5] =
-                                Palette::scale_color_to(pal.color[cn as usize][1], dark);
-                            pal.color[cn as usize][6] =
-                                Palette::scale_color_to(pal.color[cn as usize][2], dark);
-                            pal.color[cn as usize][7] =
-                                Palette::scale_color_to(pal.color[cn as usize][3], dark);
-                        } else if pal.generator.starts_with("color-8") {
+                            pal.color[cn as usize][0] = color[0];
+                            pal.color[cn as usize][1] = color[1];
+                            pal.color[cn as usize][2] = color[2];
+                            pal.color[cn as usize][3] = color[3];
+                        } else if pal.generator == "color-4" {
+                            let color = split_comma::<4>(v)?;
+                            pal.color[cn as usize][0] = color[0];
+                            pal.color[cn as usize][1] = color[1];
+                            pal.color[cn as usize][2] = color[2];
+                            pal.color[cn as usize][3] = color[3];
+                        } else if pal.generator == "color-8" {
                             let color = split_comma::<8>(v)?;
                             pal.color[cn as usize] = color;
                         }
@@ -295,7 +267,10 @@ pub fn load_palette(mut r: impl io::Read) -> Result<Palette, io::Error> {
         S::Palette => Err(io::Error::other(LoadPaletteErr(
             "Missing [reference]. Invalid format or truncated.".to_string(),
         ))),
-        S::Color | S::Reference => Ok(pal),
+        S::Color | S::Reference => {
+            pal.generate()?;
+            Ok(pal)
+        }
     }
 }
 

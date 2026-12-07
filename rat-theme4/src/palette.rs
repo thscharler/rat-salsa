@@ -18,21 +18,12 @@
 //! with multiple palettes.
 //!
 
-#[cfg(feature = "serde")]
 use crate::LoadPaletteErr;
 use ratatui_core::style::{Color, Style};
-#[cfg(feature = "serde")]
-use serde::de::{Error, MapAccess, SeqAccess, Unexpected, Visitor};
-#[cfg(feature = "serde")]
-use serde::ser::SerializeStruct;
-#[cfg(feature = "serde")]
-use serde::{Deserialize, Deserializer, Serialize, Serializer};
-#[cfg(feature = "serde")]
-use std::array;
 use std::borrow::Cow;
 use std::fmt::{Display, Formatter};
-use std::mem;
 use std::str::FromStr;
+use std::{array, io, mem};
 
 /// Refers to a color in the Palette.
 /// This is used for color-aliases.
@@ -108,46 +99,6 @@ impl FromStr for ColorIdx {
             return Err(ColorIdxError);
         };
         Ok(ColorIdx(c, idx))
-    }
-}
-
-#[cfg(feature = "serde")]
-impl Serialize for ColorIdx {
-    fn serialize<S>(&self, ser: S) -> Result<S::Ok, S::Error>
-    where
-        S: Serializer,
-    {
-        ser.serialize_str(&self.to_string())
-    }
-}
-
-#[cfg(feature = "serde")]
-struct ColorIdxVisitor;
-
-#[cfg(feature = "serde")]
-impl<'de> Visitor<'de> for ColorIdxVisitor {
-    type Value = ColorIdx;
-
-    fn expecting(&self, f: &mut Formatter) -> std::fmt::Result {
-        write!(f, "ColorIdx")
-    }
-
-    fn visit_str<E>(self, v: &str) -> Result<Self::Value, E>
-    where
-        E: serde::de::Error,
-    {
-        v.parse::<ColorIdx>()
-            .map_err(|_| serde::de::Error::invalid_value(Unexpected::Str(v), &self))
-    }
-}
-
-#[cfg(feature = "serde")]
-impl<'de> Deserialize<'de> for ColorIdx {
-    fn deserialize<D>(des: D) -> Result<Self, D::Error>
-    where
-        D: Deserializer<'de>,
-    {
-        des.deserialize_str(ColorIdxVisitor)
     }
 }
 
@@ -280,365 +231,394 @@ pub struct Palette {
 }
 
 #[cfg(feature = "serde")]
-impl Serialize for Palette {
-    fn serialize<S>(&self, ser: S) -> Result<S::Ok, S::Error>
-    where
-        S: Serializer,
-    {
-        let mut pal = ser.serialize_struct("Palette", 25)?;
-        pal.serialize_field("theme_name", &self.theme_name)?;
-        pal.serialize_field("theme", &self.theme)?;
-        pal.serialize_field("name", &self.name)?;
-        pal.serialize_field("doc", &self.doc)?;
-        pal.serialize_field("generator", &self.generator)?;
-        if self.generator.starts_with("light-dark") {
-            for cc in Colors::array() {
-                pal.serialize_field(
-                    cc.str(),
-                    &(self.color[*cc as usize][0], self.color[*cc as usize][3]),
-                )?;
-            }
-        } else if self.generator.starts_with("color-1") {
-            for cc in Colors::array() {
-                pal.serialize_field(cc.str(), &self.color[*cc as usize][0])?;
-            }
-        } else if self.generator.starts_with("color-2") {
-            for cc in Colors::array() {
-                pal.serialize_field(
-                    cc.str(),
-                    &(self.color[*cc as usize][0], self.color[*cc as usize][4]),
-                )?;
-            }
-        } else if self.generator.starts_with("color-4") {
-            for cc in Colors::array() {
-                pal.serialize_field(
-                    cc.str(),
-                    &(
-                        self.color[*cc as usize][0],
-                        self.color[*cc as usize][1],
-                        self.color[*cc as usize][2],
-                        self.color[*cc as usize][3],
-                    ),
-                )?;
-            }
-        } else if self.generator.starts_with("color-4-dark") {
-            for cc in Colors::array() {
-                pal.serialize_field(
-                    cc.str(),
-                    &(
-                        self.color[*cc as usize][0],
-                        self.color[*cc as usize][1],
-                        self.color[*cc as usize][2],
-                        self.color[*cc as usize][3],
-                    ),
-                )?;
-            }
-        } else if self.generator.starts_with("color-8") {
-            for cc in Colors::array() {
-                pal.serialize_field(
-                    cc.str(),
-                    &(
-                        self.color[*cc as usize][0],
-                        self.color[*cc as usize][1],
-                        self.color[*cc as usize][2],
-                        self.color[*cc as usize][3],
-                        self.color[*cc as usize][4],
-                        self.color[*cc as usize][5],
-                        self.color[*cc as usize][6],
-                        self.color[*cc as usize][7],
-                    ),
-                )?;
-            }
-        } else {
-            use serde::ser::Error;
-            return Err(S::Error::custom(LoadPaletteErr(format!(
-                "Invalid generator format {:?}",
-                self.generator
-            ))));
+mod serde {
+    use crate::LoadPaletteErr;
+    use crate::palette::{ColorIdx, Colors, Palette};
+    use ratatui_core::style::Color;
+    use serde::de::{Error, MapAccess, SeqAccess, Unexpected, Visitor};
+    use serde::ser::SerializeStruct;
+    use serde::{Deserialize, Deserializer, Serialize, Serializer};
+    use std::array;
+    use std::borrow::Cow;
+    use std::fmt::Formatter;
+    use std::str::FromStr;
+
+    impl Serialize for ColorIdx {
+        fn serialize<S>(&self, ser: S) -> Result<S::Ok, S::Error>
+        where
+            S: Serializer,
+        {
+            ser.serialize_str(&self.to_string())
         }
-        pal.serialize_field("aliased", &self.aliased)?;
-        pal.end()
-    }
-}
-
-#[cfg(feature = "serde")]
-struct PaletteVisitor;
-
-#[cfg(feature = "serde")]
-impl<'de> Visitor<'de> for PaletteVisitor {
-    type Value = Palette;
-
-    fn expecting(&self, f: &mut Formatter) -> std::fmt::Result {
-        write!(f, "struct Palette")
     }
 
-    #[allow(clippy::field_reassign_with_default)]
-    fn visit_seq<A>(self, mut seq: A) -> Result<Self::Value, A::Error>
-    where
-        A: SeqAccess<'de>,
-    {
-        let mut pal = Palette::default();
-        pal.theme_name = seq
-            .next_element::<Cow<'static, str>>()?
-            .ok_or(A::Error::invalid_length(0, &"Palette.theme_name"))?;
-        pal.theme = seq
-            .next_element::<Cow<'static, str>>()?
-            .ok_or(A::Error::invalid_length(0, &"Palette.theme"))?;
-        pal.name = seq
-            .next_element::<Cow<'static, str>>()?
-            .ok_or(A::Error::invalid_length(0, &"Palette.name"))?;
-        pal.doc = seq
-            .next_element::<Cow<'static, str>>()?
-            .ok_or(A::Error::invalid_length(0, &"Palette.doc"))?;
-        pal.generator = seq
-            .next_element::<Cow<'static, str>>()?
-            .ok_or(A::Error::invalid_length(0, &"Palette.generator"))?;
-        if pal.generator.starts_with("light-dark") {
-            let mut dark = 63;
-            if let Some(s) = pal.generator.split(':').nth(1) {
-                dark = s.trim().parse::<u8>().unwrap_or(63);
-            }
+    struct ColorIdxVisitor;
 
-            for cn in Colors::array() {
-                let (c0, c3) = seq
-                    .next_element::<(Color, Color)>()?
-                    .ok_or(A::Error::invalid_length(0, &"Palette.color"))?;
+    impl<'de> Visitor<'de> for ColorIdxVisitor {
+        type Value = ColorIdx;
 
-                if *cn == Colors::TextLight || *cn == Colors::TextDark {
-                    pal.color[*cn as usize] =
-                        Palette::interpolatec2(c0, c3, Color::default(), Color::default())
-                } else {
-                    pal.color[*cn as usize] = Palette::interpolatec(c0, c3, dark);
-                }
-            }
-        } else if pal.generator.starts_with("color-1") {
-            for cn in Colors::array() {
-                let c0 = seq
-                    .next_element::<Color>()?
-                    .ok_or(A::Error::invalid_length(0, &"Palette.color"))?;
-                pal.color[*cn as usize] = array::from_fn(|_| c0);
-            }
-        } else if pal.generator.starts_with("color-2") {
-            for cn in Colors::array() {
-                let (c0, c1) = seq
-                    .next_element::<(Color, Color)>()?
-                    .ok_or(A::Error::invalid_length(0, &"Palette.color"))?;
-                pal.color[*cn as usize][0] = c0;
-                pal.color[*cn as usize][1] = c0;
-                pal.color[*cn as usize][2] = c0;
-                pal.color[*cn as usize][3] = c0;
-                pal.color[*cn as usize][4] = c1;
-                pal.color[*cn as usize][5] = c1;
-                pal.color[*cn as usize][6] = c1;
-                pal.color[*cn as usize][7] = c1;
-            }
-        } else if pal.generator.starts_with("color-4") {
-            for cn in Colors::array() {
-                let (c0, c1, c2, c3) = seq
-                    .next_element::<(Color, Color, Color, Color)>()?
-                    .ok_or(A::Error::invalid_length(0, &"Palette.color"))?;
-                pal.color[*cn as usize][0] = c0;
-                pal.color[*cn as usize][1] = c1;
-                pal.color[*cn as usize][2] = c2;
-                pal.color[*cn as usize][3] = c3;
-                pal.color[*cn as usize][4] = c0;
-                pal.color[*cn as usize][5] = c1;
-                pal.color[*cn as usize][6] = c2;
-                pal.color[*cn as usize][7] = c3;
-            }
-        } else if pal.generator.starts_with("color-4-dark") {
-            let mut dark = 63;
-            if let Some(s) = pal.generator.split(':').nth(1) {
-                dark = s.trim().parse::<u8>().unwrap_or(63);
-            }
-
-            for cn in Colors::array() {
-                let (c0, c1, c2, c3) = seq
-                    .next_element::<(Color, Color, Color, Color)>()?
-                    .ok_or(A::Error::invalid_length(0, &"Palette.color"))?;
-                pal.color[*cn as usize][0] = c0;
-                pal.color[*cn as usize][1] = c1;
-                pal.color[*cn as usize][2] = c2;
-                pal.color[*cn as usize][3] = c3;
-                pal.color[*cn as usize][4] = Palette::scale_color_to(c0, dark);
-                pal.color[*cn as usize][5] = Palette::scale_color_to(c1, dark);
-                pal.color[*cn as usize][6] = Palette::scale_color_to(c2, dark);
-                pal.color[*cn as usize][7] = Palette::scale_color_to(c3, dark);
-            }
-        } else if pal.generator.starts_with("color-8") {
-            for cn in Colors::array() {
-                let (c0, c1, c2, c3, c4, c5, c6, c7) = seq
-                    .next_element::<(Color, Color, Color, Color, Color, Color, Color, Color)>()?
-                    .ok_or(A::Error::invalid_length(0, &"Palette.color"))?;
-                pal.color[*cn as usize][0] = c0;
-                pal.color[*cn as usize][1] = c1;
-                pal.color[*cn as usize][2] = c2;
-                pal.color[*cn as usize][3] = c3;
-                pal.color[*cn as usize][4] = c4;
-                pal.color[*cn as usize][5] = c5;
-                pal.color[*cn as usize][6] = c6;
-                pal.color[*cn as usize][7] = c7;
-            }
-        } else {
-            return Err(A::Error::invalid_type(
-                Unexpected::Str(&pal.generator),
-                &"expected 'light-dark:N'",
-            ));
+        fn expecting(&self, f: &mut Formatter) -> std::fmt::Result {
+            write!(f, "ColorIdx")
         }
-        pal.aliased = seq
-            .next_element::<Cow<'static, [(Cow<'static, str>, ColorIdx)]>>()?
-            .ok_or(A::Error::invalid_length(0, &"Palette.aliased"))?;
 
-        Ok(pal)
+        fn visit_str<E>(self, v: &str) -> Result<Self::Value, E>
+        where
+            E: serde::de::Error,
+        {
+            v.parse::<ColorIdx>()
+                .map_err(|_| serde::de::Error::invalid_value(Unexpected::Str(v), &self))
+        }
     }
 
-    fn visit_map<A>(self, mut map: A) -> Result<Self::Value, A::Error>
-    where
-        A: MapAccess<'de>,
-    {
-        let mut pal = Palette::default();
-        while let Some(key) = map.next_key::<&str>()? {
-            match key {
-                "theme_name" => pal.theme_name = map.next_value::<Cow<'static, str>>()?,
-                "theme" => pal.theme = map.next_value::<Cow<'static, str>>()?,
-                "name" => pal.name = map.next_value::<Cow<'static, str>>()?,
-                "doc" => pal.doc = map.next_value::<Cow<'static, str>>()?,
-                "generator" => {
-                    pal.generator = map.next_value::<Cow<'static, str>>()?;
+    impl<'de> Deserialize<'de> for ColorIdx {
+        fn deserialize<D>(des: D) -> Result<Self, D::Error>
+        where
+            D: Deserializer<'de>,
+        {
+            des.deserialize_str(ColorIdxVisitor)
+        }
+    }
+
+    impl Serialize for Palette {
+        fn serialize<S>(&self, ser: S) -> Result<S::Ok, S::Error>
+        where
+            S: Serializer,
+        {
+            let mut pal = ser.serialize_struct("Palette", 25)?;
+            pal.serialize_field("theme_name", &self.theme_name)?;
+            pal.serialize_field("theme", &self.theme)?;
+            pal.serialize_field("name", &self.name)?;
+            pal.serialize_field("doc", &self.doc)?;
+            pal.serialize_field("generator", &self.generator)?;
+            if self.generator.starts_with("light-dark") {
+                for cc in Colors::array() {
+                    pal.serialize_field(
+                        cc.str(),
+                        &(self.color[*cc as usize][0], self.color[*cc as usize][3]),
+                    )?;
                 }
-                "aliased" => {
-                    pal.aliased =
-                        map.next_value::<Cow<'static, [(Cow<'static, str>, ColorIdx)]>>()?
+            } else if self.generator == "color-1" {
+                for cc in Colors::array() {
+                    pal.serialize_field(cc.str(), &self.color[*cc as usize][0])?;
                 }
-                c_str => {
-                    let cn =
-                        Colors::from_str(c_str).map_err(|_| A::Error::unknown_field(c_str, &[]))?;
-                    if pal.generator.starts_with("light-dark") {
-                        let mut dark = 63;
-                        if let Some(s) = pal.generator.split(':').nth(1) {
-                            dark = s.trim().parse::<u8>().unwrap_or(63);
-                        }
-                        let (c0, c3) = map.next_value::<(Color, Color)>()?;
-                        if cn == Colors::TextLight || cn == Colors::TextDark {
-                            pal.color[cn as usize] =
-                                Palette::interpolatec2(c0, c3, Color::default(), Color::default())
+            } else if self.generator == "color-2" {
+                for cc in Colors::array() {
+                    pal.serialize_field(
+                        cc.str(),
+                        &(self.color[*cc as usize][0], self.color[*cc as usize][4]),
+                    )?;
+                }
+            } else if self.generator.starts_with("color-4-dark") {
+                for cc in Colors::array() {
+                    pal.serialize_field(
+                        cc.str(),
+                        &(
+                            self.color[*cc as usize][0],
+                            self.color[*cc as usize][1],
+                            self.color[*cc as usize][2],
+                            self.color[*cc as usize][3],
+                        ),
+                    )?;
+                }
+            } else if self.generator == "color-4" {
+                for cc in Colors::array() {
+                    pal.serialize_field(
+                        cc.str(),
+                        &(
+                            self.color[*cc as usize][0],
+                            self.color[*cc as usize][1],
+                            self.color[*cc as usize][2],
+                            self.color[*cc as usize][3],
+                        ),
+                    )?;
+                }
+            } else if self.generator == "color-8" {
+                for cc in Colors::array() {
+                    pal.serialize_field(
+                        cc.str(),
+                        &(
+                            self.color[*cc as usize][0],
+                            self.color[*cc as usize][1],
+                            self.color[*cc as usize][2],
+                            self.color[*cc as usize][3],
+                            self.color[*cc as usize][4],
+                            self.color[*cc as usize][5],
+                            self.color[*cc as usize][6],
+                            self.color[*cc as usize][7],
+                        ),
+                    )?;
+                }
+            } else {
+                use serde::ser::Error;
+                return Err(S::Error::custom(LoadPaletteErr(format!(
+                    "Invalid generator format {:?}",
+                    self.generator
+                ))));
+            }
+            pal.serialize_field("aliased", &self.aliased)?;
+            pal.end()
+        }
+    }
+
+    struct PaletteVisitor;
+
+    impl<'de> Visitor<'de> for PaletteVisitor {
+        type Value = Palette;
+
+        fn expecting(&self, f: &mut Formatter) -> std::fmt::Result {
+            write!(f, "struct Palette")
+        }
+
+        #[allow(clippy::field_reassign_with_default)]
+        fn visit_seq<A>(self, mut seq: A) -> Result<Self::Value, A::Error>
+        where
+            A: SeqAccess<'de>,
+        {
+            let mut pal = Palette::default();
+            pal.theme_name = seq
+                .next_element::<Cow<'static, str>>()?
+                .ok_or(A::Error::invalid_length(0, &"Palette.theme_name"))?;
+            pal.theme = seq
+                .next_element::<Cow<'static, str>>()?
+                .ok_or(A::Error::invalid_length(0, &"Palette.theme"))?;
+            pal.name = seq
+                .next_element::<Cow<'static, str>>()?
+                .ok_or(A::Error::invalid_length(0, &"Palette.name"))?;
+            pal.doc = seq
+                .next_element::<Cow<'static, str>>()?
+                .ok_or(A::Error::invalid_length(0, &"Palette.doc"))?;
+            pal.generator = seq
+                .next_element::<Cow<'static, str>>()?
+                .ok_or(A::Error::invalid_length(0, &"Palette.generator"))?;
+            if pal.generator.starts_with("light-dark") {
+                for cn in Colors::array() {
+                    let (c0, c3) = seq
+                        .next_element::<(Color, Color)>()?
+                        .ok_or(A::Error::invalid_length(0, &"Palette.color"))?;
+                    pal.color[*cn as usize][0] = c0;
+                    pal.color[*cn as usize][3] = c3;
+                }
+            } else if pal.generator == "color-1" {
+                for cn in Colors::array() {
+                    let c0 = seq
+                        .next_element::<Color>()?
+                        .ok_or(A::Error::invalid_length(0, &"Palette.color"))?;
+                    pal.color[*cn as usize][0] = c0;
+                }
+            } else if pal.generator == "color-2" {
+                for cn in Colors::array() {
+                    let (c0, c1) = seq
+                        .next_element::<(Color, Color)>()?
+                        .ok_or(A::Error::invalid_length(0, &"Palette.color"))?;
+                    pal.color[*cn as usize][0] = c0;
+                    pal.color[*cn as usize][4] = c1;
+                }
+            } else if pal.generator.starts_with("color-4-dark") {
+                for cn in Colors::array() {
+                    let (c0, c1, c2, c3) = seq
+                        .next_element::<(Color, Color, Color, Color)>()?
+                        .ok_or(A::Error::invalid_length(0, &"Palette.color"))?;
+                    pal.color[*cn as usize][0] = c0;
+                    pal.color[*cn as usize][1] = c1;
+                    pal.color[*cn as usize][2] = c2;
+                    pal.color[*cn as usize][3] = c3;
+                }
+            } else if pal.generator == "color-4" {
+                for cn in Colors::array() {
+                    let (c0, c1, c2, c3) = seq
+                        .next_element::<(Color, Color, Color, Color)>()?
+                        .ok_or(A::Error::invalid_length(0, &"Palette.color"))?;
+                    pal.color[*cn as usize][0] = c0;
+                    pal.color[*cn as usize][1] = c1;
+                    pal.color[*cn as usize][2] = c2;
+                    pal.color[*cn as usize][3] = c3;
+                }
+            } else if pal.generator == "color-8" {
+                for cn in Colors::array() {
+                    let (c0, c1, c2, c3, c4, c5, c6, c7) = seq
+                        .next_element::<(Color, Color, Color, Color, Color, Color, Color, Color)>()?
+                        .ok_or(A::Error::invalid_length(0, &"Palette.color"))?;
+                    pal.color[*cn as usize][0] = c0;
+                    pal.color[*cn as usize][1] = c1;
+                    pal.color[*cn as usize][2] = c2;
+                    pal.color[*cn as usize][3] = c3;
+                    pal.color[*cn as usize][4] = c4;
+                    pal.color[*cn as usize][5] = c5;
+                    pal.color[*cn as usize][6] = c6;
+                    pal.color[*cn as usize][7] = c7;
+                }
+            } else {
+                return Err(A::Error::invalid_type(
+                    Unexpected::Str(&pal.generator),
+                    &"expected 'light-dark:N'",
+                ));
+            }
+            pal.aliased = seq
+                .next_element::<Cow<'static, [(Cow<'static, str>, ColorIdx)]>>()?
+                .ok_or(A::Error::invalid_length(0, &"Palette.aliased"))?;
+
+            Ok(pal)
+        }
+
+        fn visit_map<A>(self, mut map: A) -> Result<Self::Value, A::Error>
+        where
+            A: MapAccess<'de>,
+        {
+            let mut pal = Palette::default();
+            while let Some(key) = map.next_key::<&str>()? {
+                match key {
+                    "theme_name" => pal.theme_name = map.next_value::<Cow<'static, str>>()?,
+                    "theme" => pal.theme = map.next_value::<Cow<'static, str>>()?,
+                    "name" => pal.name = map.next_value::<Cow<'static, str>>()?,
+                    "doc" => pal.doc = map.next_value::<Cow<'static, str>>()?,
+                    "generator" => {
+                        pal.generator = map.next_value::<Cow<'static, str>>()?;
+                    }
+                    "aliased" => {
+                        pal.aliased =
+                            map.next_value::<Cow<'static, [(Cow<'static, str>, ColorIdx)]>>()?
+                    }
+                    c_str => {
+                        let cn = Colors::from_str(c_str)
+                            .map_err(|_| A::Error::unknown_field(c_str, &[]))?;
+                        if pal.generator.starts_with("light-dark") {
+                            let mut dark = 63;
+                            if let Some(s) = pal.generator.split(':').nth(1) {
+                                dark = s.trim().parse::<u8>().unwrap_or(63);
+                            }
+                            let (c0, c3) = map.next_value::<(Color, Color)>()?;
+                            if cn == Colors::TextLight || cn == Colors::TextDark {
+                                pal.color[cn as usize] = Palette::interpolatec2(
+                                    c0,
+                                    c3,
+                                    Color::default(),
+                                    Color::default(),
+                                )
+                            } else {
+                                pal.color[cn as usize] = Palette::interpolatec(c0, c3, dark);
+                            }
+                        } else if pal.generator == "color-1" {
+                            let c0 = map.next_value::<Color>()?;
+                            pal.color[cn as usize] = array::from_fn(|_| c0);
+                        } else if pal.generator == "color-2" {
+                            let (c0, c1) = map.next_value::<(Color, Color)>()?;
+                            pal.color[cn as usize][0] = c0;
+                            pal.color[cn as usize][1] = c0;
+                            pal.color[cn as usize][2] = c0;
+                            pal.color[cn as usize][3] = c0;
+                            pal.color[cn as usize][4] = c1;
+                            pal.color[cn as usize][5] = c1;
+                            pal.color[cn as usize][6] = c1;
+                            pal.color[cn as usize][7] = c1;
+                        } else if pal.generator.starts_with("color-4-dark") {
+                            let mut dark = 63;
+                            if let Some(s) = pal.generator.split(':').nth(1) {
+                                dark = s.trim().parse::<u8>().unwrap_or(63);
+                            }
+                            let (c0, c1, c2, c3) =
+                                map.next_value::<(Color, Color, Color, Color)>()?;
+                            pal.color[cn as usize][0] = c0;
+                            pal.color[cn as usize][1] = c1;
+                            pal.color[cn as usize][2] = c2;
+                            pal.color[cn as usize][3] = c3;
+                            pal.color[cn as usize][4] = Palette::scale_color_to(c0, dark);
+                            pal.color[cn as usize][5] = Palette::scale_color_to(c1, dark);
+                            pal.color[cn as usize][6] = Palette::scale_color_to(c2, dark);
+                            pal.color[cn as usize][7] = Palette::scale_color_to(c3, dark);
+                        } else if pal.generator == "color-4" {
+                            let (c0, c1, c2, c3) =
+                                map.next_value::<(Color, Color, Color, Color)>()?;
+                            pal.color[cn as usize][0] = c0;
+                            pal.color[cn as usize][1] = c1;
+                            pal.color[cn as usize][2] = c2;
+                            pal.color[cn as usize][3] = c3;
+                            pal.color[cn as usize][4] = c0;
+                            pal.color[cn as usize][5] = c1;
+                            pal.color[cn as usize][6] = c2;
+                            pal.color[cn as usize][7] = c3;
+                        } else if pal.generator == "color-8" {
+                            let (c0, c1, c2, c3, c4, c5, c6, c7) = map.next_value::<(
+                                Color,
+                                Color,
+                                Color,
+                                Color,
+                                Color,
+                                Color,
+                                Color,
+                                Color,
+                            )>(
+                            )?;
+                            pal.color[cn as usize][0] = c0;
+                            pal.color[cn as usize][1] = c1;
+                            pal.color[cn as usize][2] = c2;
+                            pal.color[cn as usize][3] = c3;
+                            pal.color[cn as usize][4] = c4;
+                            pal.color[cn as usize][5] = c5;
+                            pal.color[cn as usize][6] = c6;
+                            pal.color[cn as usize][7] = c7;
                         } else {
-                            pal.color[cn as usize] = Palette::interpolatec(c0, c3, dark);
+                            return Err(A::Error::invalid_type(
+                                Unexpected::Str(&pal.generator),
+                                &"expected 'light-dark:N'",
+                            ));
                         }
-                    } else if pal.generator.starts_with("color-1") {
-                        let c0 = map.next_value::<Color>()?;
-                        pal.color[cn as usize] = array::from_fn(|_| c0);
-                    } else if pal.generator.starts_with("color-2") {
-                        let (c0, c1) = map.next_value::<(Color, Color)>()?;
-                        pal.color[cn as usize][0] = c0;
-                        pal.color[cn as usize][1] = c0;
-                        pal.color[cn as usize][2] = c0;
-                        pal.color[cn as usize][3] = c0;
-                        pal.color[cn as usize][4] = c1;
-                        pal.color[cn as usize][5] = c1;
-                        pal.color[cn as usize][6] = c1;
-                        pal.color[cn as usize][7] = c1;
-                    } else if pal.generator.starts_with("color-4") {
-                        let (c0, c1, c2, c3) = map.next_value::<(Color, Color, Color, Color)>()?;
-                        pal.color[cn as usize][0] = c0;
-                        pal.color[cn as usize][1] = c1;
-                        pal.color[cn as usize][2] = c2;
-                        pal.color[cn as usize][3] = c3;
-                        pal.color[cn as usize][4] = c0;
-                        pal.color[cn as usize][5] = c1;
-                        pal.color[cn as usize][6] = c2;
-                        pal.color[cn as usize][7] = c3;
-                    } else if pal.generator.starts_with("color-4-dark") {
-                        let mut dark = 63;
-                        if let Some(s) = pal.generator.split(':').nth(1) {
-                            dark = s.trim().parse::<u8>().unwrap_or(63);
-                        }
-                        let (c0, c1, c2, c3) = map.next_value::<(Color, Color, Color, Color)>()?;
-                        pal.color[cn as usize][0] = c0;
-                        pal.color[cn as usize][1] = c1;
-                        pal.color[cn as usize][2] = c2;
-                        pal.color[cn as usize][3] = c3;
-                        pal.color[cn as usize][4] = Palette::scale_color_to(c0, dark);
-                        pal.color[cn as usize][5] = Palette::scale_color_to(c1, dark);
-                        pal.color[cn as usize][6] = Palette::scale_color_to(c2, dark);
-                        pal.color[cn as usize][7] = Palette::scale_color_to(c3, dark);
-                    } else if pal.generator.starts_with("color-8") {
-                        let (c0, c1, c2, c3, c4, c5, c6, c7) = map.next_value::<(
-                            Color,
-                            Color,
-                            Color,
-                            Color,
-                            Color,
-                            Color,
-                            Color,
-                            Color,
-                        )>()?;
-                        pal.color[cn as usize][0] = c0;
-                        pal.color[cn as usize][1] = c1;
-                        pal.color[cn as usize][2] = c2;
-                        pal.color[cn as usize][3] = c3;
-                        pal.color[cn as usize][4] = c4;
-                        pal.color[cn as usize][5] = c5;
-                        pal.color[cn as usize][6] = c6;
-                        pal.color[cn as usize][7] = c7;
-                    } else {
-                        return Err(A::Error::invalid_type(
-                            Unexpected::Str(&pal.generator),
-                            &"expected 'light-dark:N'",
-                        ));
                     }
                 }
             }
-        }
 
-        Ok(pal)
+            Ok(pal)
+        }
     }
-}
 
-#[cfg(feature = "serde")]
-impl<'de> Deserialize<'de> for Palette {
-    fn deserialize<D>(des: D) -> Result<Self, D::Error>
-    where
-        D: Deserializer<'de>,
-    {
-        use Colors::*;
-        const FIELDS: &[&str] = &[
-            "theme_name",
-            "theme",
-            "name",
-            "doc",
-            "generator",
-            TextLight.str(),
-            TextDark.str(),
-            Primary.str(),
-            Secondary.str(),
-            White.str(),
-            Black.str(),
-            Gray.str(),
-            Red.str(),
-            Orange.str(),
-            Yellow.str(),
-            LimeGreen.str(),
-            Green.str(),
-            BlueGreen.str(),
-            Cyan.str(),
-            Blue.str(),
-            DeepBlue.str(),
-            Purple.str(),
-            Magenta.str(),
-            RedPink.str(),
-            "aliased",
-        ];
-        let mut pal = des.deserialize_struct("Palette", FIELDS, PaletteVisitor)?;
+    impl<'de> Deserialize<'de> for Palette {
+        fn deserialize<D>(des: D) -> Result<Self, D::Error>
+        where
+            D: Deserializer<'de>,
+        {
+            use Colors::*;
+            const FIELDS: &[&str] = &[
+                "theme_name",
+                "theme",
+                "name",
+                "doc",
+                "generator",
+                TextLight.str(),
+                TextDark.str(),
+                Primary.str(),
+                Secondary.str(),
+                White.str(),
+                Black.str(),
+                Gray.str(),
+                Red.str(),
+                Orange.str(),
+                Yellow.str(),
+                LimeGreen.str(),
+                Green.str(),
+                BlueGreen.str(),
+                Cyan.str(),
+                Blue.str(),
+                DeepBlue.str(),
+                Purple.str(),
+                Magenta.str(),
+                RedPink.str(),
+                "aliased",
+            ];
+            let mut pal = des.deserialize_struct("Palette", FIELDS, PaletteVisitor)?;
 
-        // need this sorted.
-        if !pal.aliased.is_sorted() {
-            let mut aliased = pal.aliased.into_owned();
-            aliased.sort();
-            pal.aliased = Cow::Owned(aliased);
+            // generate full color table
+            if let Err(e) = pal.generate() {
+                return Err(D::Error::custom(e.to_string()));
+            };
+
+            // need this sorted.
+            if !pal.aliased.is_sorted() {
+                let mut aliased = pal.aliased.into_owned();
+                aliased.sort();
+                pal.aliased = Cow::Owned(aliased);
+            }
+
+            Ok(pal)
         }
-
-        Ok(pal)
     }
 }
 
@@ -1554,5 +1534,84 @@ impl Palette {
             }
             Color::Reset => (0, 0, 0),
         }
+    }
+}
+
+impl Palette {
+    // extract dark from generator codec
+    fn dark(&self) -> Result<u8, io::Error> {
+        let mut dark = 63;
+
+        if self.generator.starts_with("light-dark") {
+            if let Some(s) = self.generator.split(':').nth(1) {
+                dark = s.trim().parse::<u8>().unwrap_or(63);
+            }
+        } else if self.generator == "color-1" {
+        } else if self.generator == "color-2" {
+        } else if self.generator.starts_with("color-4-dark") {
+            if let Some(s) = self.generator.split(':').nth(1) {
+                dark = s.trim().parse::<u8>().unwrap_or(63);
+            }
+        } else if self.generator == "color-4" {
+        } else if self.generator == "color-8" {
+        } else {
+            return Err(io::Error::other(LoadPaletteErr(format!(
+                "Unknown generator format {:?}",
+                self.generator
+            ))));
+        }
+
+        Ok(dark)
+    }
+
+    /// Generate the full color set from base colors.
+    /// Only useful if you want to write your own serialization.
+    pub fn generate(&mut self) -> Result<(), io::Error> {
+        let dark = self.dark()?;
+
+        for cn in Colors::array() {
+            let cidx = *cn as usize;
+
+            if self.generator.starts_with("light-dark") {
+                if *cn == Colors::TextLight || *cn == Colors::TextDark {
+                    self.color[cidx] = Palette::interpolatec2(
+                        self.color[cidx][0],
+                        self.color[cidx][3],
+                        Color::default(),
+                        Color::default(),
+                    )
+                } else {
+                    self.color[cidx] = Palette::interpolatec(
+                        self.color[cidx][0], //
+                        self.color[cidx][3],
+                        dark,
+                    );
+                }
+            } else if self.generator == "color-1" {
+                let base = self.color[cidx][0];
+                self.color[cidx] = array::from_fn(|_| base);
+            } else if self.generator == "color-2" {
+                self.color[cidx][1] = self.color[cidx][0];
+                self.color[cidx][2] = self.color[cidx][0];
+                self.color[cidx][3] = self.color[cidx][0];
+                self.color[cidx][5] = self.color[cidx][4];
+                self.color[cidx][6] = self.color[cidx][4];
+                self.color[cidx][7] = self.color[cidx][4];
+            } else if self.generator.starts_with("color-4-dark") {
+                self.color[cidx][4] = Palette::scale_color_to(self.color[cidx][0], dark);
+                self.color[cidx][5] = Palette::scale_color_to(self.color[cidx][1], dark);
+                self.color[cidx][6] = Palette::scale_color_to(self.color[cidx][2], dark);
+                self.color[cidx][7] = Palette::scale_color_to(self.color[cidx][3], dark);
+            } else if self.generator == "color-4" {
+                self.color[cidx][4] = self.color[cidx][0];
+                self.color[cidx][5] = self.color[cidx][1];
+                self.color[cidx][6] = self.color[cidx][2];
+                self.color[cidx][7] = self.color[cidx][3];
+            } else if self.generator == "color-8" {
+                // as is
+            }
+        }
+
+        Ok(())
     }
 }
