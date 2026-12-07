@@ -1295,7 +1295,7 @@ where
                         );
 
                         if render_cell_area.right() <= state.hscroll.offset as u16
-                            || render_cell_area.left()
+                            && render_cell_area.left()
                                 >= state.hscroll.offset as u16 + state.inner.width
                         {
                             // skip invisible cells.
@@ -1648,7 +1648,7 @@ where
 
                 // partially visible?
                 if render_cell_area.right() > state.hscroll.offset as u16
-                    || render_cell_area.left() < state.hscroll.offset as u16 + area.width
+                    && render_cell_area.left() < state.hscroll.offset as u16 + area.width
                 {
                     if let Some(cell) = footer.cells.get(col) {
                         if let Some(cell_style) = cell.style {
@@ -1716,7 +1716,7 @@ where
 
                 // partially visible?
                 if render_cell_area.right() > state.hscroll.offset as u16
-                    || render_cell_area.left() < state.hscroll.offset as u16 + area.width
+                    && render_cell_area.left() < state.hscroll.offset as u16 + area.width
                 {
                     if let Some(cell) = header.cells.get(col) {
                         if let Some(cell_style) = cell.style {

@@ -931,7 +931,7 @@ fn render_table<'a, Selection: TableSelection>(
 
                     // at least partially visible?
                     if render_cell_area.right() > state.hscroll.offset as u16
-                        || render_cell_area.left() < state.hscroll.offset as u16 + state.inner.width
+                        && render_cell_area.left() < state.hscroll.offset as u16 + state.inner.width
                     {
                         if let Some(select_style) = ctx.select_style {
                             row_buf.set_style(render_cell_area, select_style);
@@ -1106,7 +1106,7 @@ fn render_footer<Selection: TableSelection>(
 
             // partially visible?
             if render_cell_area.right() > state.hscroll.offset as u16
-                || render_cell_area.left() < state.hscroll.offset as u16 + area.width
+                && render_cell_area.left() < state.hscroll.offset as u16 + area.width
             {
                 text.render(render_cell_area, &mut row_buf);
             }
@@ -1175,7 +1175,7 @@ fn render_header<Selection: TableSelection>(
 
             // partially visible?
             if render_cell_area.right() > state.hscroll.offset as u16
-                || render_cell_area.left() < state.hscroll.offset as u16 + area.width
+                && render_cell_area.left() < state.hscroll.offset as u16 + area.width
             {
                 text.render(render_cell_area, &mut row_buf);
             }
