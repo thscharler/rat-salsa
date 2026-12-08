@@ -22,6 +22,10 @@ pub enum TodayPolicy {
     Index(usize),
     /// Behave like a yearly calendar. Sets the calendar to the
     /// current year and focuses on the month of the current date.
+    ///
+    /// __Note__
+    ///
+    /// Only works satisfyingly if you show all 12 months.
     Year,
 }
 
@@ -35,6 +39,10 @@ impl Default for TodayPolicy {
 /// A struct that contains an array of MonthState to get a true calendar
 /// behaviour. There is no Widget for this, the exact layout is left
 /// to the user. This takes care of all the rest.
+///
+/// __Panic__
+///
+/// Doesn't work with 0 months and panics on construction.
 ///
 #[derive(Debug, Clone)]
 pub struct CalendarState<const N: usize, Selection> {
@@ -88,6 +96,8 @@ where
 {
     #[allow(deprecated)]
     fn default() -> Self {
+        assert!(N > 0);
+
         let selection = Rc::new(RefCell::new(Selection::default()));
         let focus = FocusFlag::new();
 
