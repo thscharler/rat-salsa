@@ -7,6 +7,7 @@ members = [
     "rat-focus",
     "rat-ftable",
     "rat-ftable2",
+    "rat-layout",
     "rat-markdown",
     "rat-menu",
     "rat-popup",
@@ -26,6 +27,7 @@ rat-event = { path = "rat-event", version = "2.2" }
 rat-focus = { path = "rat-focus", version = "2.4" }
 rat-ftable = { path = "rat-ftable", version = "2.3" }
 rat-ftable2 = { path = "rat-ftable2", version = "0.5" }
+rat-layout = { path = "rat-layout", version = "0.1" }
 rat-markdown = { path = "rat-markdown", version = "0.8" }
 rat-menu = { path = "rat-menu", version = "3.3" }
 rat-popup = { path = "rat-popup", version = "3.2" }
