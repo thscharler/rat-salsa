@@ -77,7 +77,9 @@ pub fn layout_edit(
     // find max
     for l in constraints.iter() {
         match l {
-            EditConstraint::Label(s) => max_label = max(max_label, s.len() as u16),
+            EditConstraint::Label(s) => {
+                max_label = max(max_label, unicode_display_width::width(s) as u16)
+            }
             EditConstraint::LabelWidth(w) => max_label = max(max_label, *w),
             EditConstraint::LabelRows(w, _) => max_label = max(max_label, *w),
             EditConstraint::TitleLabel(_) => {}
