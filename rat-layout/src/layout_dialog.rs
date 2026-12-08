@@ -28,8 +28,8 @@ pub fn layout_dialog<const N: usize>(
     button_flex: Flex,
 ) -> GenericLayout<DialogItem> {
     let inner = Rect::new(
-        area.x + padding.left,
-        area.y + padding.top,
+        area.x.saturating_add(padding.left),
+        area.y.saturating_add(padding.top),
         area.width.saturating_sub(padding.left + padding.right),
         area.height.saturating_sub(padding.top + padding.bottom),
     );

@@ -727,8 +727,9 @@ impl XPositions {
             .saturating_sub(border.left)
             .saturating_sub(border.right);
         let n_col_spacers = page.def.columns.saturating_sub(1);
-        let column_width =
-            layout_width.saturating_sub(page.def.column_spacing * n_col_spacers) / page.def.columns;
+        let column_width = layout_width
+            .saturating_sub(page.def.column_spacing.saturating_mul(n_col_spacers))
+            / page.def.columns;
         let right_margin = page.def.full_width.saturating_sub(border.right);
 
         let offset;

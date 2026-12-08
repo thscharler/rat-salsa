@@ -471,7 +471,7 @@ where
 
 #[inline]
 fn place(mut area: Rect, pos: Position) -> Rect {
-    area.x += pos.x;
-    area.y += pos.y;
+    area.x = area.x.saturating_add(pos.x);
+    area.y = area.y.saturating_add(pos.y);
     area
 }
