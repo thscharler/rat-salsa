@@ -1,6 +1,6 @@
 [package]
 name = "rat-cal"
-version = "0.1.0"
+version = "1.0.0"
 edition = "2024"
 authors = ["thscharler <thscharler@gmail.com>"]
 description = "ratatui calender widgets"

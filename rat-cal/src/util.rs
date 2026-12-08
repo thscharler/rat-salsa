@@ -1,7 +1,6 @@
 //!
 //! Small helpers.
 //!
-use chrono::{Datelike, Days, Months, NaiveDate};
 use ratatui_core::layout::{Rect, Size};
 use ratatui_core::style::Style;
 use ratatui_widgets::block::{Block, BlockExt};
