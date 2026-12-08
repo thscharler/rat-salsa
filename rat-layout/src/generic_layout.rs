@@ -16,8 +16,8 @@ use std::hash::Hash;
 /// * As an extra Blocks can be added for some visual structure.
 ///
 /// __See__
-/// [LayoutForm](crate::layout::LayoutForm)
-/// [layout_edit](crate::layout::layout_edit())
+/// [LayoutForm](crate::layout_form::LayoutForm)
+/// [layout_edit](crate::layout_edit::layout_edit())
 ///
 #[derive(Debug, Clone)]
 pub struct GenericLayout<W>

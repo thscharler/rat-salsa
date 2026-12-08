@@ -1,3 +1,9 @@
+#![doc = include_str!("../readme.md")]
+//!
+//! A collection of specialized layout functions,
+//! and a generic layout store.
+//!
+
 mod generic_layout;
 mod util;
 

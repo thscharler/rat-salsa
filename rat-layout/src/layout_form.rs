@@ -1,6 +1,8 @@
-//! Calculate the layout for an edit-mask with lots of label/widget pairs.
+//! Calculate the layout for an edit-mask with lots of
+//! label/widget pairs, extended.
 //!
-//! Another version with more tweaking capabilities is [LayoutForm].
+//! Another version with more tweaking capabilities
+//! is [LayoutForm].
 
 use crate::generic_layout::GenericLayout;
 use crate::util::{block_padding, block_padding2};
@@ -127,10 +129,10 @@ pub enum FormWidget {
 /// There are two branches of the layout:
 ///
 /// - paged: Fill a target area with the widgets and start
-///   a new page when the layout overflows. You can use [Form](crate::form::Form)
+///   a new page when the layout overflows. You can use [Form](rat-widget::form::Form)
 ///   to render a multipage and navigate between the pages.
 ///
-/// - endless: Just stack the widgets. You can use [Clipper](crate::clipper::Clipper)
+/// - endless: Just stack the widgets. You can use [Clipper](rat-widget::clipper::Clipper)
 ///   to render such a layout and scroll through it.
 ///
 /// ## Both variants
@@ -166,8 +168,8 @@ pub enum FormWidget {
 /// # use ratatui_core::text::Span;
 /// # use ratatui_core::widgets::{Widget, StatefulWidget};
 /// # use ratatui_widgets::block::Padding;
-/// # use rat_focus::{FocusFlag, HasFocus};
-/// # use rat_text::text_input::{TextInput, TextInputState};
+/// # use rat_widget::focus::{FocusFlag, HasFocus};
+/// # use rat_widget::text_input::{TextInput, TextInputState};
 /// # use rat_widget::layout::{GenericLayout, LayoutForm};
 /// #
 /// # struct State {
