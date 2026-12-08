@@ -97,8 +97,8 @@ pub fn layout_edit(
     let mut gen_layout = GenericLayout::new();
 
     // cut excess
-    if max_label + spacing + max_widget > area.width {
-        let mut reduce = max_label + spacing + max_widget - area.width;
+    if max_label.saturating_add(spacing).saturating_add(max_widget) > area.width {
+        let mut reduce = max_label.saturating_add(spacing).saturating_add(max_widget) - area.width;
 
         if spacing > reduce {
             spacing -= reduce;

@@ -1100,7 +1100,7 @@ where
         }
 
         if !break_gap {
-            page.y += gap;
+            page.y = page.y.saturating_add(gap);
         }
 
         drop_blocks(&mut layout.blocks, idx);
@@ -1346,16 +1346,16 @@ fn areas_and_advance<W: Debug + Clone>(
     };
 
     if stacked {
-        if label_height + widget_height > max_height {
+        if label_height.saturating_add(widget_height) > max_height {
             label_height = max(1, max_height.saturating_sub(widget_height));
         }
-        if label_height + widget_height > max_height {
+        if label_height.saturating_add(widget_height) > max_height {
             widget_height = max(1, max_height.saturating_sub(label_height));
         }
-        if label_height + widget_height > max_height {
+        if label_height.saturating_add(widget_height) > max_height {
             label_height = 0;
         }
-        if label_height + widget_height > max_height {
+        if label_height.saturating_add(widget_height) > max_height {
             widget_height = max_height;
         }
 
