@@ -92,7 +92,7 @@ impl<const N: usize> HandleEvent<Event, Regular, CalOutcome> for CalendarState<N
             for month in &mut self.months {
                 let r = month.handle(event, Regular);
                 if r.is_consumed() {
-                    self.focus_lead();
+                    self.sync_lead();
                     break 'f r;
                 }
             }
