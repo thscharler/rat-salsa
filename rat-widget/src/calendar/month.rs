@@ -499,6 +499,7 @@ fn render_ref<Selection: CalendarSelection>(
                 let mut gap_area = state.area_days[day.day0() as usize];
                 gap_area.x += 2;
                 gap_area.width = 1;
+                let gap_area = gap_area.intersection(state.inner);
                 Span::from(" ").style(day_style).render(gap_area, buf);
             }
 
@@ -542,6 +543,7 @@ fn render_ref<Selection: CalendarSelection>(
                     let mut gap_area = state.area_days[day.day0() as usize];
                     gap_area.x += 2;
                     gap_area.width = 1;
+                    let gap_area = gap_area.intersection(state.inner);
                     Span::from(" ").style(day_style).render(gap_area, buf);
                 }
 
