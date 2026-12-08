@@ -332,7 +332,7 @@ impl Default for ButtonState {
             area: Default::default(),
             inner: Default::default(),
             armed: Default::default(),
-            armed_delay: Default::default(),
+            armed_delay: Some(Duration::from_millis(50)),
             focus: Default::default(),
             mouse: Default::default(),
             non_exhaustive: NonExhaustive,

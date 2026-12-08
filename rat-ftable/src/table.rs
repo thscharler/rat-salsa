@@ -519,7 +519,7 @@ impl<'a, Selection> Table<'a, Selection> {
     ///         self.0.len()
     ///     }
     ///
-    ///     fn row_height(&self, row: usize) -> u8 {
+    ///     fn row_height(&self, row: usize) -> u16 {
     ///         // to some calculations ...
     ///         1
     ///     }
