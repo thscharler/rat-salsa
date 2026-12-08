@@ -86,10 +86,6 @@ fn render(
             self.item.is_some()
         }
 
-        fn row_height(&self) -> u8 {
-            1
-        }
-
         fn render_cell(&self, _ctx: &TableContext, column: usize, area: Rect, buf: &mut Buffer) {
             let row = self.item.expect("data");
             match column {

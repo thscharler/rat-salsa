@@ -1,6 +1,5 @@
 # 2.4.0
 
-* break(minor): change stored row-heights to u8.
 * fix: use inner instead of area.
 * fix: skip rendering hidden columns was wrong.
   the temp buffer hid the fact that every cell has been rendered.

@@ -185,7 +185,7 @@ mod data {
         }
 
         /// Row height.
-        fn row_height(&self) -> u8 {
+        fn row_height(&self) -> u16 {
             match self {
                 DataReprIter::None => 1,
                 DataReprIter::Invalid(_) => 1,
@@ -273,8 +273,8 @@ pub struct TableStyle {
 /// Row heights for every row.
 #[derive(Debug, Clone)]
 pub enum RowHeights {
-    Uniform(u8),
-    Varying(Vec<u8>),
+    Uniform(u16),
+    Varying(Vec<u16>),
 }
 
 impl Default for RowHeights {
@@ -291,7 +291,7 @@ impl RowHeights {
         }
     }
 
-    pub(crate) fn push(&mut self, row_height: u8, varying: bool) {
+    pub(crate) fn push(&mut self, row_height: u16, varying: bool) {
         if varying {
             match self {
                 RowHeights::Uniform(_) => *self = RowHeights::Varying(vec![row_height]),
@@ -319,7 +319,7 @@ impl RowHeights {
         match self {
             RowHeights::Varying(h) => {
                 if pos <= h.len() {
-                    h.splice(pos..pos, height.iter().map(|v| *v));
+                    h.splice(pos..pos, height.iter().map(|v| *v as u16));
                 }
             }
             _ => {}
@@ -1919,11 +1919,11 @@ impl<Selection> RelocatableState for TableState<Selection> {
 }
 
 impl<Selection> TableState<Selection> {
-    fn calc_last_page(&self, mut row_heights: Vec<u8>) -> Option<usize> {
+    fn calc_last_page(&self, mut row_heights: Vec<u16>) -> Option<usize> {
         let mut sum_heights = 0u16;
         let mut n_rows = 0;
         while let Some(h) = row_heights.pop() {
-            sum_heights += h as u16;
+            sum_heights += h;
             n_rows += 1;
             if sum_heights >= self.table_area.height {
                 break;
