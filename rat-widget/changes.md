@@ -11,10 +11,6 @@
 
 * new crate, moved layout calculations from rat-widget there.
 
-## rat-ftable
-
-* minor break: stored row-heights are now u8.
-
 # 3.6.0
 
 * feat: add RightOrLeft and LeftOrRight constraints to PopupCore.

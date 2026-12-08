@@ -1,4 +1,3 @@
-use anyhow::Error;
 use rat_theme4::palette::Palette;
 use rat_theme4::palettes::dark::IMPERIAL;
 use std::borrow::Cow;
