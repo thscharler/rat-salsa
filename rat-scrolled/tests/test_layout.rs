@@ -130,7 +130,6 @@ fn test_layout3() {
     assert_eq!(inner, Rect::new(10, 10, 9, 10));
 
     let block = Block::bordered();
-    let scroll = Scroll::horizontal().orientation(ScrollbarOrientation::HorizontalBottom);
     let sa = ScrollArea::new().block(Some(&block));
     let inner = sa.inner(Rect::new(10, 10, 10, 10), None, None);
     assert_eq!(inner, Rect::new(11, 11, 8, 8));
