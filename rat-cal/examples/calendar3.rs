@@ -3,15 +3,12 @@
 use crate::mini_salsa::{MiniSalsaState, run_ui, setup_logging};
 use chrono::{Datelike, Local, Months, NaiveDate};
 use pure_rust_locales::Locale;
-use rat_event::{HandleEvent, Regular, ct_event, try_flow};
-use rat_focus::{Focus, FocusBuilder};
-use rat_menu::event::MenuOutcome;
-use rat_menu::menuline::{MenuLine, MenuLineState};
+use rat_cal::event::CalOutcome;
+use rat_cal::selection::RangeSelection;
+use rat_cal::{Calendar3, CalendarState, TodayPolicy};
+use rat_event::{HandleEvent, Outcome, Regular, ct_event, try_flow};
+use rat_focus::{Focus, FocusBuilder, FocusFlag};
 use rat_theme4::WidgetStyle;
-use rat_widget::button::{Button, ButtonState};
-use rat_widget::calendar::selection::RangeSelection;
-use rat_widget::calendar::{Calendar3, CalendarState, TodayPolicy};
-use rat_widget::event::{ButtonOutcome, CalOutcome, Outcome};
 use ratatui_core::buffer::Buffer;
 use ratatui_core::layout::{Alignment, Constraint, Direction, Layout, Rect};
 use ratatui_core::style::Style;
@@ -28,7 +25,6 @@ fn main() -> Result<(), anyhow::Error> {
     setup_logging()?;
 
     let mut state = State::new();
-    state.menu.focus.set(true);
 
     run_ui("calendar3", init, event, render, &mut state)
 }
@@ -39,11 +35,6 @@ struct State {
     direction: Direction,
     cal_style: HashMap<NaiveDate, Style>,
     calendar: CalendarState<3, RangeSelection>,
-
-    prev: ButtonState,
-    next: ButtonState,
-
-    menu: MenuLineState,
 }
 
 impl State {
@@ -57,9 +48,6 @@ impl State {
             direction: Default::default(),
             cal_style: Default::default(),
             calendar: Default::default(),
-            prev: Default::default(),
-            next: Default::default(),
-            menu: Default::default(),
         };
 
         let today = Local::now().date_naive();
@@ -136,35 +124,20 @@ fn render(
         }
     }
 
-    Button::new("<<<")
-        .styles(ctx.theme.style(WidgetStyle::BUTTON))
-        .render(button_areas[1], buf, &mut state.prev);
-
     Line::from(year_title(state))
         .alignment(Alignment::Center)
         .style(ctx.theme.p.limegreen(2))
         .render(button_areas[2], buf);
 
-    Button::new(">>>")
-        .styles(ctx.theme.style(WidgetStyle::BUTTON))
-        .render(button_areas[3], buf, &mut state.next);
-
     Calendar3::new()
         .direction(state.direction)
         .locale(state.locale)
-        .styles(ctx.theme.style(WidgetStyle::MONTH))
+        // .styles(ctx.theme.style(WidgetStyle::MONTH))
         .title_align(Alignment::Left)
         .day_styles(&state.cal_style)
         .show_weekdays()
         .block(Block::bordered())
         .render(main_area, buf, &mut state.calendar);
-
-    MenuLine::new()
-        .title("|/\\|")
-        .item_parsed("_Quit")
-        .title_style(Style::default().black().on_yellow())
-        .style(Style::default().black().on_dark_gray())
-        .render(vertical_areas[2], buf, &mut state.menu);
 
     Ok(())
 }
@@ -194,7 +167,7 @@ fn year_title(state: &mut State) -> String {
 fn focus(state: &State) -> Focus {
     let mut builder = FocusBuilder::default();
     builder.widget(&state.calendar);
-    builder.widget(&state.menu);
+    builder.widget(&FocusFlag::new());
     builder.build()
 }
 
@@ -221,31 +194,6 @@ fn event(
 
     try_flow!(match state.calendar.handle(event, Regular) {
         CalOutcome::Selected | CalOutcome::Changed => {
-            rebuild_cal_style(state, ctx);
-            Outcome::Changed
-        }
-        r => r.into(),
-    });
-
-    try_flow!(match state.menu.handle(event, Regular) {
-        MenuOutcome::Activated(0) => {
-            ctx.quit = true;
-            Outcome::Changed
-        }
-        _ => Outcome::Continue,
-    });
-
-    try_flow!(match state.prev.handle(event, Regular) {
-        ButtonOutcome::Pressed => {
-            state.prev_month();
-            rebuild_cal_style(state, ctx);
-            Outcome::Changed
-        }
-        r => r.into(),
-    });
-    try_flow!(match state.next.handle(event, Regular) {
-        ButtonOutcome::Pressed => {
-            state.next_month();
             rebuild_cal_style(state, ctx);
             Outcome::Changed
         }

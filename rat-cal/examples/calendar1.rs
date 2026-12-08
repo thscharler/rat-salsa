@@ -3,16 +3,11 @@
 use crate::mini_salsa::{MiniSalsaState, mock_init, run_ui, setup_logging};
 use chrono::{Datelike, Local, Months, NaiveDate};
 use pure_rust_locales::Locale;
-use rat_event::{HandleEvent, Regular, try_flow};
-use rat_focus::{Focus, FocusBuilder};
-use rat_menu::event::MenuOutcome;
-use rat_menu::menuline::{MenuLine, MenuLineState};
+use rat_cal::selection::RangeSelection;
+use rat_cal::{CalendarState, Month, TodayPolicy};
+use rat_event::{HandleEvent, Outcome, Regular, try_flow};
+use rat_focus::{Focus, FocusBuilder, FocusFlag};
 use rat_theme4::WidgetStyle;
-use rat_widget::button::{Button, ButtonState};
-use rat_widget::calendar::selection::RangeSelection;
-use rat_widget::calendar::{CalendarState, Month, TodayPolicy};
-use rat_widget::event::{ButtonOutcome, Outcome};
-use rat_widget::statusline::StatusLineState;
 use ratatui_core::buffer::Buffer;
 use ratatui_core::layout::{Alignment, Constraint, Layout, Rect};
 use ratatui_core::style::Style;
@@ -29,29 +24,18 @@ fn main() -> Result<(), anyhow::Error> {
     setup_logging()?;
 
     let mut state = State::new();
-    state.menu.focus.set(true);
 
     run_ui("calendar1", mock_init, event, render, &mut state)
 }
 
 struct State {
     calendar: CalendarState<3, RangeSelection>,
-
-    prev: ButtonState,
-    next: ButtonState,
-
-    menu: MenuLineState,
-    status: StatusLineState,
 }
 
 impl State {
     fn new() -> Self {
         let mut s = Self {
             calendar: Default::default(),
-            prev: Default::default(),
-            next: Default::default(),
-            menu: Default::default(),
-            status: Default::default(),
         };
 
         let today = Local::now().date_naive();
@@ -86,6 +70,7 @@ fn render(
         Constraint::Length(1),
         Constraint::Length(1),
         Constraint::Fill(1),
+        Constraint::Length(1),
         Constraint::Length(1),
         Constraint::Length(1),
     ])
@@ -146,7 +131,7 @@ fn render(
 
     Month::new()
         .locale(Locale::de_AT_euro)
-        .styles(ctx.theme.style(WidgetStyle::MONTH))
+        // .styles(ctx.theme.style(WidgetStyle::MONTH))
         .title_align(Alignment::Left)
         .day_styles(&date_styles)
         .show_weekdays()
@@ -155,7 +140,7 @@ fn render(
 
     Month::new()
         .locale(Locale::de_AT_euro)
-        .styles(ctx.theme.style(WidgetStyle::MONTH))
+        // .styles(ctx.theme.style(WidgetStyle::MONTH))
         .title_align(Alignment::Left)
         .day_styles(&date_styles)
         .show_weekdays()
@@ -164,27 +149,16 @@ fn render(
 
     Month::new()
         .locale(Locale::de_AT_euro)
-        .styles(ctx.theme.style(WidgetStyle::MONTH))
+        // .styles(ctx.theme.style(WidgetStyle::MONTH))
         .title_align(Alignment::Left)
         .day_styles(&date_styles)
         .show_weekdays()
         .block(Block::bordered().borders(Borders::TOP))
         .render(l2[3], buf, &mut state.calendar.months[2]);
 
-    Button::new("<<<")
-        .styles(ctx.theme.style(WidgetStyle::BUTTON))
-        .render(l4[1], buf, &mut state.prev);
-
-    Button::new(">>>")
-        .styles(ctx.theme.style(WidgetStyle::BUTTON))
-        .render(l4[3], buf, &mut state.next);
-
-    MenuLine::new()
-        .title("|/\\|")
-        .item_parsed("_Quit")
-        .title_style(Style::default().black().on_yellow())
-        .style(Style::default().black().on_dark_gray())
-        .render(l1[5], buf, &mut state.menu);
+    if let Some((start, end)) = state.calendar.selected() {
+        Line::from(format!("selected {:?} - {:?}", start, end)).render(l1[5], buf);
+    }
 
     Ok(())
 }
@@ -192,7 +166,7 @@ fn render(
 fn focus(state: &State) -> Focus {
     let mut builder = FocusBuilder::default();
     builder.widget(&state.calendar);
-    builder.widget(&state.menu);
+    builder.widget(&FocusFlag::new());
     let f = builder.build();
     f.enable_log();
     f
@@ -208,29 +182,6 @@ fn event(
     ctx.focus_outcome = focus.handle(event, Regular);
 
     try_flow!(state.calendar.handle(event, Regular));
-
-    try_flow!(match state.menu.handle(event, Regular) {
-        MenuOutcome::Activated(0) => {
-            ctx.quit = true;
-            Outcome::Changed
-        }
-        _ => Outcome::Continue,
-    });
-
-    try_flow!(match state.prev.handle(event, Regular) {
-        ButtonOutcome::Pressed => {
-            state.prev_month();
-            Outcome::Changed
-        }
-        r => r.into(),
-    });
-    try_flow!(match state.next.handle(event, Regular) {
-        ButtonOutcome::Pressed => {
-            state.next_month();
-            Outcome::Changed
-        }
-        r => r.into(),
-    });
 
     Ok(Outcome::Continue)
 }
