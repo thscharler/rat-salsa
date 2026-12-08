@@ -46,7 +46,17 @@ pub mod focus {
 }
 
 /// Layout calculations apart from ratatui/Layout.
-pub mod layout;
+pub mod layout {
+    pub use rat_layout::{
+        GenericLayout,
+        layout_dialog::{DialogItem, layout_dialog},
+        layout_edit::{EditConstraint, layout_edit},
+        layout_form::{BlockTag, FormLabel, FormWidget, LayoutForm},
+        layout_grid::{layout_as_grid, simple_grid},
+        layout_middle::layout_middle,
+        layout_outer::LayoutOuter,
+    };
+}
 
 /// Trait for relocatable widgets.
 /// See also [rat-reloc](https://docs.rs/rat-reloc/latest/rat_reloc/)

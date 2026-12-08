@@ -35,14 +35,15 @@ ratatui-crossterm = { version = "0.1" }
 
 rat-cursor = { workspace = true }
 rat-event = { workspace = true }
-rat-reloc = { workspace = true }
 rat-focus = { workspace = true }
 rat-ftable = { workspace = true }
 rat-ftable2 = { workspace = true }
-rat-text = { workspace = true }
+rat-layout = { workspace = true }
 rat-menu = { workspace = true }
-rat-scrolled = { workspace = true }
 rat-popup = { workspace = true }
+rat-reloc = { workspace = true }
+rat-scrolled = { workspace = true }
+rat-text = { workspace = true }
 
 [dev-dependencies]
 fern = "0.7"
