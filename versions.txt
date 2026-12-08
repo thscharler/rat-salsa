@@ -1,11 +1,12 @@
 Reference of crate-versions that work together:
 
+rat-cal:
 rat-cursor: 2.0.2
 rat-dialog: 2.0.3
 rat-event: 2.2.1
 rat-focus: 2.4.1
-rat-ftable: 2.3.3 -> 2.4.0
 rat-ftable2: 0.5.1 -> 0.6.0
+rat-ftable: 2.3.3 -> 2.4.0
 rat-layout: 0.1.0*
 rat-markdown: 0.8.0
 rat-menu: 3.3.0 -> 3.3.1
@@ -15,5 +16,5 @@ rat-salsa: 4.0.6 -> 4.0.7
 rat-scrolled: 2.0.3 -> 2.1.0
 rat-text: 3.2.0 -> 3.2.1
 rat-theme4: 4.5.5 -> 4.5.6
-rat-widget: 3.6.0 -> 3.7.0
 rat-widget-extra: 2.1.0
+rat-widget: 3.6.0 -> 3.7.0

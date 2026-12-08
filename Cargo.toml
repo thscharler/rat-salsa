@@ -1,6 +1,7 @@
 [workspace]
 resolver = "2"
 members = [
+    "rat-cal",
     "rat-cursor",
     "rat-dialog",
     "rat-event",
@@ -21,6 +22,7 @@ members = [
 ]
 
 [workspace.dependencies]
+rat-cal = { path = "rat-cal", version = "1.0" }
 rat-cursor = { path = "rat-cursor", version = "2.0" }
 rat-dialog = { path = "rat-dialog", version = "2.0" }
 rat-event = { path = "rat-event", version = "2.2" }

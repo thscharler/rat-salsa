@@ -1,3 +1,7 @@
+# 3.8.0
+
+* refactor: split off calendar widgets to rat-cal
+
 # 3.7.0
 
 * refactor: move layout related things to a separate crate.
