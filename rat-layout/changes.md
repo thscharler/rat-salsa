@@ -1,3 +1,7 @@
+# 1.0.0
+
+* palindrom
+
 # 0.1.0
 
 * refactor: moved from rat-widget, minimal
