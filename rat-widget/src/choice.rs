@@ -405,7 +405,9 @@ pub mod core {
         /// render while the value-list is still empty.
         /// Or because a divergent value is set here.
         ///
-        /// The starting value will be T::default().
+        /// Tries to find the selected index for the value,
+        /// and resets it to None if the value is not found
+        /// in the value list.
         pub fn set_value(&mut self, value: T) -> bool {
             let old_value = self.value.clone();
 
@@ -436,12 +438,19 @@ pub mod core {
             self.values.is_empty()
         }
 
+        /// Reset the default-value or T::default().
+        ///
+        /// Tries to find the selected index for the default-value,
+        /// and resets it to None if the value is not found
+        /// in the value list.
         pub fn clear(&mut self) -> bool {
             let old_selected = self.selected;
             let old_value = self.value.clone();
 
             if let Some(default_value) = &self.default_value {
                 self.value = default_value.clone();
+            } else {
+                self.value = T::default();
             }
 
             self.selected = self.values.iter().position(|v| *v == self.value);
