@@ -290,8 +290,8 @@ impl<'a> Checkbox<'a> {
     /// Length of the check
     fn check_len(&self) -> u16 {
         max(
-            self.true_str.content.graphemes(true).count(),
-            self.false_str.content.graphemes(true).count(),
+            unicode_display_width::width(&self.true_str.content),
+            unicode_display_width::width(&self.false_str.content),
         ) as u16
     }
 
@@ -305,7 +305,7 @@ impl<'a> Checkbox<'a> {
 
     /// Inherent height.
     pub fn height(&self) -> u16 {
-        self.text.height() as u16 + block_size(&self.block).height
+        max(1, self.text.height() as u16) + block_size(&self.block).height
     }
 }
 
@@ -434,6 +434,7 @@ impl RelocatableState for CheckboxState {
         self.area.relocate(shift, clip);
         self.inner.relocate(shift, clip);
         self.check_area.relocate(shift, clip);
+        self.text_area.relocate(shift, clip);
     }
 }
 
@@ -477,7 +478,7 @@ impl CheckboxState {
         self.checked
     }
 
-    /// Set checked value. Always sets default to false.
+    /// Set checked value.
     pub fn set_value(&mut self, checked: bool) -> bool {
         let old_value = self.checked;
         self.checked = checked;
@@ -506,8 +507,11 @@ impl HandleEvent<Event, Regular, CheckOutcome> for CheckboxState {
                     CheckOutcome::Value
                 }
                 ct_event!(keycode press Backspace) | ct_event!(keycode press Delete) => {
-                    self.set_value(self.default);
-                    CheckOutcome::Value
+                    if self.set_value(self.default) {
+                        CheckOutcome::Value
+                    } else {
+                        CheckOutcome::Unchanged
+                    }
                 }
                 _ => CheckOutcome::Continue,
             }
