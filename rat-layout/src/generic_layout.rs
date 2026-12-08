@@ -216,10 +216,12 @@ where
 
     /// First widget on the given page.
     pub fn first(&self, page: usize) -> Option<W> {
+        if self.page_size.height == 0 && page != 0 {
+            return None;
+        }
         if self.page_size.height == 0 {
             return self.rwidgets.get(&0).cloned();
         }
-
         for (idx, area) in self.widget_areas.iter().enumerate() {
             let test = (area.y / self.page_size.height) as usize;
             if page == test {
@@ -232,12 +234,12 @@ where
     /// Calculates the page of the widget.
     #[allow(clippy::question_mark)]
     pub fn page_of(&self, widget: W) -> Option<usize> {
-        if self.page_size.height == 0 {
-            return Some(0);
-        }
         let Some(idx) = self.try_index_of(widget) else {
             return None;
         };
+        if self.page_size.height == 0 {
+            return Some(0);
+        }
 
         Some((self.widget_areas[idx].y / self.page_size.height) as usize)
     }
@@ -451,14 +453,16 @@ where
     /// If the given layout uses the same widget-identifiers, they
     /// will simply overwrite existing ones.
     pub fn append(&mut self, pos: Position, mut layout: GenericLayout<W>) {
-        for (w, idx) in layout.widgets {
-            let new_idx = self.widget_areas.len();
-            self.widget_areas.push(place(layout.widget_areas[idx], pos));
-            self.labels.push(layout.labels[idx].take());
-            self.label_areas.push(place(layout.label_areas[idx], pos));
-            self.widgets.insert(w.clone(), new_idx);
-            self.rwidgets.insert(new_idx, w);
+        for idx in 0..layout.widget_areas.len() {
+            let w = layout.rwidgets.remove(&idx).expect("idx");
+            self.add(
+                w,
+                place(layout.widget_areas[idx], pos),
+                layout.labels[idx].take(),
+                place(layout.label_areas[idx], pos),
+            );
         }
+
         self.block_areas
             .extend(layout.block_areas.into_iter().map(|v| place(v, pos)));
         self.blocks.extend(layout.blocks);
