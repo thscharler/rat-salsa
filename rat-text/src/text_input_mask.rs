@@ -1538,6 +1538,10 @@ impl MaskedInputState {
 
     /// Set the text for a given section.
     /// The text-string is cut to size and filled with blanks if necessary.
+    ///
+    /// __Panic__
+    ///
+    /// Panics on out of bounds.
     pub fn set_section_text<S: Into<String>>(&mut self, section: u16, txt: S) {
         let mut txt = txt.into();
         for v in &self.mask {
