@@ -1,6 +1,8 @@
 # 3.2.1
 
 * doc: fix
+* refactor: remove HasFocus from LineNumberState, never focusable.
+* fix: possible panic with ilog10()
 
 # 3.2.0
 

@@ -1,3 +1,11 @@
+# 2.4.0
+
+* break(minor): change stored row-heights to u8.
+* fix: use inner instead of area.
+* fix: skip rendering hidden columns was wrong.
+  the temp buffer hid the fact that every cell has been rendered.
+* fix: textdata::Row::cells() needs to update the row-height
+
 # 2.3.3
 
 * fix: sync function names with ftable2
@@ -12,24 +20,24 @@
 
 # 2.3.0
 
-* feat: add *rat-ftable2* with a new API. 
+* feat: add *rat-ftable2* with a new API.
   It reuses some types and traits from rat-ftable.
-  * Adds TableOutcome::Header and TableOutcome::Footer
-  * Adds TableSelection::clear()
+    * Adds TableOutcome::Header and TableOutcome::Footer
+    * Adds TableSelection::clear()
 
 * fix scrolling behavior for scroll_to_pos().
 
-  * If the inner area is empty it uses the given position as offset.
-  This helps when setting the offset before the first render.
+    * If the inner area is empty it uses the given position as offset.
+      This helps when setting the offset before the first render.
 
-  * add Table::varying_heights().
-  If this is set, then the individual row-heights for all the 
-  rows are stored as part of the state. If this flag is not used, 
-  the height of the last rendered row is stored in the state.
+    * add Table::varying_heights().
+      If this is set, then the individual row-heights for all the
+      rows are stored as part of the state. If this flag is not used,
+      the height of the last rendered row is stored in the state.
 
-  This information is used in scroll_to_row() to ensure that the 
+  This information is used in scroll_to_row() to ensure that the
   row is made fully visible.
-  
+
   TableState::items_removed(), items_added() and rows_changed()
   fix the row-height data too.
 
@@ -39,15 +47,15 @@
 
 # 2.1.0
 
-* feat: TableSelection::validate_rows(), validate_cols(), items_added() and items_removed() 
-  validate_rows/cols() is called after rendering and clips the selection 
+* feat: TableSelection::validate_rows(), validate_cols(), items_added() and items_removed()
+  validate_rows/cols() is called after rendering and clips the selection
   to the number of rows.
   items_added() and items_removed() is called from the same functions of Table
-  and allows updating the selection.  
+  and allows updating the selection.
 
 # 2.0.3
 
-* fix: empty table rendered even if the inner rect is_empty(). 
+* fix: empty table rendered even if the inner rect is_empty().
   happened when being used in a Split.
 
 # 2.0.2

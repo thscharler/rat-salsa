@@ -1,3 +1,15 @@
+# 0.6.0
+
+* fix: possible overflow
+* fix: ctx.row not set for all cases.
+* fix: state.row_heights.push() must account for varying row-heights.
+* fix: use inner area instead of area in a few cases.
+* fix: possible division by 0
+* fix: skip rendering hidden columns was wrong.
+  the temp buffer hid the fact that every cell has been rendered.
+* refactor: change stored row-heights to u8 and fix related stuff.
+* feat: TableEditState::clear() needs to stop the editor for completeness.
+
 # 0.5.1
 
 * feat: add free functions for event-handling

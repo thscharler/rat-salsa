@@ -5,6 +5,7 @@
 * fix: items_removed() should shrink the removed area and drag
   the offset to the start.
 * feat: expose layout() fn
+* tests: add
 
 # 2.0.3
 

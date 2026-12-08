@@ -1,3 +1,8 @@
+# 4.0.7
+
+* fix: make error-handling water-tight and aggressively
+  try to restore the terminal state even when some errors occur.
+
 # 4.0.6
 
 * fix: Remove Popup event handling.

@@ -1,3 +1,8 @@
+# 3.3.1
+
+* fix: verify selection before indexing
+* fix: verify byte indexes into span.
+
 # 3.3.0
 
 * feat: add flip_focus()

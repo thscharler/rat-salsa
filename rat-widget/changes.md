@@ -1,3 +1,20 @@
+# 3.7.0
+
+* refactor: move layout related things to a separate crate.
+* fix: Month: some bounds check
+
+## rat-theme4
+
+* fix: parsing bugs
+
+## rat-layout
+
+* new crate, moved layout calculations from rat-widget there.
+
+## rat-ftable
+
+* minor break: stored row-heights are now u8.
+
 # 3.6.0
 
 * feat: add RightOrLeft and LeftOrRight constraints to PopupCore.
