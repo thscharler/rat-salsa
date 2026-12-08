@@ -93,8 +93,6 @@ A collections of uncommon widgets
 
 [refRatTable]: https://docs.rs/rat-ftable
 
-[refRatTextArea]: textarea/index.html
-
 [refGitHubWidget]: https://github.com/thscharler/rat-salsa/blob/master/rat-widget/examples
 
 [refRatWidgetExtra]: https://docs.rs/rat-widget-extra
