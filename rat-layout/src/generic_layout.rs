@@ -159,6 +159,10 @@ where
     }
 
     /// Add widget + label areas.
+    ///
+    /// __Note__
+    ///
+    /// Will overwrite the values for key if it already exists.
     pub fn add(
         &mut self, //
         key: W,
@@ -166,12 +170,18 @@ where
         label: Option<Cow<'static, str>>,
         label_area: Rect,
     ) {
-        let idx = self.widget_areas.len();
-        self.widgets.insert(key.clone(), idx);
-        self.rwidgets.insert(idx, key);
-        self.widget_areas.push(area);
-        self.labels.push(label);
-        self.label_areas.push(label_area);
+        if let Some(idx) = self.widgets.get(&key).copied() {
+            self.widget_areas[idx] = area;
+            self.labels[idx] = label;
+            self.label_areas[idx] = label_area;
+        } else {
+            let idx = self.widget_areas.len();
+            self.widgets.insert(key.clone(), idx);
+            self.rwidgets.insert(idx, key);
+            self.widget_areas.push(area);
+            self.labels.push(label);
+            self.label_areas.push(label_area);
+        }
     }
 
     /// Add a block.
@@ -206,6 +216,10 @@ where
 
     /// First widget on the given page.
     pub fn first(&self, page: usize) -> Option<W> {
+        if self.page_size.height == 0 {
+            return self.rwidgets.get(&0).cloned();
+        }
+
         for (idx, area) in self.widget_areas.iter().enumerate() {
             let test = (area.y / self.page_size.height) as usize;
             if page == test {
@@ -218,6 +232,9 @@ where
     /// Calculates the page of the widget.
     #[allow(clippy::question_mark)]
     pub fn page_of(&self, widget: W) -> Option<usize> {
+        if self.page_size.height == 0 {
+            return Some(0);
+        }
         let Some(idx) = self.try_index_of(widget) else {
             return None;
         };
