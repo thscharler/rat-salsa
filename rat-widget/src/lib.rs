@@ -1,12 +1,4 @@
 #![doc = include_str!("../readme.md")]
-//
-#![allow(clippy::collapsible_else_if)]
-#![allow(clippy::collapsible_if)]
-#![allow(clippy::if_same_then_else)]
-#![allow(clippy::clone_on_copy)]
-#![allow(clippy::assigning_clones)]
-#![allow(clippy::question_mark)]
-#![allow(clippy::uninlined_format_args)]
 
 pub mod event {
     //!
@@ -17,7 +9,6 @@ pub mod event {
     pub use rat_event::*;
 
     pub use crate::button::event::ButtonOutcome;
-    pub use crate::calendar::event::CalOutcome;
     pub use crate::checkbox::event::CheckOutcome;
     pub use crate::choice::event::ChoiceOutcome;
     pub use crate::combobox::event::ComboboxOutcome;
@@ -26,6 +17,7 @@ pub mod event {
     pub use crate::radio::event::RadioOutcome;
     pub use crate::slider::event::SliderOutcome;
     pub use crate::tabbed::event::TabbedOutcome;
+    pub use rat_cal::event::CalOutcome;
     pub use rat_ftable::event::{DoubleClickOutcome, EditOutcome, TableOutcome};
     pub use rat_ftable2::event::{
         DoubleClickOutcome as DoubleClickOutcome2, TableOutcome as TableOutcome2,
