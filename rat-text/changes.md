@@ -1,7 +1,11 @@
+# 3.2.1
+
+* doc: fix
+
 # 3.2.0
 
 * fix: a change in format_num_pattern lead to the leading 0 being
-  left visible. 
+  left visible.
 * feat: add overwrite_text() as a proper function.
 
 # 3.1.5
