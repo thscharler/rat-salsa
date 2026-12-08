@@ -37,6 +37,7 @@ use format_num_pattern::NumberFormat;
 use rat_cursor::HasScreenCursor;
 use rat_event::util::MouseFlags;
 use rat_event::{HandleEvent, MouseOnly, Outcome, Regular};
+use rat_focus::{FocusBuilder, FocusFlag, HasFocus};
 use rat_reloc::RelocatableState;
 use ratatui_core::buffer::Buffer;
 use ratatui_core::layout::Rect;
@@ -85,7 +86,7 @@ pub struct LineNumberStyle {
 }
 
 /// State
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct LineNumberState {
     pub area: Rect,
     pub inner: Rect,
@@ -95,6 +96,9 @@ pub struct LineNumberState {
 
     /// Helper for mouse.
     pub mouse: MouseFlags,
+
+    /// Focus
+    pub focus: FocusFlag,
 
     pub non_exhaustive: NonExhaustive,
 }
@@ -379,8 +383,34 @@ impl Default for LineNumberState {
             inner: Default::default(),
             start: 0,
             mouse: Default::default(),
+            focus: Default::default(),
             non_exhaustive: NonExhaustive,
         }
+    }
+}
+
+impl Clone for LineNumberState {
+    fn clone(&self) -> Self {
+        Self {
+            area: self.area,
+            inner: self.inner,
+            start: self.start,
+            mouse: Default::default(),
+            focus: self.focus.new_instance(),
+            non_exhaustive: NonExhaustive,
+        }
+    }
+}
+
+impl HasFocus for LineNumberState {
+    fn build(&self, _: &mut FocusBuilder) {}
+
+    fn focus(&self) -> FocusFlag {
+        self.focus.clone()
+    }
+
+    fn area(&self) -> Rect {
+        self.area
     }
 }
 
