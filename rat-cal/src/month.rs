@@ -871,6 +871,16 @@ impl MonthState<SingleSelection> {
 }
 
 impl MonthState<RangeSelection> {
+    /// Full selection as (anchor, lead)
+    pub fn selected(&self) -> Option<(NaiveDate, NaiveDate)> {
+        self.selection.borrow().selected()
+    }
+
+    /// Selection anchor
+    pub fn anchor_selection(&self) -> Option<NaiveDate> {
+        self.selection.borrow().anchor_selection()
+    }
+
     /// Removes all selection.
     pub fn clear_selection(&mut self) {
         self.selection.borrow_mut().clear();
