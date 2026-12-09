@@ -40,7 +40,47 @@ impl Default for TodayPolicy {
     }
 }
 
-/// todo: doc
+/// Renders a calendar widget with N months.
+///
+/// It's quite flexible in the layout of the calendar.
+/// * Define the grid with 2 [Layouts](ratatui_core::layout::Layout)
+/// * Just stack the months tightly in a MxN grid with some spacing.
+/// * Give it a list with the areas.
+///
+/// The Direction says whether the grid is filled horizontally
+/// or vertically with Month widgets.
+///
+/// All Month parameters can be set and will be passed through
+/// to each Month.
+///
+/// ```
+/// # use ratatui_core::buffer::Buffer;
+/// # use ratatui_core::layout::{Alignment, Constraint, Direction, Layout, Rect};
+/// # use ratatui_core::style::Style;
+/// # use ratatui_core::text::Line;
+/// # use ratatui_core::widgets::{StatefulWidget, Widget};
+/// # use ratatui_crossterm::crossterm::event::Event;
+/// # use ratatui_widgets::block::Block;
+/// # use ratatui_widgets::borders::Borders;
+///
+///  let mut state_calendar = CalendarState::<12>::default();
+///
+///   Calendar::new()
+///         .stack((4, 3), (1, 0))
+///         .direction(Direction::Vertical)
+///         .step(12)
+///         .today_policy(TodayPolicy::Year)
+///         .locale(Locale::de_AT_euro)
+///         .styles(ctx.theme.style(WidgetStyle::MONTH))
+///         .day_styles(&date_styles)
+///         .month_block(Block::bordered().borders(Borders::TOP))
+///         .render(l1[1][3], buf, &mut state_calendar);
+/// ```
+/// Creates a 4x3 grid and fills it vertically (Jan-Mar are the first column).
+/// When navigating it will always jump by a full year. Add some basic
+/// styling and localized month names. Then add some special dates with
+/// their own style. And give each Month a nice line on top.
+///
 #[derive(Debug)]
 pub struct Calendar<'a, const N: usize, Selection> {
     home: Option<TodayPolicy>,
@@ -59,9 +99,12 @@ pub struct Calendar<'a, const N: usize, Selection> {
     style: Style,
 }
 
-/// A struct that contains an array of MonthState to get a true calendar
-/// behaviour. There is no Widget for this, the exact layout is left
-/// to the user. This takes care of all the rest.
+/// A struct that contains an array of MonthState to get true calendar
+/// behaviour.
+///
+/// * Seamlessly move and select over multiple months.
+/// * Acts as a unit in regard to focus-handling instead of
+///   a list of Month widgets.
 ///
 /// ## Key navigation
 ///

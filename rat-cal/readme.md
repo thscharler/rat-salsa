@@ -16,18 +16,18 @@ Calendar widgets for ratatui.
 
 Widget for a single month.
 
-* ~~Calendar~~
+* Calendar<N>
 
-No calendar-widget, but there is a CalendarState that can
-synchronize behavior for several month widgets.
+A calendar widget with very flexible layout.
+N is the number of months it will display.
 
 * Calendar3
 
-A calendar for 3 months in a row or column.
+A specialized calendar for 3 months in a row or column.
 
-* Calendar12
+## Key navigation
 
-A calendar for a full year.
+crossterm is included.
 
 ## Selection
 
