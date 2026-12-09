@@ -128,7 +128,7 @@ impl<const N: usize, Selection> HasFocus for CalendarState<N, Selection> {
             if i == self.primary_idx {
                 builder.widget(v); // regular widget
             } else {
-                builder.leaf_with_flags(v.focus(), v.area(), v.area_z(), Navigation::Leave)
+                builder.widget_navigate(v, Navigation::Mouse);
             }
         }
         builder.end(tag);
