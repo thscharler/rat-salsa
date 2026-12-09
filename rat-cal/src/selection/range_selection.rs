@@ -537,27 +537,3 @@ impl<const N: usize> HandleEvent<Event, MouseOnly, CalOutcome>
         }
     }
 }
-
-fn is_first_day_of_month(date: NaiveDate) -> bool {
-    date.day() == 1
-}
-
-fn is_last_day_of_month(date: NaiveDate) -> bool {
-    date.month() != (date + Days::new(1)).month()
-}
-
-fn first_day_of_month(date: NaiveDate) -> NaiveDate {
-    date.with_day(1).expect("date")
-}
-
-fn last_day_of_month(date: NaiveDate) -> NaiveDate {
-    date.with_day(1).expect("date") + Months::new(1) - Days::new(1)
-}
-
-fn is_same_month(start: NaiveDate, end: NaiveDate) -> bool {
-    start.year() == end.year() && start.month() == end.month()
-}
-
-fn is_same_week(start: NaiveDate, end: NaiveDate) -> bool {
-    start.iso_week() == end.iso_week()
-}

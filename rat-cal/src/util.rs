@@ -1,6 +1,7 @@
 //!
 //! Small helpers.
 //!
+use chrono::{Datelike, Days, Months, NaiveDate};
 use ratatui_core::layout::{Rect, Size};
 use ratatui_core::style::Style;
 use ratatui_widgets::block::{Block, BlockExt};
@@ -28,4 +29,28 @@ pub(crate) fn revert_style(mut style: Style) -> Style {
     } else {
         style.black().on_white()
     }
+}
+
+pub(crate) fn is_first_day_of_month(date: NaiveDate) -> bool {
+    date.day() == 1
+}
+
+pub(crate) fn is_last_day_of_month(date: NaiveDate) -> bool {
+    date.month() != (date + Days::new(1)).month()
+}
+
+pub(crate) fn first_day_of_month(date: NaiveDate) -> NaiveDate {
+    date.with_day(1).expect("date")
+}
+
+pub(crate) fn last_day_of_month(date: NaiveDate) -> NaiveDate {
+    date.with_day(1).expect("date") + Months::new(1) - Days::new(1)
+}
+
+pub(crate) fn is_same_month(start: NaiveDate, end: NaiveDate) -> bool {
+    start.year() == end.year() && start.month() == end.month()
+}
+
+pub(crate) fn is_same_week(start: NaiveDate, end: NaiveDate) -> bool {
+    start.iso_week() == end.iso_week()
 }
