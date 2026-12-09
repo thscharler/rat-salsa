@@ -474,7 +474,10 @@ impl<const N: usize> HandleEvent<Event, Regular, CalOutcome> for CalendarState<N
             if self.is_focused() {
                 match event {
                     ct_event!(key press CONTROL-'a') => {
-                        if self.select_month(self.months[self.primary_idx()].start_date(), false) {
+                        if self.select_month_by_date(
+                            self.months[self.primary_idx()].start_date(),
+                            false,
+                        ) {
                             CalOutcome::Selected
                         } else {
                             CalOutcome::Continue
