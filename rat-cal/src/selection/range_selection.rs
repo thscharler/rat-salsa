@@ -334,6 +334,7 @@ impl HandleEvent<Event, MouseOnly, CalOutcome> for MonthState<RangeSelection> {
         if self.is_obscured() {
             return CalOutcome::Continue;
         }
+
         let mut r = match event {
             ct_event!(mouse any for m)
                 if self.mouse.drag(
@@ -393,7 +394,18 @@ impl HandleEvent<Event, MouseOnly, CalOutcome> for MonthState<RangeSelection> {
         r = r.or_else(|| match event {
             ct_event!(mouse down Left for x, y) => {
                 if let Some(sel) = item_at(&self.area_weeks, *x, *y) {
-                    self.select_week(sel, false)
+                    let r = self.select_week(sel, false);
+                    if r == CalOutcome::Selected {
+                        if let Some((anchor, lead)) = self.selected()
+                            && is_same_week(anchor, lead)
+                        {
+                            // ensure the lead is within this month's bounds.
+                            if lead < self.start_date() || lead > self.end_date() {
+                                self.selection.borrow_mut().select((lead, anchor));
+                            }
+                        }
+                    }
+                    r
                 } else if let Some(sel) = item_at(&self.area_days, *x, *y) {
                     self.select_day(sel, false)
                 } else {
