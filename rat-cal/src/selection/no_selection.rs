@@ -86,17 +86,11 @@ impl<const N: usize> HandleEvent<Event, MouseOnly, CalOutcome> for CalendarState
             return CalOutcome::Continue;
         }
 
-        let all_areas = self
-            .months
-            .iter()
-            .map(|v| v.area)
-            .reduce(|v, w| v.union(w))
-            .unwrap_or_default();
         match event {
-            ct_event!(scroll up for x,y) if all_areas.contains((*x, *y).into()) => {
+            ct_event!(scroll up for x,y) if self.area.contains((*x, *y).into()) => {
                 self.scroll_back(self.step())
             }
-            ct_event!(scroll down for x,y) if all_areas.contains((*x, *y).into()) => {
+            ct_event!(scroll down for x,y) if self.area.contains((*x, *y).into()) => {
                 self.scroll_forward(self.step())
             }
             _ => CalOutcome::Continue,

@@ -4,6 +4,7 @@ use chrono::NaiveDate;
 use rat_event::util::item_at;
 use rat_event::{ConsumedEvent, HandleEvent, MouseOnly, Regular, ct_event, event_flow};
 use rat_focus::HasFocus;
+use ratatui_core::layout::Position;
 use ratatui_crossterm::crossterm::event::Event;
 
 /// Can select a single date.
@@ -127,28 +128,24 @@ impl<const N: usize> HandleEvent<Event, MouseOnly, CalOutcome>
     for CalendarState<N, SingleSelection>
 {
     fn handle(&mut self, event: &Event, _qualifier: MouseOnly) -> CalOutcome {
+        if self.gained_focus() {
+            for i in 0..self.months.len() {
+                if self.months[i].gained_focus() {
+                    self.set_primary_idx(i);
+                    break;
+                }
+            }
+        }
+
         if self.is_obscured() {
             return CalOutcome::Continue;
         }
 
-        for i in 0..self.months.len() {
-            if self.months[i].gained_focus() {
-                self.set_primary_idx(i);
-                break;
-            }
-        }
-
-        let all_areas = self
-            .months
-            .iter()
-            .map(|v| v.area)
-            .reduce(|v, w| v.union(w))
-            .unwrap_or_default();
         match event {
-            ct_event!(scroll up for x,y) if all_areas.contains((*x, *y).into()) => {
+            ct_event!(scroll up for x,y) if self.area.contains((*x, *y).into()) => {
                 self.scroll_back(self.step())
             }
-            ct_event!(scroll down for x,y) if all_areas.contains((*x, *y).into()) => {
+            ct_event!(scroll down for x,y) if self.area.contains((*x, *y).into()) => {
                 self.scroll_forward(self.step())
             }
             _ => CalOutcome::Continue,
