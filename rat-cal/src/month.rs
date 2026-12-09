@@ -950,13 +950,10 @@ impl MonthState<RangeSelection> {
 
     /// Select previous day.
     pub fn prev_day(&mut self, n: usize, extend: bool) -> CalOutcome {
-        let base_start = self.start_date();
-        let base_end = self.end_date();
-
         let date = if let Some(date) = self.selection.lead_selection() {
-            if date >= base_start && date <= base_end {
+            if date >= self.start_date() && date <= self.end_date() {
                 date - Days::new(n as u64)
-            } else if date < base_start {
+            } else if date < self.start_date() {
                 self.start_date()
             } else {
                 self.end_date()
@@ -978,13 +975,10 @@ impl MonthState<RangeSelection> {
 
     /// Select previous day.
     pub fn next_day(&mut self, n: usize, extend: bool) -> CalOutcome {
-        let base_start = self.start_date();
-        let base_end = self.end_date();
-
         let date = if let Some(date) = self.selection.lead_selection() {
-            if date >= base_start && date <= base_end {
+            if date >= self.start_date() && date <= self.end_date() {
                 date + Days::new(n as u64)
-            } else if date < base_start {
+            } else if date < self.start_date() {
                 self.start_date()
             } else {
                 self.end_date()
@@ -1006,19 +1000,16 @@ impl MonthState<RangeSelection> {
 
     /// Select previous week.
     pub fn prev_week(&mut self, n: usize, extend: bool) -> CalOutcome {
-        let base_start = self.start_date();
-        let base_end = self.end_date();
-
         if let Some(date) = self.selection.lead_selection() {
-            let new_date = if date >= base_start && date <= base_end {
+            let new_date = if date >= self.start_date() && date <= self.end_date() {
                 date - Days::new(7 * n as u64)
-            } else if date < base_start {
+            } else if date < self.start_date() {
                 self.start_date()
             } else {
                 self.end_date()
             };
             let new_date_end = new_date.week(Weekday::Mon).last_day();
-            if new_date_end >= base_start && new_date_end <= base_end {
+            if new_date_end >= self.start_date() && new_date_end <= self.end_date() {
                 if self.selection.borrow_mut().select_week(new_date, extend) {
                     CalOutcome::Selected
                 } else {
@@ -1039,14 +1030,11 @@ impl MonthState<RangeSelection> {
 
     /// Select previous day.
     pub fn next_week(&mut self, n: usize, extend: bool) -> CalOutcome {
-        let start = self.start_date();
-        let end = self.end_date();
-
         let new_date = if let Some(date) = self.selection.lead_selection() {
             let date_end = date.week(Weekday::Mon).last_day();
-            if date_end >= start && date_end <= end {
+            if date_end >= self.start_date() && date_end <= self.end_date() {
                 date + Days::new(7 * n as u64)
-            } else if date_end < start {
+            } else if date_end < self.start_date() {
                 self.start_date()
             } else {
                 self.end_date()
@@ -1055,7 +1043,7 @@ impl MonthState<RangeSelection> {
             self.start_date()
         };
 
-        if new_date >= start && new_date <= end {
+        if new_date >= self.start_date() && new_date <= self.end_date() {
             if self.selection.borrow_mut().select_week(new_date, extend) {
                 CalOutcome::Selected
             } else {
