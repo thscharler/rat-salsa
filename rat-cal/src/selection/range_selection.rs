@@ -10,6 +10,7 @@ use rat_event::util::item_at;
 use rat_event::{ConsumedEvent, event_flow};
 use rat_event::{HandleEvent, MouseOnly, Regular, ct_event};
 use rat_focus::HasFocus;
+use ratatui_core::layout::Position;
 use ratatui_crossterm::crossterm::event::Event;
 use std::ops::RangeInclusive;
 
@@ -356,12 +357,19 @@ impl HandleEvent<Event, MouseOnly, CalOutcome> for MonthState<RangeSelection> {
                     } else {
                         let mut r = CalOutcome::Continue;
 
+                        // When dragged above the month area the selection
+                        // is extended to the first of month.
+                        //
+                        // Checks against the title-area + weekdays and
+                        // the part of the first week that has no dates.
                         let mut above = self.area_cal;
                         above.y -= 2;
                         above.height = 3;
                         if above.contains((m.column, m.row).into()) {
                             r = self.select_day(0, true);
                         } else {
+                            // similar but below the Month.
+                            // last week area plus 1.
                             let mut below = self.area_cal;
                             below.y = below.bottom().saturating_sub(1);
                             below.height = 2;
@@ -372,25 +380,11 @@ impl HandleEvent<Event, MouseOnly, CalOutcome> for MonthState<RangeSelection> {
                         r
                     }
                 } else if self.mouse.drag.get() == Some(1) {
-                    if let Some(sel) = item_at(&self.area_weeks, m.column, m.row) {
+                    // use the full area for a week including the dates.
+                    if let Some(sel) = item_at(&self.area_weeks_full, m.column, m.row) {
                         self.select_week(sel, true)
                     } else {
-                        let mut r = CalOutcome::Continue;
-
-                        let mut above = self.area_weeknum;
-                        above.y -= 2;
-                        above.height = 3;
-                        if above.contains((m.column, m.row).into()) {
-                            r = self.select_week(0, true);
-                        } else {
-                            let mut below = self.area_cal;
-                            below.y = below.bottom().saturating_sub(1);
-                            below.height = 2;
-                            if below.contains((m.column, m.row).into()) {
-                                r = self.select_week(self.end_date().day0() as usize, true);
-                            }
-                        }
-                        r
+                        CalOutcome::Continue
                     }
                 } else {
                     CalOutcome::Continue
@@ -416,6 +410,8 @@ impl HandleEvent<Event, MouseOnly, CalOutcome> for MonthState<RangeSelection> {
                     r
                 } else if let Some(sel) = item_at(&self.area_days, *x, *y) {
                     self.select_day(sel, false)
+                } else if self.area.contains(Position::new(*x, *y)) {
+                    self.select_first(false)
                 } else {
                     CalOutcome::Continue
                 }
