@@ -786,6 +786,33 @@ impl MonthState<SingleSelection> {
         }
     }
 
+    /// Select a week by index.
+    pub fn select_week(&mut self, n: usize) -> CalOutcome {
+        if n < self.week_len() {
+            let date = (self.start_date() + Days::new(7 * n as u64))
+                .week(Weekday::Mon)
+                .first_day();
+            if date < self.start_date() {
+                self.selection.borrow_mut().select(self.start_date());
+            } else {
+                self.selection.borrow_mut().select(date);
+            }
+            CalOutcome::Selected
+        } else {
+            CalOutcome::Continue
+        }
+    }
+
+    /// Select the last day of the month.
+    pub fn select_first(&mut self) -> CalOutcome {
+        let date = self.start_date();
+        if self.selection.borrow_mut().select(date) {
+            CalOutcome::Selected
+        } else {
+            CalOutcome::Continue
+        }
+    }
+
     /// Select the last day of the month.
     pub fn select_last(&mut self) -> CalOutcome {
         let date = self.end_date();
