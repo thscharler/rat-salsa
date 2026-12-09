@@ -77,11 +77,14 @@ impl HandleEvent<Event, MouseOnly, CalOutcome> for MonthState<SingleSelection> {
             ct_event!(mouse drag Left for x, y) | ct_event!(mouse down Left for x, y) => {
                 if let Some(sel) = item_at(&self.area_days, *x, *y) {
                     self.select_day(sel)
+                } else if let Some(sel) = item_at(&self.area_weeks, *x, *y) {
+                    self.select_week(sel)
+                } else if self.area.contains(Position::new(*x, *y)) {
+                    self.select_first()
                 } else {
                     CalOutcome::Continue
                 }
             }
-
             _ => CalOutcome::Continue,
         }
     }
