@@ -61,6 +61,10 @@ impl CalendarSelection for RangeSelection {
 }
 
 impl RangeSelection {
+    pub fn anchor_selection(&self) -> Option<NaiveDate> {
+        self.anchor
+    }
+
     /// Clear the selection.
     pub fn clear(&mut self) {
         self.anchor = None;
