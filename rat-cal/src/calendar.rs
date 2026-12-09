@@ -231,7 +231,14 @@ impl<const N: usize, Selection> CalendarState<N, Selection> {
         self.step
     }
 
-    /// How should move_to_today() work.
+    /// Determines how move_to() and move_to_today() work.
+    ///
+    /// * Index(n) - ensures the date is visible at the
+    /// given month index.
+    /// * Year - ensures the correct year is shown and
+    /// selects the matching month.
+    ///
+    /// Default is Index(0).
     pub fn set_today_policy(&mut self, home: TodayPolicy) {
         if let TodayPolicy::Index(idx) = home {
             assert!(idx < self.months.len());
@@ -239,7 +246,14 @@ impl<const N: usize, Selection> CalendarState<N, Selection> {
         self.home = home;
     }
 
-    /// How should move_to_today() work.
+    /// Determines how move_to() and move_to_today() work.
+    ///
+    /// * Index(n) - ensures the date is visible at the
+    /// given month index.
+    /// * Year - ensures the correct year is shown and
+    /// selects the matching month.
+    ///
+    /// Default is Index(0).
     pub fn today_policy(&mut self) -> TodayPolicy {
         self.home
     }
