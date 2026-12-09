@@ -35,10 +35,25 @@ impl Default for TodayPolicy {
     }
 }
 
-///
 /// A struct that contains an array of MonthState to get a true calendar
 /// behaviour. There is no Widget for this, the exact layout is left
 /// to the user. This takes care of all the rest.
+///
+/// ## Key navigation
+///
+/// * Arrow and page keys work.
+/// * Ctrl+Home centers the calendar on today.
+///
+/// __RangeSelection__
+///
+/// With RangeSelection there is an extra navigation axis.
+///
+/// With Alt+Up/Alt+Down you can move week-wise and have the full
+/// week selected. Shift+Alt+Up/Shift+Alt+Down selects on a
+/// weekly basis.
+///
+/// On the same logic Shift+PageUp/Shift+PageDown selects full
+/// months.
 ///
 /// __Panic__
 ///
@@ -139,6 +154,7 @@ impl<const N: usize, Selection> HasFocus for CalendarState<N, Selection> {
     }
 
     fn area(&self) -> Rect {
+        // container has no area
         Rect::default()
     }
 }
