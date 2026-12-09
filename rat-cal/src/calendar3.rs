@@ -195,13 +195,7 @@ where
         match self.direction {
             Direction::Horizontal => {
                 let width = self.months[0].width();
-                let height = self
-                    .months
-                    .iter()
-                    .enumerate()
-                    .map(|(i, v)| v.height(&state.months[i]))
-                    .max()
-                    .expect("height");
+                let height = self.months[0].height_all();
 
                 let mut area = Rect::new(area.x, area.y, width, height);
                 for i in 0..3 {
@@ -212,10 +206,10 @@ where
             }
             Direction::Vertical => {
                 let width = self.months[0].width();
+                let height = self.months[0].height_all();
 
-                let mut area = Rect::new(area.x, area.y, width, 0);
+                let mut area = Rect::new(area.x, area.y, width, height);
                 for i in 0..3 {
-                    area.height = self.months[i].height(&state.months[i]);
                     let month_area = area.intersection(state.area);
                     mem::take(&mut self.months[i]).render(month_area, buf, &mut state.months[i]);
                     area.y += area.height + 1;
