@@ -10,7 +10,7 @@ use rat_event::util::MouseFlagsN;
 use rat_focus::{FocusBuilder, FocusFlag, HasFocus};
 use rat_reloc::RelocatableState;
 use ratatui_core::buffer::Buffer;
-use ratatui_core::layout::{Alignment, Rect, Size};
+use ratatui_core::layout::{Alignment, Rect};
 use ratatui_core::style::{Style, Styled};
 use ratatui_core::text::{Line, Span};
 use ratatui_core::widgets::{StatefulWidget, Widget};
@@ -80,6 +80,8 @@ pub struct Month<'a, Selection> {
     hide_month: bool,
     /// Show week days above
     hide_weekdays: bool,
+    /// Show week numbers left
+    hide_week_numbers: bool,
 
     /// Locale
     loc: chrono::Locale,
@@ -146,6 +148,7 @@ impl<Selection> Default for Month<'_, Selection> {
             hide_year: Default::default(),
             hide_month: Default::default(),
             hide_weekdays: Default::default(),
+            hide_week_numbers: Default::default(),
             block: Default::default(),
             loc: Default::default(),
             phantom: PhantomData,
@@ -239,6 +242,22 @@ impl<'a, Selection> Month<'a, Selection> {
     #[inline]
     pub fn show_weekdays(mut self) -> Self {
         self.hide_weekdays = false;
+        self
+    }
+
+    /// Show week numbers.
+    /// Default is show.
+    #[inline]
+    pub fn show_week_numbers(mut self) -> Self {
+        self.hide_week_numbers = false;
+        self
+    }
+
+    /// Hide week numbers.
+    /// Default is show.
+    #[inline]
+    pub fn hide_week_numbers(mut self) -> Self {
+        self.hide_week_numbers = true;
         self
     }
 
@@ -339,7 +358,11 @@ impl<'a, Selection> Month<'a, Selection> {
     /// Inherent width of the widget.
     #[inline]
     pub fn width(&self) -> u16 {
-        8 * 3 + block_size(&self.block).width
+        if self.hide_week_numbers {
+            7 * 3 + block_size(&self.block).width
+        } else {
+            8 * 3 + block_size(&self.block).width
+        }
     }
 
     /// Inherent height for the widget, reserves enough
@@ -474,6 +497,8 @@ fn render_ref<Selection: CalendarSelection>(
     state.inner = block.inner(area);
     block.render(area, buf);
 
+    // calendar rendering
+
     let month = day.month();
     let mut w = 0;
     let mut x = state.inner.x;
@@ -505,12 +530,15 @@ fn render_ref<Selection: CalendarSelection>(
     state.area_weeknum = Rect::new(x, y, 3, state.week_len() as u16);
 
     // first line may omit a few days
-    state.area_weeks[w] = Rect::new(x, y, 2, 1).intersection(state.inner);
-    Span::from(day.format_localized("%V", widget.loc).to_string())
-        .style(week_style)
-        .render(state.area_weeks[w], buf);
-
-    x += 3;
+    if !widget.hide_week_numbers {
+        state.area_weeks[w] = Rect::new(x, y, 2, 1).intersection(state.inner);
+        Span::from(day.format_localized("%V", widget.loc).to_string())
+            .style(week_style)
+            .render(state.area_weeks[w], buf);
+        x += 3;
+    } else {
+        state.area_weeks[w] = Rect::new(x, y, 0, 1).intersection(state.inner);
+    }
 
     for wd in [
         Weekday::Mon,
@@ -549,12 +577,15 @@ fn render_ref<Selection: CalendarSelection>(
     y += 1;
 
     while month == day.month() {
-        state.area_weeks[w] = Rect::new(x, y, 2, 1).intersection(state.inner);
-        Span::from(day.format_localized("%V", widget.loc).to_string())
-            .style(week_style)
-            .render(state.area_weeks[w], buf);
-
-        x += 3;
+        if !widget.hide_week_numbers {
+            state.area_weeks[w] = Rect::new(x, y, 2, 1).intersection(state.inner);
+            Span::from(day.format_localized("%V", widget.loc).to_string())
+                .style(week_style)
+                .render(state.area_weeks[w], buf);
+            x += 3;
+        } else {
+            state.area_weeks[w] = Rect::new(x, y, 0, 1).intersection(state.inner);
+        }
 
         for wd in [
             Weekday::Mon,
