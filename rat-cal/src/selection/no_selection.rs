@@ -41,6 +41,7 @@ impl HandleEvent<Event, MouseOnly, CalOutcome> for MonthState<NoSelection> {
 
 impl<const N: usize> HandleEvent<Event, Regular, CalOutcome> for CalendarState<N, NoSelection> {
     fn handle(&mut self, event: &Event, _qualifier: Regular) -> CalOutcome {
+        // handle events in bounds of one month
         let mut r = 'f: {
             for month in &mut self.months {
                 let r = month.handle(event, Regular);
@@ -52,6 +53,7 @@ impl<const N: usize> HandleEvent<Event, Regular, CalOutcome> for CalendarState<N
             CalOutcome::Continue
         };
 
+        // handle events spanning multiple months
         r = r.or_else(|| {
             if self.is_focused() {
                 match event {

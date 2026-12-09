@@ -430,6 +430,7 @@ impl HandleEvent<Event, MouseOnly, CalOutcome> for MonthState<RangeSelection> {
 
 impl<const N: usize> HandleEvent<Event, Regular, CalOutcome> for CalendarState<N, RangeSelection> {
     fn handle(&mut self, event: &Event, _qualifier: Regular) -> CalOutcome {
+        // handle events in bounds of one month
         let mut r = 'f: {
             for month in &mut self.months {
                 let r = month.handle(event, Regular);
@@ -440,6 +441,7 @@ impl<const N: usize> HandleEvent<Event, Regular, CalOutcome> for CalendarState<N
             }
             CalOutcome::Continue
         };
+
         // Enable drag for all months.
         if r.is_consumed() {
             let mut drag = None;
@@ -451,11 +453,15 @@ impl<const N: usize> HandleEvent<Event, Regular, CalOutcome> for CalendarState<N
             }
             if drag.is_some() {
                 for m in &self.months {
+                    // mouse drag in Month only differentiates
+                    // between week/date. can be safely propagated
+                    // to all months.
                     m.mouse.drag.set(drag);
                 }
             }
         }
 
+        // handle events spanning multiple months
         r = r.or_else(|| {
             if self.is_focused() {
                 match event {
