@@ -8,7 +8,7 @@ use rat_event::ConsumedEvent;
 use rat_focus::{FocusBuilder, FocusFlag, HasFocus, Navigation};
 use rat_reloc::RelocatableState;
 use ratatui_core::buffer::Buffer;
-use ratatui_core::layout::{Alignment, Direction, Layout, Rect};
+use ratatui_core::layout::{Alignment, Constraint, Direction, Flex, Layout, Rect};
 use ratatui_core::style::Style;
 use ratatui_core::widgets::StatefulWidget;
 use ratatui_widgets::block::Block;
@@ -88,8 +88,11 @@ pub struct Calendar<'a, const N: usize, Selection> {
     direction: Direction,
 
     areas: Option<[Rect; N]>,
-    grid: Option<(Layout, Layout)>,
-    stack: Option<((usize, usize), (u16, u16))>,
+
+    grid: Option<(u16, u16)>,
+    spacing: (u16, u16),
+    margin: (u16, u16),
+    flex: (Flex, Flex),
 
     months: [Month<'a, Selection>; N],
 
@@ -250,23 +253,29 @@ impl<'a, const N: usize, Selection> Calendar<'a, N, Selection> {
         self
     }
 
-    /// Layout as a grid.
-    ///
-    /// Will divide the rendered area using the constraints.
-    pub fn grid(mut self, horizontal: Layout, vertical: Layout) -> Self {
+    /// Defines the grid.
+    pub fn grid(mut self, horizontal: u16, vertical: u16) -> Self {
         self.grid = Some((horizontal, vertical));
         self
     }
 
-    /// Layout as a grid and stack each Month with the minimum dimensions row-wise.
-    /// Will consider show_year, show_month and show_weekdays.
+    /// Spacing between the months.
     ///
-    /// __Parameter__
-    ///
-    /// * blocks: width x height for the calendar grid.
-    /// * spacing: horizontal and vertical spacing between months.
-    pub fn stack(mut self, blocks: (usize, usize), spacing: (u16, u16)) -> Self {
-        self.stack = Some((blocks, spacing));
+    /// Default is (1,1)
+    pub fn spacing(mut self, horizontal: u16, vertical: u16) -> Self {
+        self.spacing = (horizontal, vertical);
+        self
+    }
+
+    /// Margin.
+    pub fn margin(mut self, horizontal: u16, vertical: u16) -> Self {
+        self.margin = (horizontal, vertical);
+        self
+    }
+
+    /// Flex for the layout.
+    pub fn flex(mut self, horizontal: Flex, vertical: Flex) -> Self {
+        self.flex = (horizontal, vertical);
         self
     }
 
@@ -471,74 +480,42 @@ impl<'a, const N: usize, Selection> Calendar<'a, N, Selection> {
                 areas[i] = defined[i].intersection(area);
             }
             areas
-        } else if let Some((horizontal, vertical)) = &self.grid {
-            let hori = horizontal.split(Rect::new(area.x, 0, area.width, 0));
-            let vert = vertical.split(Rect::new(0, area.y, 0, area.height));
+        } else if let Some((hgrid, vgrid)) = &self.grid {
+            let width = self.months[0].width();
+            let height = self.months[0].height_all();
+
+            let hori = Layout::horizontal(vec![Constraint::Length(width); *hgrid as usize])
+                .spacing(self.spacing.0)
+                .horizontal_margin(self.margin.0)
+                .flex(self.flex.0);
+            let hori = hori.split(area);
+            let vert = Layout::vertical(vec![Constraint::Length(height); *vgrid as usize])
+                .spacing(self.spacing.1)
+                .vertical_margin(self.margin.1)
+                .flex(self.flex.1);
+            let vert = vert.split(area);
 
             let mut areas = [Rect::default(); N];
 
             if self.direction == Direction::Horizontal {
-                let mut y_pos = area.y;
                 'l: for y in 0..vert.len() {
-                    let mut x_pos = area.x;
                     for x in 0..hori.len() {
                         let idx = y * hori.len() + x;
                         if idx >= N {
                             break 'l;
                         }
-                        areas[idx] = Rect::new(x_pos, y_pos, hori[x].width, vert[y].height);
-                        x_pos += hori[x].width;
+                        areas[idx] = Rect::new(hori[x].x, vert[y].y, hori[x].width, vert[y].height);
                     }
-                    y_pos += vert[y].height;
                 }
             } else {
-                let mut x_pos = area.x;
                 'l: for x in 0..hori.len() {
-                    let mut y_pos = area.y;
                     for y in 0..vert.len() {
                         let idx = x * vert.len() + y;
                         if idx >= N {
                             break 'l;
                         }
-                        areas[idx] = Rect::new(x_pos, y_pos, hori[x].width, vert[y].height);
-                        y_pos += vert[y].height;
+                        areas[idx] = Rect::new(hori[x].x, vert[y].y, hori[x].width, vert[y].height);
                     }
-                    x_pos += hori[x].width;
-                }
-            }
-            areas
-        } else if let Some(((grid_width, grid_height), (space_x, space_y))) = self.stack {
-            let mut areas = [Rect::default(); N];
-            let height = self.months[0].height_all();
-            let width = self.months[0].width();
-
-            if self.direction == Direction::Horizontal {
-                let mut y_pos = area.y;
-                'l: for y in 0..grid_height {
-                    let mut x_pos = area.x;
-                    for x in 0..grid_width {
-                        let idx = y * grid_width + x;
-                        if idx >= N {
-                            break 'l;
-                        }
-                        areas[idx] = Rect::new(x_pos, y_pos, width, height).intersection(area);
-                        x_pos += width + space_x;
-                    }
-                    y_pos += height + space_y;
-                }
-            } else {
-                let mut x_pos = area.x;
-                'l: for x in 0..grid_width {
-                    let mut y_pos = area.y;
-                    for y in 0..grid_height {
-                        let idx = x * grid_height + y;
-                        if idx >= N {
-                            break 'l;
-                        }
-                        areas[idx] = Rect::new(x_pos, y_pos, width, height).intersection(area);
-                        y_pos += height + space_y;
-                    }
-                    x_pos += width + space_x;
                 }
             }
             areas
@@ -553,7 +530,9 @@ impl<'a, const N: usize, Selection> Default for Calendar<'a, N, Selection> {
         Self {
             areas: Default::default(),
             grid: Default::default(),
-            stack: Default::default(),
+            spacing: (1, 1),
+            margin: (0, 0),
+            flex: (Default::default(), Default::default()),
             months: array::from_fn(|_| Month::<'a, Selection>::default().hide_year()),
             start: Default::default(),
             block: Default::default(),
