@@ -111,6 +111,9 @@ pub struct MonthState<Selection = SingleSelection> {
     /// Area for each week number.
     /// __readonly__. renewed for each render.
     pub area_weeks: [Rect; 6],
+    /// Area for each week numbers plus all weekdays.
+    /// __readonly__. renewed for each render.
+    pub area_weeks_full: [Rect; 6],
 
     /// Startdate
     start_date: NaiveDate,
@@ -533,12 +536,14 @@ fn render_ref<Selection: CalendarSelection>(
     // reset areas
     state.area_days = [Rect::default(); 31];
     state.area_weeks = [Rect::default(); 6];
-    state.area_cal = Rect::new(x + 3, y, 7 * 3, state.week_len() as u16);
+    state.area_weeks_full = [Rect::default(); 6];
+    state.area_cal = Rect::new(x + 3, y, 6 * 3 + 2, state.week_len() as u16);
     state.area_weeknum = Rect::new(x, y, 3, state.week_len() as u16);
 
     while date <= end_date {
         if !widget.hide_week_numbers {
             state.area_weeks[w] = Rect::new(x, y, 2, 1).intersection(state.inner);
+            state.area_weeks_full[w] = Rect::new(x, y, 7 * 3 + 2, 1).intersection(state.inner);
             Span::from(date.format_localized("%V", widget.loc).to_string())
                 .style(week_style)
                 .render(state.area_weeks[w], buf);
@@ -640,6 +645,7 @@ impl<Selection> RelocatableState for MonthState<Selection> {
         self.area_weeknum.relocate(shift, clip);
         self.area_days.relocate(shift, clip);
         self.area_weeks.relocate(shift, clip);
+        self.area_weeks_full.relocate(shift, clip);
     }
 }
 
@@ -655,6 +661,7 @@ where
             area_days: self.area_days.clone(),
             area_weeknum: self.area_weeknum.clone(),
             area_weeks: self.area_weeks.clone(),
+            area_weeks_full: self.area_weeks_full.clone(),
             start_date: self.start_date,
             selection: self.selection.clone(),
             container: self.container.clone(),
@@ -678,6 +685,7 @@ where
             area_days: Default::default(),
             area_weeknum: Default::default(),
             area_weeks: Default::default(),
+            area_weeks_full: Default::default(),
             start_date: Default::default(),
             selection: Default::default(),
             container: Default::default(),
