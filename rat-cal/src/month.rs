@@ -552,7 +552,7 @@ fn render_ref<Selection: CalendarSelection>(
                 let date_area = Rect::new(x, y, 2, 1).intersection(state.inner);
                 let gap_area = Rect::new(x + 2, y, 1, 1).intersection(state.inner);
 
-                state.area_days[date.day0() as usize] = date_area;
+                state.area_days[date.day0() as usize] = date_area.union(gap_area);
 
                 Span::from(date.format_localized("%e", widget.loc).to_string())
                     .style(day_style)
