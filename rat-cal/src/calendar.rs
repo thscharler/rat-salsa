@@ -1,18 +1,23 @@
 use crate::_private::NonExhaustive;
 use crate::event::CalOutcome;
 use crate::selection::{NoSelection, RangeSelection, SingleSelection};
-use crate::{CalendarSelection, MonthState};
+use crate::{CalendarSelection, CalendarStyle, Month, MonthState};
 use chrono::{Datelike, Days, Local, Months, NaiveDate, Weekday};
 use rat_cursor::HasScreenCursor;
 use rat_event::ConsumedEvent;
 use rat_focus::{FocusBuilder, FocusFlag, HasFocus, Navigation};
 use rat_reloc::RelocatableState;
-use ratatui_core::layout::Rect;
-use std::array;
+use ratatui_core::buffer::Buffer;
+use ratatui_core::layout::{Alignment, Direction, Layout, Rect};
+use ratatui_core::style::Style;
+use ratatui_core::widgets::StatefulWidget;
+use ratatui_widgets::block::Block;
 use std::cell::RefCell;
 use std::cmp::min;
+use std::collections::HashMap;
 use std::ops::RangeInclusive;
 use std::rc::Rc;
+use std::{array, mem};
 
 /// How should `move_to_today()` behave.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -33,6 +38,25 @@ impl Default for TodayPolicy {
     fn default() -> Self {
         Self::Index(0)
     }
+}
+
+/// todo: doc
+#[derive(Debug)]
+pub struct Calendar<'a, const N: usize, Selection> {
+    home: Option<TodayPolicy>,
+    step: Option<usize>,
+    direction: Direction,
+
+    areas: Option<[Rect; N]>,
+    grid: Option<(Layout, Layout)>,
+    stack: Option<((usize, usize), (u16, u16))>,
+
+    months: [Month<'a, Selection>; N],
+
+    start: Option<NaiveDate>,
+
+    block: Option<Block<'a>>,
+    style: Style,
 }
 
 /// A struct that contains an array of MonthState to get a true calendar
@@ -105,6 +129,402 @@ pub struct CalendarState<const N: usize, Selection> {
     pub focus: FocusFlag,
 
     pub non_exhaustive: NonExhaustive,
+}
+
+impl<'a, const N: usize, Selection> Calendar<'a, N, Selection> {
+    pub fn new() -> Self
+    where
+        Selection: Default,
+    {
+        Self::default()
+    }
+
+    /// Locale for month-names, day-names.
+    #[inline]
+    pub fn locale(mut self, loc: chrono::Locale) -> Self {
+        for month in &mut self.months {
+            *month = mem::take(month).locale(loc);
+        }
+        self
+    }
+
+    /// Shows the given date.
+    ///
+    /// The placement of this date depends on today_policy.
+    ///
+    /// __Note__
+    ///
+    /// This is only useful if you only want to render a
+    /// calendar but not do any interaction. Set the
+    /// initial date on the state instead.
+    pub fn show(mut self, date: NaiveDate) -> Self {
+        self.start = Some(date);
+        self
+    }
+
+    /// Which way should the months be put into the grid.
+    ///
+    /// * Horizontal - Fill one row and start a new line.
+    /// * Vertical - Fill one column and start a new one.
+    ///
+    /// Default is Horizontal.
+    pub fn direction(mut self, direction: Direction) -> Self {
+        self.direction = direction;
+        self
+    }
+
+    /// Defines the layout of the calendar, either year-like
+    /// always starting in january or rolling with one primary
+    /// month.
+    ///
+    /// Default is Index(0).
+    pub fn today_policy(mut self, pol: TodayPolicy) -> Self {
+        self.home = Some(pol);
+        self
+    }
+
+    /// Step size for scrolling the calendar.
+    ///
+    /// * Use 1 for a rolling calendar.
+    /// * Use 12 for a yearly calendar.
+    /// * N might also be an option.
+    /// * 0 if you want to prevent all scrolling,
+    ///   the calendar will be fixed and
+    ///   navigation will not change the
+    ///   timespan.
+    ///
+    /// Default is 1.
+    pub fn step(mut self, step: usize) -> Self {
+        self.step = Some(step);
+        self
+    }
+
+    /// Give the exact areas for each month.
+    ///
+    /// Will be clipped to the rendered area.
+    pub fn areas(mut self, areas: [Rect; N]) -> Self {
+        self.areas = Some(areas);
+        self
+    }
+
+    /// Layout as a grid.
+    ///
+    /// Will divide the rendered area using the constraints.
+    pub fn grid(mut self, horizontal: Layout, vertical: Layout) -> Self {
+        self.grid = Some((horizontal, vertical));
+        self
+    }
+
+    /// Layout as a grid and stack each Month with the minimum dimensions row-wise.
+    /// Will consider show_year, show_month and show_weekdays.
+    ///
+    /// __Parameter__
+    ///
+    /// * blocks: width x height for the calendar grid.
+    /// * spacing: horizontal and vertical spacing between months.
+    pub fn stack(mut self, blocks: (usize, usize), spacing: (u16, u16)) -> Self {
+        self.stack = Some((blocks, spacing));
+        self
+    }
+
+    /// Show year in the title for each month.
+    /// Default is hide.
+    #[inline]
+    pub fn show_year(mut self) -> Self {
+        for month in &mut self.months {
+            *month = mem::take(month).show_year();
+        }
+        self
+    }
+
+    /// Hide year in the title for each month.
+    /// Default is hide.
+    #[inline]
+    pub fn hide_year(mut self) -> Self {
+        for month in &mut self.months {
+            *month = mem::take(month).hide_year();
+        }
+        self
+    }
+
+    /// Show month titles.
+    /// Default is show.
+    #[inline]
+    pub fn show_month(mut self) -> Self {
+        for month in &mut self.months {
+            *month = mem::take(month).show_month();
+        }
+        self
+    }
+
+    /// Hide month titles.
+    /// Default is show.
+    #[inline]
+    pub fn hide_month(mut self) -> Self {
+        for month in &mut self.months {
+            *month = mem::take(month).hide_month();
+        }
+        self
+    }
+
+    /// Set the month title style.
+    #[inline]
+    pub fn title_style(mut self, s: impl Into<Style>) -> Self {
+        let s = s.into();
+        for month in &mut self.months {
+            *month = mem::take(month).title_style(s);
+        }
+        self
+    }
+
+    /// Set the month title alignment.
+    #[inline]
+    pub fn title_align(mut self, a: Alignment) -> Self {
+        for month in &mut self.months {
+            *month = mem::take(month).title_align(a);
+        }
+        self
+    }
+
+    /// Show weekday titles.
+    /// Default is show.
+    #[inline]
+    pub fn show_weekdays(mut self) -> Self {
+        for month in &mut self.months {
+            *month = mem::take(month).show_weekdays();
+        }
+        self
+    }
+
+    /// Hide weekday titles.
+    /// Default is show.
+    #[inline]
+    pub fn hide_weekdays(mut self) -> Self {
+        for month in &mut self.months {
+            *month = mem::take(month).hide_weekdays();
+        }
+        self
+    }
+
+    /// Show week numbers.
+    /// Default is show.
+    #[inline]
+    pub fn show_week_numbers(mut self) -> Self {
+        for month in &mut self.months {
+            *month = mem::take(month).show_week_numbers();
+        }
+        self
+    }
+
+    /// Hide week numbers.
+    /// Default is show.
+    #[inline]
+    pub fn hide_week_numbers(mut self) -> Self {
+        for month in &mut self.months {
+            *month = mem::take(month).hide_week_numbers();
+        }
+        self
+    }
+
+    /// Set the composite style.
+    #[inline]
+    pub fn styles(mut self, s: CalendarStyle) -> Self {
+        for month in &mut self.months {
+            *month = mem::take(month).styles(s.clone());
+        }
+        self
+    }
+
+    /// Style for the selected tab.
+    pub fn select_style(mut self, style: Style) -> Self {
+        for month in &mut self.months {
+            *month = mem::take(month).select_style(style);
+        }
+        self
+    }
+
+    /// Style for a focused tab.
+    pub fn focus_style(mut self, style: Style) -> Self {
+        for month in &mut self.months {
+            *month = mem::take(month).focus_style(style);
+        }
+        self
+    }
+
+    /// Sets the default day-style.
+    #[inline]
+    pub fn day_style(mut self, s: impl Into<Style>) -> Self {
+        let s = s.into();
+        for month in &mut self.months {
+            *month = mem::take(month).day_style(s);
+        }
+        self
+    }
+
+    /// Sets all the day-styles.
+    #[inline]
+    pub fn day_styles(mut self, styles: &'a HashMap<NaiveDate, Style>) -> Self {
+        for month in &mut self.months {
+            *month = mem::take(month).day_styles(styles);
+        }
+        self
+    }
+
+    /// Set the week number style
+    #[inline]
+    pub fn week_style(mut self, s: impl Into<Style>) -> Self {
+        let s = s.into();
+        for month in &mut self.months {
+            *month = mem::take(month).week_style(s);
+        }
+        self
+    }
+
+    /// Set the week day style
+    #[inline]
+    pub fn weekday_style(mut self, s: impl Into<Style>) -> Self {
+        let s = s.into();
+        for month in &mut self.months {
+            *month = mem::take(month).weekday_style(s);
+        }
+        self
+    }
+
+    /// Block
+    #[inline]
+    pub fn month_block(mut self, b: Block<'a>) -> Self {
+        for month in &mut self.months {
+            *month = mem::take(month).block(b.clone());
+        }
+        self
+    }
+
+    /// Create the layout for N months.
+    pub fn layout(&self, area: Rect) -> [Rect; N] {
+        if let Some(defined) = &self.areas {
+            let mut areas = [Rect::default(); N];
+            for i in 0..N {
+                areas[i] = defined[i].intersection(area);
+            }
+            areas
+        } else if let Some((horizontal, vertical)) = &self.grid {
+            let hori = horizontal.split(Rect::new(area.x, 0, area.width, 0));
+            let vert = vertical.split(Rect::new(0, area.y, 0, area.height));
+
+            let mut areas = [Rect::default(); N];
+
+            if self.direction == Direction::Horizontal {
+                let mut y_pos = area.y;
+                'l: for y in 0..vert.len() {
+                    let mut x_pos = area.x;
+                    for x in 0..hori.len() {
+                        let idx = y * hori.len() + x;
+                        if idx >= N {
+                            break 'l;
+                        }
+                        areas[idx] = Rect::new(x_pos, y_pos, hori[x].width, vert[y].height);
+                        x_pos += hori[x].width;
+                    }
+                    y_pos += vert[y].height;
+                }
+            } else {
+                let mut x_pos = area.x;
+                'l: for x in 0..hori.len() {
+                    let mut y_pos = area.y;
+                    for y in 0..vert.len() {
+                        let idx = x * vert.len() + y;
+                        if idx >= N {
+                            break 'l;
+                        }
+                        areas[idx] = Rect::new(x_pos, y_pos, hori[x].width, vert[y].height);
+                        y_pos += vert[y].height;
+                    }
+                    x_pos += hori[x].width;
+                }
+            }
+            areas
+        } else if let Some(((grid_width, grid_height), (space_x, space_y))) = self.stack {
+            let mut areas = [Rect::default(); N];
+            let height = self.months[0].height_all();
+            let width = self.months[0].width();
+
+            if self.direction == Direction::Horizontal {
+                let mut y_pos = area.y;
+                'l: for y in 0..grid_height {
+                    let mut x_pos = area.x;
+                    for x in 0..grid_width {
+                        let idx = y * grid_width + x;
+                        if idx >= N {
+                            break 'l;
+                        }
+                        areas[idx] = Rect::new(x_pos, y_pos, width, height).intersection(area);
+                        x_pos += width + space_x;
+                    }
+                    y_pos += height + space_y;
+                }
+            } else {
+                let mut x_pos = area.x;
+                'l: for x in 0..grid_width {
+                    let mut y_pos = area.y;
+                    for y in 0..grid_height {
+                        let idx = x * grid_height + y;
+                        if idx >= N {
+                            break 'l;
+                        }
+                        areas[idx] = Rect::new(x_pos, y_pos, width, height).intersection(area);
+                        y_pos += height + space_y;
+                    }
+                    x_pos += width + space_x;
+                }
+            }
+            areas
+        } else {
+            [Rect::default(); N]
+        }
+    }
+}
+
+impl<'a, const N: usize, Selection> Default for Calendar<'a, N, Selection> {
+    fn default() -> Self {
+        Self {
+            areas: Default::default(),
+            grid: Default::default(),
+            stack: Default::default(),
+            months: array::from_fn(|_| Month::<'a, Selection>::default().hide_year()),
+            start: Default::default(),
+            block: Default::default(),
+            home: Default::default(),
+            step: Default::default(),
+            direction: Direction::Horizontal,
+            style: Default::default(),
+        }
+    }
+}
+
+impl<'a, const N: usize, Selection> StatefulWidget for Calendar<'a, N, Selection>
+where
+    Selection: CalendarSelection,
+{
+    type State = CalendarState<N, Selection>;
+
+    fn render(self, area: Rect, buf: &mut Buffer, state: &mut Self::State) {
+        state.area = area;
+        state.inner = area;
+        if let Some(today) = self.home {
+            state.set_today_policy(today);
+        }
+        if let Some(step) = self.step {
+            state.set_step(step);
+        }
+        if let Some(start) = self.start {
+            state.move_to(start);
+        }
+
+        let layout = self.layout(area);
+        for (idx, month) in self.months.into_iter().enumerate() {
+            month.render(layout[idx], buf, &mut state.months[idx]);
+        }
+    }
 }
 
 impl<const N: usize, Selection> Default for CalendarState<N, Selection>
