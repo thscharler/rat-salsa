@@ -4,7 +4,7 @@ use crate::event::CalOutcome;
 use crate::selection::{NoSelection, RangeSelection, SingleSelection};
 use crate::style::CalendarStyle;
 use crate::util::{block_size, revert_style};
-use chrono::{Datelike, Days, Months, NaiveDate, Weekday};
+use chrono::{Datelike, Days, Local, Months, NaiveDate, Weekday};
 use rat_cursor::HasScreenCursor;
 use rat_event::util::MouseFlagsN;
 use rat_focus::{FocusBuilder, FocusFlag, HasFocus};
@@ -759,13 +759,32 @@ impl<Selection> MonthState<Selection>
 where
     Selection: CalendarSelection,
 {
+    /// Is the date selected?
+    pub fn is_selected(&self, date: NaiveDate) -> bool {
+        self.selection.is_selected(date)
+    }
+
     /// Lead selection
     pub fn lead_selection(&self) -> Option<NaiveDate> {
         self.selection.lead_selection()
     }
 }
 
-impl MonthState<NoSelection> {}
+impl MonthState<NoSelection> {
+    pub fn move_to_today(&mut self) -> CalOutcome {
+        self.move_to(Local::now().date_naive())
+    }
+
+    pub fn move_to(&mut self, date: NaiveDate) -> CalOutcome {
+        let old_start_date = self.start_date;
+        self.set_start_date(date);
+        if old_start_date != self.start_date {
+            CalOutcome::Changed
+        } else {
+            CalOutcome::Continue
+        }
+    }
+}
 
 impl MonthState<SingleSelection> {
     /// Removes all selection.
@@ -824,20 +843,40 @@ impl MonthState<SingleSelection> {
     }
 
     /// Select by date.
-    /// Returns true if the date is valid for this month.
-    /// If false it doesn't change the selection.
     pub fn select_date(&mut self, d: NaiveDate) -> bool {
-        let start = self.start_date;
-        if d.year() == start.year() && d.month() == start.month() {
-            self.selection.borrow_mut().select(d)
-        } else {
-            false
-        }
+        self.selection.borrow_mut().select(d)
     }
 
     /// Lead selected day
     pub fn selected_date(&self) -> Option<NaiveDate> {
         self.selection.lead_selection()
+    }
+
+    /// Select by date.
+    /// Returns true if the date is valid for this month.
+    /// If false it doesn't change the selection.
+    pub fn select(&mut self, d: NaiveDate) -> bool {
+        self.selection.borrow_mut().select(d)
+    }
+
+    /// Lead selected day
+    pub fn selected(&self) -> Option<NaiveDate> {
+        self.selection.lead_selection()
+    }
+
+    pub fn move_to_today(&mut self) -> CalOutcome {
+        self.move_to(Local::now().date_naive())
+    }
+
+    pub fn move_to(&mut self, date: NaiveDate) -> CalOutcome {
+        let old_start_date = self.start_date;
+        self.selection.borrow_mut().select(date);
+        self.set_start_date(date);
+        if old_start_date != self.start_date {
+            CalOutcome::Changed
+        } else {
+            CalOutcome::Continue
+        }
     }
 
     /// Select previous day.
@@ -898,11 +937,6 @@ impl MonthState<SingleSelection> {
 }
 
 impl MonthState<RangeSelection> {
-    /// Full selection as (anchor, lead)
-    pub fn selected(&self) -> Option<(NaiveDate, NaiveDate)> {
-        self.selection.borrow().selected()
-    }
-
     /// Selection anchor
     pub fn anchor_selection(&self) -> Option<NaiveDate> {
         self.selection.borrow().anchor_selection()
@@ -911,6 +945,19 @@ impl MonthState<RangeSelection> {
     /// Removes all selection.
     pub fn clear_selection(&mut self) {
         self.selection.borrow_mut().clear();
+    }
+
+    /// Select a day by index.
+    pub fn select_day(&mut self, n: usize, extend: bool) -> CalOutcome {
+        if let Some(date) = self.start_date.with_day0(n as u32) {
+            if self.selection.borrow_mut().select_day(date, extend) {
+                CalOutcome::Selected
+            } else {
+                CalOutcome::Continue
+            }
+        } else {
+            CalOutcome::Continue
+        }
     }
 
     /// Select a week by index.
@@ -927,14 +974,11 @@ impl MonthState<RangeSelection> {
         }
     }
 
-    /// Select a day by index.
-    pub fn select_day(&mut self, n: usize, extend: bool) -> CalOutcome {
-        if let Some(date) = self.start_date.with_day0(n as u32) {
-            if self.selection.borrow_mut().select_day(date, extend) {
-                CalOutcome::Selected
-            } else {
-                CalOutcome::Continue
-            }
+    /// Select the first day
+    pub fn select_first(&mut self, extend: bool) -> CalOutcome {
+        let date = self.start_date();
+        if self.selection.borrow_mut().select_day(date, extend) {
+            CalOutcome::Selected
         } else {
             CalOutcome::Continue
         }
@@ -969,20 +1013,23 @@ impl MonthState<RangeSelection> {
     }
 
     /// Select by date.
-    /// Returns true if the date is valid for this month.
-    /// If false it doesn't change the selection.
     pub fn select_date(&mut self, d: NaiveDate, extend: bool) -> bool {
-        let base = self.start_date;
-        if d.year() == base.year() && d.month() == base.month() {
-            self.selection.borrow_mut().select_day(d, extend)
-        } else {
-            false
-        }
+        self.selection.borrow_mut().select_day(d, extend)
     }
 
     /// Lead selected day
     pub fn selected_date(&self) -> Option<NaiveDate> {
         self.selection.lead_selection()
+    }
+
+    /// Set the selection as (anchor, lead) pair.
+    pub fn select(&mut self, selection: (NaiveDate, NaiveDate)) -> bool {
+        self.selection.borrow_mut().select(selection)
+    }
+
+    /// Full selection as (anchor, lead)
+    pub fn selected(&self) -> Option<(NaiveDate, NaiveDate)> {
+        self.selection.borrow().selected()
     }
 
     /// Select previous day.

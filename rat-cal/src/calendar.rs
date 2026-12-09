@@ -509,6 +509,16 @@ impl<const N: usize> CalendarState<N, SingleSelection> {
         self.selection.borrow_mut().clear();
     }
 
+    /// Select by date.
+    pub fn select_date(&mut self, d: NaiveDate) -> bool {
+        self.selection.borrow_mut().select(d)
+    }
+
+    /// Lead selected day
+    pub fn selected_date(&self) -> Option<NaiveDate> {
+        self.selection.lead_selection()
+    }
+
     /// Select the given date.
     /// Doesn't scroll the calendar.
     pub fn select(&mut self, date: NaiveDate) -> bool {
@@ -653,29 +663,57 @@ impl<const N: usize> CalendarState<N, SingleSelection> {
 }
 
 impl<const N: usize> CalendarState<N, RangeSelection> {
+    /// Selection anchor
+    pub fn anchor_selection(&self) -> Option<NaiveDate> {
+        self.selection.borrow().anchor_selection()
+    }
+
     /// Clear the selection.
     pub fn clear_selection(&mut self) {
         self.selection.borrow_mut().clear();
     }
 
-    /// Select the full month of the date. Any date of the month will do.
-    /// Can extend the selection to encompass the month.
-    /// Any existing selection is buffed up to fill one month.
-    pub fn select_month(&mut self, date: NaiveDate, extend: bool) -> bool {
-        self.selection.borrow_mut().select_month(date, extend)
+    /// Select the given date.
+    /// Can extend the selection to the given date.
+    #[deprecated(since = "1.0.0", note = "use select_date")]
+    pub fn select_day(&mut self, date: NaiveDate, extend: bool) -> bool {
+        self.selection.borrow_mut().select_day(date, extend)
+    }
+
+    /// Select the given date.
+    /// Can extend the selection to the given date.
+    pub fn select_date(&mut self, date: NaiveDate, extend: bool) -> bool {
+        self.selection.borrow_mut().select_day(date, extend)
     }
 
     /// Select the week of the given date. Any date of the week will do.
     /// Can extend the selection to encompass the week.
     /// Any existing selection is buffed up to fill one week.
+    #[deprecated(since = "1.0.0", note = "use select_week_by_date")]
     pub fn select_week(&mut self, date: NaiveDate, extend: bool) -> bool {
         self.selection.borrow_mut().select_week(date, extend)
     }
 
-    /// Select the given date.
-    /// Can extend the selection to the given date.
-    pub fn select_day(&mut self, date: NaiveDate, extend: bool) -> bool {
-        self.selection.borrow_mut().select_day(date, extend)
+    /// Select the week of the given date. Any date of the week will do.
+    /// Can extend the selection to encompass the week.
+    /// Any existing selection is buffed up to fill one week.
+    pub fn select_week_by_date(&mut self, date: NaiveDate, extend: bool) -> bool {
+        self.selection.borrow_mut().select_week(date, extend)
+    }
+
+    /// Select the full month of the date. Any date of the month will do.
+    /// Can extend the selection to encompass the month.
+    /// Any existing selection is buffed up to fill one month.
+    #[deprecated(since = "1.0.0", note = "use select_month_by_date")]
+    pub fn select_month(&mut self, date: NaiveDate, extend: bool) -> bool {
+        self.selection.borrow_mut().select_month(date, extend)
+    }
+
+    /// Select the full month of the date. Any date of the month will do.
+    /// Can extend the selection to encompass the month.
+    /// Any existing selection is buffed up to fill one month.
+    pub fn select_month_by_date(&mut self, date: NaiveDate, extend: bool) -> bool {
+        self.selection.borrow_mut().select_month(date, extend)
     }
 
     /// Set the selection as (anchor, lead) pair.
