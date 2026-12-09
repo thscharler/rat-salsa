@@ -1,12 +1,13 @@
 #![allow(dead_code)]
 
-use crate::mini_salsa::{MiniSalsaState, mock_init, run_ui, setup_logging};
+use crate::mini_salsa::text_input_mock::{TextInputMock, TextInputMockState, textinput_mock_style};
+use crate::mini_salsa::{MiniSalsaState, layout_grid, mock_init, run_ui, setup_logging};
 use chrono::{Datelike, Local, Months, NaiveDate};
 use pure_rust_locales::Locale;
-use rat_cal::selection::RangeSelection;
+use rat_cal::selection::NoSelection;
 use rat_cal::{CalendarState, Month, TodayPolicy};
 use rat_event::{HandleEvent, Outcome, Regular, try_flow};
-use rat_focus::{Focus, FocusBuilder, FocusFlag};
+use rat_focus::{Focus, FocusBuilder};
 use rat_theme4::WidgetStyle;
 use ratatui_core::buffer::Buffer;
 use ratatui_core::layout::{Alignment, Constraint, Layout, Rect};
@@ -25,17 +26,25 @@ fn main() -> Result<(), anyhow::Error> {
 
     let mut state = State::new();
 
-    run_ui("calendar1", mock_init, event, render, &mut state)
+    run_ui(
+        "calendar_noselection_1",
+        mock_init,
+        event,
+        render,
+        &mut state,
+    )
 }
 
 struct State {
-    calendar: CalendarState<3, RangeSelection>,
+    calendar: CalendarState<3, NoSelection>,
+    text1: TextInputMockState,
 }
 
 impl State {
     fn new() -> Self {
         let mut s = Self {
             calendar: Default::default(),
+            text1: Default::default(),
         };
 
         let today = Local::now().date_naive();
@@ -65,36 +74,25 @@ fn render(
     ctx: &mut MiniSalsaState,
     state: &mut State,
 ) -> Result<(), anyhow::Error> {
-    let l1 = Layout::vertical([
+    let l_v = Layout::vertical([
         Constraint::Length(1),
+        Constraint::Length(1), // title
         Constraint::Length(1),
+        Constraint::Length(8), // calendar
         Constraint::Length(1),
+        Constraint::Length(1), // mock text
+        Constraint::Length(1), // selection
         Constraint::Fill(1),
-        Constraint::Length(1),
-        Constraint::Length(1),
-        Constraint::Length(1),
-    ])
-    .split(area);
-
-    let l2 = Layout::horizontal([
+    ]);
+    let l_h = Layout::horizontal([
         Constraint::Length(5),
-        Constraint::Fill(1),
-        Constraint::Fill(1),
-        Constraint::Fill(1),
-        Constraint::Length(5),
-    ])
-    .spacing(1)
-    .split(l1[3]);
-
-    let l4 = Layout::horizontal([
-        Constraint::Length(5),
-        Constraint::Fill(1),
-        Constraint::Fill(1),
-        Constraint::Fill(1),
+        Constraint::Fill(1), // month 1
+        Constraint::Fill(1), // month 2
+        Constraint::Fill(1), // month 3
         Constraint::Length(5),
     ])
-    .spacing(1)
-    .split(l1[1]);
+    .spacing(1);
+    let l1 = layout_grid::<5, 8>(area, l_h, l_v);
 
     let mut date_styles = HashMap::new();
     date_styles.insert(
@@ -127,38 +125,42 @@ fn render(
     Line::from(title)
         .alignment(Alignment::Center)
         .style(ctx.theme.p.limegreen(2))
-        .render(l4[2], buf);
+        .render(l1[2][1], buf);
 
     Month::new()
         .locale(Locale::de_AT_euro)
-        // .styles(ctx.theme.style(WidgetStyle::MONTH))
+        .styles(ctx.theme.style(WidgetStyle::MONTH))
         .title_align(Alignment::Left)
         .day_styles(&date_styles)
         .show_weekdays()
         .block(Block::bordered().borders(Borders::TOP))
-        .render(l2[1], buf, &mut state.calendar.months[0]);
+        .render(l1[1][3], buf, &mut state.calendar.months[0]);
 
     Month::new()
         .locale(Locale::de_AT_euro)
-        // .styles(ctx.theme.style(WidgetStyle::MONTH))
+        .styles(ctx.theme.style(WidgetStyle::MONTH))
         .title_align(Alignment::Left)
         .day_styles(&date_styles)
         .show_weekdays()
         .block(Block::bordered().borders(Borders::TOP))
-        .render(l2[2], buf, &mut state.calendar.months[1]);
+        .render(l1[2][3], buf, &mut state.calendar.months[1]);
 
     Month::new()
         .locale(Locale::de_AT_euro)
-        // .styles(ctx.theme.style(WidgetStyle::MONTH))
+        .styles(ctx.theme.style(WidgetStyle::MONTH))
         .title_align(Alignment::Left)
         .day_styles(&date_styles)
         .show_weekdays()
         .block(Block::bordered().borders(Borders::TOP))
-        .render(l2[3], buf, &mut state.calendar.months[2]);
+        .render(l1[3][3], buf, &mut state.calendar.months[2]);
 
-    if let Some((start, end)) = state.calendar.selected() {
-        Line::from(format!("selected {:?} - {:?}", start, end)).render(l1[5], buf);
-    }
+    state.calendar.area = l1[1][3].union(l1[3][3]);
+    state.calendar.inner = l1[1][3].union(l1[3][3]);
+
+    TextInputMock::default()
+        .sample("some other widget")
+        .styles(textinput_mock_style(&ctx.theme))
+        .render(l1[1][5], buf, &mut state.text1);
 
     Ok(())
 }
@@ -166,10 +168,8 @@ fn render(
 fn focus(state: &State) -> Focus {
     let mut builder = FocusBuilder::default();
     builder.widget(&state.calendar);
-    builder.widget(&FocusFlag::new());
-    let f = builder.build();
-    f.enable_log();
-    f
+    builder.widget(&state.text1);
+    builder.build()
 }
 
 fn event(
@@ -182,6 +182,7 @@ fn event(
     ctx.focus_outcome = focus.handle(event, Regular);
 
     try_flow!(state.calendar.handle(event, Regular));
+    try_flow!(state.text1.handle(event, Regular));
 
     Ok(Outcome::Continue)
 }

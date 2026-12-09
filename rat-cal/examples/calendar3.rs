@@ -132,7 +132,7 @@ fn render(
     Calendar3::new()
         .direction(state.direction)
         .locale(state.locale)
-        // .styles(ctx.theme.style(WidgetStyle::MONTH))
+        .styles(ctx.theme.style(WidgetStyle::MONTH))
         .title_align(Alignment::Left)
         .day_styles(&state.cal_style)
         .show_weekdays()
