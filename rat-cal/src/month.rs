@@ -98,16 +98,17 @@ pub struct MonthState<Selection = SingleSelection> {
     /// Area inside the border.
     /// __readonly__. renewed for each render.
     pub inner: Rect,
-    /// Area of the main calendar.
+    /// Full area for the calendar dates.
     /// __readonly__. renewed for each render.
     pub area_cal: Rect,
     /// Area for the days of the month.
+    /// Includes the gap after the date.
     /// __readonly__. renewed for each render.
     pub area_days: [Rect; 31],
-    /// Area for all the week numbers.
+    /// Combined area for all the week numbers.
     /// __readonly__. renewed for each render.
     pub area_weeknum: Rect,
-    /// Area for the week numbers.
+    /// Area for each week number.
     /// __readonly__. renewed for each render.
     pub area_weeks: [Rect; 6],
 
