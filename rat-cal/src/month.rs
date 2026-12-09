@@ -445,8 +445,6 @@ fn render_ref<Selection: CalendarSelection>(
         state.start_date = start_date;
     }
 
-    let mut day = state.start_date;
-
     let focus_style = widget.focus_style.unwrap_or(revert_style(widget.style));
     let select_style = if let Some(select_style) = widget.select_style {
         if state.is_container_focused() || state.is_focused() {
@@ -476,6 +474,7 @@ fn render_ref<Selection: CalendarSelection>(
         title_style
     };
 
+    // block and titles
     let mut block = if let Some(block) = widget.block.clone() {
         block
     } else {
@@ -489,7 +488,10 @@ fn render_ref<Selection: CalendarSelection>(
     if !title_format.is_empty() {
         block = block
             .title(Line::from(
-                day.format_localized(title_format, widget.loc).to_string(),
+                state
+                    .start_date
+                    .format_localized(title_format, widget.loc)
+                    .to_string(),
             ))
             .title_style(title_style)
             .title_alignment(widget.title_align)
@@ -498,27 +500,31 @@ fn render_ref<Selection: CalendarSelection>(
     block.render(area, buf);
 
     // calendar rendering
-
-    let month = day.month();
+    let month = state.start_date.month();
+    let mut date = state.start_date().week(Weekday::Mon).first_day();
+    let end_date = state.end_date();
     let mut w = 0;
     let mut x = state.inner.x;
     let mut y = state.inner.y;
 
     // week days
     if !widget.hide_weekdays {
-        let mut week_0 = day.week(Weekday::Mon).first_day();
-
         x += 3;
-        buf.set_style(Rect::new(x, y, 3 * 7, 1), weekday_style);
-        for _ in 0..7 {
+
+        buf.set_style(Rect::new(x, y, 6 * 3 + 2, 1), weekday_style);
+        for week_day in 0..7 {
             let area = Rect::new(x, y, 2, 1).intersection(state.inner);
 
-            let day_name = week_0.format_localized("%a", widget.loc).to_string();
-            Span::from(format!("{:2} ", day_name)).render(area, buf);
+            Span::from(
+                (date + Days::new(week_day))
+                    .format_localized("%a", widget.loc)
+                    .to_string(),
+            )
+            .render(area, buf);
 
             x += 3;
-            week_0 = week_0 + Days::new(1);
         }
+
         x = state.inner.x;
         y += 1;
     }
@@ -529,57 +535,10 @@ fn render_ref<Selection: CalendarSelection>(
     state.area_cal = Rect::new(x + 3, y, 7 * 3, state.week_len() as u16);
     state.area_weeknum = Rect::new(x, y, 3, state.week_len() as u16);
 
-    // first line may omit a few days
-    if !widget.hide_week_numbers {
-        state.area_weeks[w] = Rect::new(x, y, 2, 1).intersection(state.inner);
-        Span::from(day.format_localized("%V", widget.loc).to_string())
-            .style(week_style)
-            .render(state.area_weeks[w], buf);
-        x += 3;
-    } else {
-        state.area_weeks[w] = Rect::new(x, y, 0, 1).intersection(state.inner);
-    }
-
-    for wd in [
-        Weekday::Mon,
-        Weekday::Tue,
-        Weekday::Wed,
-        Weekday::Thu,
-        Weekday::Fri,
-        Weekday::Sat,
-        Weekday::Sun,
-    ] {
-        if day.weekday() != wd {
-            x += 3;
-        } else {
-            let day_style = calc_day_style(widget, state, day, day_style, select_style);
-            state.area_days[day.day0() as usize] = Rect::new(x, y, 2, 1).intersection(state.inner);
-
-            Span::from(day.format_localized("%e", widget.loc).to_string())
-                .style(day_style)
-                .render(state.area_days[day.day0() as usize], buf);
-
-            if wd != Weekday::Sun && state.selection.is_selected(day + Days::new(1)) {
-                let mut gap_area = state.area_days[day.day0() as usize];
-                gap_area.x += 2;
-                gap_area.width = 1;
-                let gap_area = gap_area.intersection(state.inner);
-                Span::from(" ").style(day_style).render(gap_area, buf);
-            }
-
-            x += 3;
-            day = day + Days::new(1);
-        }
-    }
-
-    w += 1;
-    x = state.inner.x;
-    y += 1;
-
-    while month == day.month() {
+    while date <= end_date {
         if !widget.hide_week_numbers {
             state.area_weeks[w] = Rect::new(x, y, 2, 1).intersection(state.inner);
-            Span::from(day.format_localized("%V", widget.loc).to_string())
+            Span::from(date.format_localized("%V", widget.loc).to_string())
                 .style(week_style)
                 .render(state.area_weeks[w], buf);
             x += 3;
@@ -587,38 +546,33 @@ fn render_ref<Selection: CalendarSelection>(
             state.area_weeks[w] = Rect::new(x, y, 0, 1).intersection(state.inner);
         }
 
-        for wd in [
-            Weekday::Mon,
-            Weekday::Tue,
-            Weekday::Wed,
-            Weekday::Thu,
-            Weekday::Fri,
-            Weekday::Sat,
-            Weekday::Sun,
-        ] {
-            if day.month() == month {
-                let day_style = calc_day_style(widget, state, day, day_style, select_style);
+        for weekday in 0..7 {
+            if date.month() == month {
+                let day_style = calc_day_style(widget, state, date, day_style, select_style);
+                let date_area = Rect::new(x, y, 2, 1).intersection(state.inner);
+                let gap_area = Rect::new(x + 2, y, 1, 1).intersection(state.inner);
 
-                state.area_days[day.day0() as usize] =
-                    Rect::new(x, y, 2, 1).intersection(state.inner);
+                state.area_days[date.day0() as usize] = date_area;
 
-                Span::from(day.format_localized("%e", widget.loc).to_string())
+                Span::from(date.format_localized("%e", widget.loc).to_string())
                     .style(day_style)
-                    .render(state.area_days[day.day0() as usize], buf);
+                    .render(date_area, buf);
 
-                if wd != Weekday::Sun && state.selection.is_selected(day + Days::new(1)) {
-                    let mut gap_area = state.area_days[day.day0() as usize];
-                    gap_area.x += 2;
-                    gap_area.width = 1;
-                    let gap_area = gap_area.intersection(state.inner);
+                // color the gap if the next cell is selected
+                if weekday != 6 && state.selection.is_selected(date + Days::new(1)) {
                     Span::from(" ").style(day_style).render(gap_area, buf);
                 }
 
                 x += 3;
-                day = day + Days::new(1);
             } else {
+                let date_area = Rect::new(x, y, 2, 1).intersection(state.inner);
+
+                state.area_days[date.day0() as usize] = date_area;
+
                 x += 3;
             }
+
+            date = date + Days::new(1);
         }
 
         w += 1;
