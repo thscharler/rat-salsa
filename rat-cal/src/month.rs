@@ -359,9 +359,9 @@ impl<'a, Selection> Month<'a, Selection> {
     #[inline]
     pub fn width(&self) -> u16 {
         if self.hide_week_numbers {
-            7 * 3 + block_size(&self.block).width
+            6 * 3 + 2 + block_size(&self.block).width
         } else {
-            8 * 3 + block_size(&self.block).width
+            7 * 3 + 2 + block_size(&self.block).width
         }
     }
 
