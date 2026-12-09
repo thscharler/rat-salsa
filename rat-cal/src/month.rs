@@ -337,7 +337,8 @@ impl<'a, Selection> Month<'a, Selection> {
 
     /// Inherent height for the widget, reserves enough
     /// space to be able to show any month.
-    pub fn height(&self) -> u16 {
+    #[inline]
+    pub fn height_all(&self) -> u16 {
         let mut block = if let Some(block) = self.block.clone() {
             block
         } else {
@@ -346,15 +347,23 @@ impl<'a, Selection> Month<'a, Selection> {
         if !self.hide_month || !self.hide_year {
             block = block.title("...");
         }
+
         let weeks_in_month = 6;
         let week_day_title = if self.hide_weekdays { 0 } else { 1 };
+        let block_size = block_size(&Some(block)).height;
 
-        weeks_in_month + week_day_title + block_size(&Some(block)).height
+        weeks_in_month + week_day_title + block_size
     }
 
-    /// Run the layout and return the minimum area for the given month.
-    pub fn layout(&self, date: NaiveDate) -> Size {
-        let w = self.width();
+    /// Inherent height for the widget.
+    /// This is not a fixed value, depends on the month.
+    #[inline]
+    pub fn height(&self, state: &MonthState<Selection>) -> u16 {
+        let start_date = if let Some(start_date) = self.start_date {
+            start_date
+        } else {
+            state.start_date
+        };
 
         let mut block = if let Some(block) = self.block.clone() {
             block
@@ -365,9 +374,11 @@ impl<'a, Selection> Month<'a, Selection> {
             block = block.title("...");
         }
 
-        let h = MonthState::<Selection>::count_weeks(date) as u16 + block_size(&Some(block)).height;
+        let weeks_in_month = MonthState::<Selection>::count_weeks(start_date) as u16;
+        let week_day_title = if self.hide_weekdays { 0 } else { 1 };
+        let block_size = block_size(&Some(block)).height;
 
-        Size::new(w, h)
+        weeks_in_month + week_day_title + block_size
     }
 }
 
