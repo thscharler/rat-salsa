@@ -191,8 +191,13 @@ impl<const N: usize, Selection> CalendarState<N, Selection> {
     where
         Selection: Default,
     {
-        let mut z = Self::default();
-        z.focus = z.focus.with_name(name);
+        let z = Self::default();
+        z.focus.set_name(name);
+        for idx in 0..z.months.len() {
+            z.months[idx]
+                .focus
+                .set_name(format!("{}.{}", name, idx).as_str())
+        }
         z
     }
 
