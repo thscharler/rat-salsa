@@ -314,12 +314,15 @@ fn menu(th: &SalsaTheme) -> rat_widget::menu::MenuStyle {
 fn month(th: &SalsaTheme) -> rat_widget::calendar::CalendarStyle {
     rat_widget::calendar::CalendarStyle {
         style: th.style(Style::CONTAINER_BASE),
+        border_style: Some(th.style(Style::CONTAINER_BORDER_FG)),
         title: Some(th.style(Style::MONTH_HEADER_FG)),
         weeknum: Some(th.style(Style::WEEK_HEADER_FG)),
         weekday: Some(th.style(Style::WEEK_HEADER_FG)),
         day: None,
         select: Some(th.style(Style::SELECT)),
         focus: Some(th.style(Style::FOCUS)),
+        calendar_style: th.style(Style::CONTAINER_BASE),
+        calendar_border_style: th.style(Style::CONTAINER_BORDER_FG),
         ..rat_widget::calendar::CalendarStyle::default()
     }
 }
