@@ -10,13 +10,12 @@ use rat_event::util::MouseFlagsN;
 use rat_focus::{FocusBuilder, FocusFlag, HasFocus};
 use rat_reloc::RelocatableState;
 use ratatui_core::buffer::Buffer;
-use ratatui_core::layout::{Alignment, Rect};
+use ratatui_core::layout::{Alignment, Rect, Size};
 use ratatui_core::style::{Style, Styled};
 use ratatui_core::text::{Line, Span};
 use ratatui_core::widgets::{StatefulWidget, Widget};
 use ratatui_widgets::block::Block;
 use std::cell::RefCell;
-use std::cmp::max;
 use std::collections::HashMap;
 use std::marker::PhantomData;
 use std::rc::Rc;
@@ -336,20 +335,39 @@ impl<'a, Selection> Month<'a, Selection> {
         8 * 3 + block_size(&self.block).width
     }
 
-    /// Inherent height for the widget.
-    /// This is not a fixed value, depends on the month.
-    #[inline]
-    pub fn height(&self, state: &MonthState<Selection>) -> u16 {
-        let start_date = if let Some(start_date) = self.start_date {
-            start_date
+    /// Inherent height for the widget, reserves enough
+    /// space to be able to show any month.
+    pub fn height(&self) -> u16 {
+        let mut block = if let Some(block) = self.block.clone() {
+            block
         } else {
-            state.start_date
+            Block::new()
         };
+        if !self.hide_month || !self.hide_year {
+            block = block.title("...");
+        }
+        let weeks_in_month = 6;
+        let week_day_title = if self.hide_weekdays { 0 } else { 1 };
 
-        let r = MonthState::<Selection>::count_weeks(start_date) as u16;
-        let w = if !self.hide_weekdays { 1 } else { 0 };
-        let b = max(1, block_size(&self.block).height);
-        r + w + b
+        weeks_in_month + week_day_title + block_size(&Some(block)).height
+    }
+
+    /// Run the layout and return the minimum area for the given month.
+    pub fn layout(&self, date: NaiveDate) -> Size {
+        let w = self.width();
+
+        let mut block = if let Some(block) = self.block.clone() {
+            block
+        } else {
+            Block::new()
+        };
+        if !self.hide_month || !self.hide_year {
+            block = block.title("...");
+        }
+
+        let h = MonthState::<Selection>::count_weeks(date) as u16 + block_size(&Some(block)).height;
+
+        Size::new(w, h)
     }
 }
 
