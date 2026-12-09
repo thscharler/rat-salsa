@@ -62,10 +62,12 @@ impl Default for TodayPolicy {
 #[derive(Debug, Clone)]
 pub struct CalendarState<const N: usize, Selection> {
     /// Complete area
-    /// __read only__. renewed for each render.
+    /// __read only__. renewed for each render, but
+    /// only set by the rendering widget.
     pub area: Rect,
     /// Area inside the block.
-    /// __read only__. renewed for each render.
+    /// __read only__. renewed for each render, but
+    /// only set by the rendering widget.
     pub inner: Rect,
     /// Area inside the block.
     /// __read only__. renewed for each render.
@@ -154,8 +156,7 @@ impl<const N: usize, Selection> HasFocus for CalendarState<N, Selection> {
     }
 
     fn area(&self) -> Rect {
-        // container has no area
-        Rect::default()
+        self.area
     }
 }
 
