@@ -6,7 +6,6 @@ use ratatui_core::style::Style;
 use ratatui_core::widgets::StatefulWidget;
 use ratatui_widgets::block::Block;
 use std::collections::HashMap;
-use std::marker::PhantomData;
 use std::mem;
 
 ///
@@ -54,7 +53,6 @@ use std::mem;
 pub struct Calendar3<'a, Selection> {
     direction: Direction,
     months: [Month<'a, Selection>; 3],
-    phantom: PhantomData<Selection>,
 }
 
 impl<'a, Selection> Calendar3<'a, Selection> {
