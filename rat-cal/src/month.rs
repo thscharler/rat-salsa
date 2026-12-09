@@ -548,8 +548,6 @@ fn render_ref<Selection: CalendarSelection>(
                 .style(week_style)
                 .render(state.area_weeks[w], buf);
             x += 3;
-        } else {
-            state.area_weeks[w] = Rect::new(x, y, 0, 1).intersection(state.inner);
         }
 
         for weekday in 0..7 {
@@ -571,10 +569,6 @@ fn render_ref<Selection: CalendarSelection>(
 
                 x += 3;
             } else {
-                let date_area = Rect::new(x, y, 2, 1).intersection(state.inner);
-
-                state.area_days[date.day0() as usize] = date_area;
-
                 x += 3;
             }
 
