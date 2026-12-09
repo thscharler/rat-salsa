@@ -78,7 +78,7 @@ pub struct Month<'a, Selection> {
     hide_year: bool,
     /// Show month name
     hide_month: bool,
-    /// Show Weekdays above
+    /// Show week days above
     hide_weekdays: bool,
 
     /// Locale
@@ -161,6 +161,11 @@ impl<'a, Selection> Month<'a, Selection> {
 
     /// Sets the starting date. This can be any date of the month.
     /// If no date is set, the start_date of the state is used.
+    ///
+    /// __Note__
+    ///
+    /// This is only useful if you just want to render a calendar
+    /// without any interaction.
     #[inline]
     pub fn date(mut self, date: NaiveDate) -> Self {
         self.start_date = Some(date.with_day(1).expect("date"));
@@ -181,14 +186,7 @@ impl<'a, Selection> Month<'a, Selection> {
         self
     }
 
-    /// Show month title
-    #[inline]
-    pub fn hide_month(mut self) -> Self {
-        self.hide_month = true;
-        self
-    }
-
-    /// Show month title
+    /// Show year in title.
     #[inline]
     pub fn show_year(mut self) -> Self {
         self.hide_year = false;
@@ -197,16 +195,36 @@ impl<'a, Selection> Month<'a, Selection> {
 
     /// Show month title
     #[inline]
+    pub fn hide_month(mut self) -> Self {
+        self.hide_month = true;
+        self
+    }
+
+    #[inline]
     #[deprecated(since = "2.3.0", note = "typo, use show_month()")]
     pub fn show_show_month(mut self) -> Self {
         self.hide_month = false;
         self
     }
 
-    /// Show month title
+    /// Show month in title.
     #[inline]
     pub fn show_month(mut self) -> Self {
         self.hide_month = false;
+        self
+    }
+
+    /// Set the title style.
+    #[inline]
+    pub fn title_style(mut self, s: impl Into<Style>) -> Self {
+        self.title_style = Some(s.into());
+        self
+    }
+
+    /// Set the title alignment.
+    #[inline]
+    pub fn title_align(mut self, a: Alignment) -> Self {
+        self.title_align = a;
         self
     }
 
@@ -261,6 +279,7 @@ impl<'a, Selection> Month<'a, Selection> {
     }
 
     /// Base style.
+    #[inline]
     pub fn style(mut self, style: Style) -> Self {
         self.style = style;
         self.block = self.block.map(|v| v.set_style(style));
@@ -268,12 +287,14 @@ impl<'a, Selection> Month<'a, Selection> {
     }
 
     /// Style for the selection
+    #[inline]
     pub fn select_style(mut self, style: Style) -> Self {
         self.select_style = Some(style);
         self
     }
 
     /// Style for the focus.
+    #[inline]
     pub fn focus_style(mut self, style: Style) -> Self {
         self.focus_style = Some(style);
         self
@@ -304,20 +325,6 @@ impl<'a, Selection> Month<'a, Selection> {
     #[inline]
     pub fn weekday_style(mut self, s: impl Into<Style>) -> Self {
         self.weekday_style = Some(s.into());
-        self
-    }
-
-    /// Set the month-name style.
-    #[inline]
-    pub fn title_style(mut self, s: impl Into<Style>) -> Self {
-        self.title_style = Some(s.into());
-        self
-    }
-
-    /// Set the month-name align.
-    #[inline]
-    pub fn title_align(mut self, a: Alignment) -> Self {
-        self.title_align = a;
         self
     }
 
