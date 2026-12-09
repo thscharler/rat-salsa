@@ -62,6 +62,10 @@ impl CalendarSelection for RangeSelection {
     fn lead_selection(&self) -> Option<NaiveDate> {
         self.lead
     }
+
+    fn set_lead(&mut self, date: NaiveDate) -> bool {
+        self.select((date, date))
+    }
 }
 
 impl RangeSelection {

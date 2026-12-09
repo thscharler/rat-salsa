@@ -25,6 +25,9 @@ pub trait CalendarSelection {
 
     /// Selection lead, or the sole selected day.
     fn lead_selection(&self) -> Option<NaiveDate>;
+
+    /// Change the lead selection. Clears any previous selection.
+    fn set_lead(&mut self, date: NaiveDate) -> bool;
 }
 
 pub mod selection {
@@ -52,6 +55,10 @@ pub mod selection {
 
         fn lead_selection(&self) -> Option<NaiveDate> {
             self.borrow().lead_selection()
+        }
+
+        fn set_lead(&mut self, date: NaiveDate) -> bool {
+            self.borrow_mut().set_lead(date)
         }
     }
 }

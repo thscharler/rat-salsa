@@ -25,6 +25,10 @@ impl CalendarSelection for NoSelection {
     fn lead_selection(&self) -> Option<NaiveDate> {
         None
     }
+
+    fn set_lead(&mut self, _: NaiveDate) -> bool {
+        false
+    }
 }
 
 impl HandleEvent<Event, Regular, CalOutcome> for MonthState<NoSelection> {

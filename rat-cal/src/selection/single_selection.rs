@@ -29,6 +29,10 @@ impl CalendarSelection for SingleSelection {
     fn lead_selection(&self) -> Option<NaiveDate> {
         self.selected
     }
+
+    fn set_lead(&mut self, date: NaiveDate) -> bool {
+        self.select(date)
+    }
 }
 
 impl SingleSelection {

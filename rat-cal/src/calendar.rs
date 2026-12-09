@@ -376,6 +376,39 @@ where
         self.selection.lead_selection()
     }
 
+    /// Move the calendar to show the current date.
+    ///
+    /// Resets the start-dates according to TodayPolicy.
+    /// Focuses the primary index and selects the current day.
+    pub fn move_to_today(&mut self) -> CalOutcome {
+        self.move_to(Local::now().date_naive())
+    }
+
+    /// Move the calendar to show the current date.
+    ///
+    /// Resets the start-dates according to TodayPolicy.
+    /// Focuses the primary index and selects the current day.
+    pub fn move_to(&mut self, date: NaiveDate) -> CalOutcome {
+        let r = CalOutcome::Changed;
+        match self.home {
+            TodayPolicy::Index(primary) => {
+                self.primary_idx = min(primary, N - 1);
+                self.set_start_date(date - Months::new(primary as u32));
+                self.selection.borrow_mut().set_lead(date);
+                self.sync_n(self.primary_idx);
+            }
+            TodayPolicy::Year => {
+                let month = date.month0();
+                self.primary_idx = min(month as usize, N - 1);
+                self.set_start_date(date - Months::new(month));
+                self.selection.borrow_mut().set_lead(date);
+                self.sync_n(self.primary_idx);
+            }
+        }
+
+        r
+    }
+
     // sets the primary index to the month containing the lead.
     // sync focus-flags for the months.
     pub(super) fn sync_lead(&mut self) -> CalOutcome {
@@ -473,34 +506,6 @@ impl<const N: usize> CalendarState<N, NoSelection> {
         }
         r
     }
-
-    /// Move the calendar to show the current date.
-    ///
-    /// Resets the start-dates according to TodayPolicy.
-    /// Focuses the primary index and selects the current day.
-    ///
-    pub fn move_to_today(&mut self) -> CalOutcome {
-        self.move_to(Local::now().date_naive())
-    }
-
-    pub fn move_to(&mut self, date: NaiveDate) -> CalOutcome {
-        let r = CalOutcome::Changed;
-        match self.home {
-            TodayPolicy::Index(primary) => {
-                self.primary_idx = min(primary, N - 1);
-                self.set_start_date(date - Months::new(primary as u32));
-                self.sync_n(self.primary_idx);
-            }
-            TodayPolicy::Year => {
-                let month = date.month0();
-                self.primary_idx = min(month as usize, N - 1);
-                self.set_start_date(date - Months::new(month));
-                self.sync_n(self.primary_idx);
-            }
-        }
-
-        r
-    }
 }
 
 impl<const N: usize> CalendarState<N, SingleSelection> {
@@ -528,39 +533,6 @@ impl<const N: usize> CalendarState<N, SingleSelection> {
     /// Selected date.
     pub fn selected(&self) -> Option<NaiveDate> {
         self.selection.borrow().selected()
-    }
-
-    /// Move the calendar to show the current date.
-    ///
-    /// Resets the start-dates according to TodayPolicy.
-    /// Focuses the primary index and selects the current day.
-    pub fn move_to_today(&mut self) -> CalOutcome {
-        self.move_to(Local::now().date_naive())
-    }
-
-    /// Move the calendar to show the given date.
-    ///
-    /// Resets the start-dates according to TodayPolicy.
-    /// Focuses the primary index and selects the current day.
-    ///
-    pub fn move_to(&mut self, date: NaiveDate) -> CalOutcome {
-        let mut r = CalOutcome::Changed;
-
-        if self.selection.borrow_mut().select(date) {
-            r = CalOutcome::Selected;
-        }
-        match self.home {
-            TodayPolicy::Index(primary) => {
-                self.set_start_date(date - Months::new(primary as u32));
-                self.sync_lead();
-            }
-            TodayPolicy::Year => {
-                self.set_start_date(date - Months::new(date.month0()));
-                self.sync_lead();
-            }
-        }
-
-        r
     }
 
     /// Select previous day.
@@ -729,36 +701,6 @@ impl<const N: usize> CalendarState<N, RangeSelection> {
     /// Selection as NaiveDate range.
     pub fn selected_range(&self) -> Option<RangeInclusive<NaiveDate>> {
         self.selection.borrow().selected_range()
-    }
-
-    /// Move the calendar to today.
-    ///
-    /// Uses [TodayPolicy] to build the new calendar and focuses and selects
-    /// the given date.
-    pub fn move_to_today(&mut self) -> CalOutcome {
-        self.move_to(Local::now().date_naive())
-    }
-
-    /// Move the calendar the given day.
-    ///
-    /// Uses [TodayPolicy] to build the new calendar and focuses and selects
-    /// the given date.
-    pub fn move_to(&mut self, date: NaiveDate) -> CalOutcome {
-        let mut r = CalOutcome::Changed;
-        if self.selection.borrow_mut().select_day(date, false) {
-            r = CalOutcome::Selected;
-        }
-        match self.home {
-            TodayPolicy::Index(primary) => {
-                self.set_start_date(date - Months::new(primary as u32));
-                self.sync_lead();
-            }
-            TodayPolicy::Year => {
-                self.set_start_date(date - Months::new(date.month0()));
-                self.sync_lead();
-            }
-        }
-        r
     }
 
     /// Move the lead selection back by months/days.
