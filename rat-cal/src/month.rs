@@ -74,6 +74,8 @@ pub struct Month<'a, Selection> {
     /// Focus
     focus_style: Option<Style>,
 
+    /// Title format string. Replaces hide_year and hide_month when set.
+    title_format: Option<&'a str>,
     /// Show year in title.
     hide_year: bool,
     /// Show month name
@@ -149,6 +151,7 @@ impl<Selection> Default for Month<'_, Selection> {
             day_styles: Default::default(),
             select_style: Default::default(),
             focus_style: Default::default(),
+            title_format: Default::default(),
             hide_year: Default::default(),
             hide_month: Default::default(),
             hide_weekdays: Default::default(),
@@ -186,21 +189,41 @@ impl<'a, Selection> Month<'a, Selection> {
         self
     }
 
-    /// Show year title
+    /// Set a chrono format string for the title.
+    /// Uses the first date of the month for formatting.
+    ///
+    /// [Link](https://docs.rs/chrono/latest/chrono/format/strftime/index.html)
+    ///
+    /// __Caution__
+    ///
+    /// This supersedes show_year() and show_month() when set.
+    #[inline]
+    pub fn title_format(mut self, fmt: &'a str) -> Self {
+        self.title_format = Some(fmt.into());
+        self
+    }
+
+    /// Hide year in the title.
+    /// Only used when show_month is true.
+    ///
+    /// Default is show.
     #[inline]
     pub fn hide_year(mut self) -> Self {
         self.hide_year = true;
         self
     }
 
-    /// Show year in title.
+    /// Show year in the title.
+    /// Only used when show_month is true.
+    ///
+    /// Default is show.
     #[inline]
     pub fn show_year(mut self) -> Self {
         self.hide_year = false;
         self
     }
 
-    /// Show month title
+    /// Show month in title.
     #[inline]
     pub fn hide_month(mut self) -> Self {
         self.hide_month = true;
@@ -378,7 +401,7 @@ impl<'a, Selection> Month<'a, Selection> {
         } else {
             Block::new()
         };
-        if !self.hide_month || !self.hide_year {
+        if !self.hide_month || !self.hide_year || self.title_format.is_some() {
             block = block.title("...");
         }
 
@@ -404,7 +427,7 @@ impl<'a, Selection> Month<'a, Selection> {
         } else {
             Block::new()
         };
-        if !self.hide_month || !self.hide_year {
+        if !self.hide_month || !self.hide_year || self.title_format.is_some() {
             block = block.title("...");
         }
 
@@ -484,8 +507,12 @@ fn render_ref<Selection: CalendarSelection>(
     } else {
         Block::new().style(widget.style)
     };
-    let title_format = if !widget.hide_month {
-        if !widget.hide_year { "%B %Y" } else { "%B" }
+    let title_format = if let Some(title_format) = widget.title_format.as_ref() {
+        title_format.as_ref()
+    } else if !widget.hide_month && !widget.hide_year {
+        " %B %Y "
+    } else if !widget.hide_month {
+        " %B "
     } else {
         ""
     };

@@ -227,8 +227,26 @@ impl<'a, const N: usize, Selection> Calendar<'a, N, Selection> {
         self
     }
 
-    /// Show year in the title for each month.
-    /// Default is hide.
+    /// Set a chrono format string for the title.
+    /// Uses the first date of the month for formatting.
+    ///
+    /// [Link](https://docs.rs/chrono/latest/chrono/format/strftime/index.html)
+    ///
+    /// __Caution__
+    ///
+    /// This supersedes show_year() and show_month() when set.
+    #[inline]
+    pub fn title_format(mut self, fmt: &'a str) -> Self {
+        for month in &mut self.months {
+            *month = mem::take(month).title_format(fmt);
+        }
+        self
+    }
+
+    /// Show year in the title.
+    /// Only used when show_month is true.
+    ///
+    /// Default is show.
     #[inline]
     pub fn show_year(mut self) -> Self {
         for month in &mut self.months {
@@ -237,8 +255,10 @@ impl<'a, const N: usize, Selection> Calendar<'a, N, Selection> {
         self
     }
 
-    /// Hide year in the title for each month.
-    /// Default is hide.
+    /// Hide year in the title.
+    /// Only used when show_month is true.
+    ///
+    /// Default is show.
     #[inline]
     pub fn hide_year(mut self) -> Self {
         for month in &mut self.months {
@@ -247,7 +267,8 @@ impl<'a, const N: usize, Selection> Calendar<'a, N, Selection> {
         self
     }
 
-    /// Show month titles.
+    /// Show month in title.
+    ///
     /// Default is show.
     #[inline]
     pub fn show_month(mut self) -> Self {
