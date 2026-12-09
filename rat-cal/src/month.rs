@@ -299,7 +299,7 @@ impl<'a, Selection> Month<'a, Selection> {
             self.block = self.block.map(|v| v.title_style(title_style));
         }
         self.block = self.block.map(|v| v.style(self.style));
-        if styles.block.is_some() {
+        if self.block.is_none() {
             self.block = styles.block;
         }
         if styles.title.is_some() {

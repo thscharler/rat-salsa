@@ -10,7 +10,7 @@ use rat_reloc::RelocatableState;
 use ratatui_core::buffer::Buffer;
 use ratatui_core::layout::{Alignment, Constraint, Direction, Flex, Layout, Rect};
 use ratatui_core::style::Style;
-use ratatui_core::widgets::StatefulWidget;
+use ratatui_core::widgets::{StatefulWidget, Widget};
 use ratatui_widgets::block::Block;
 use std::cell::RefCell;
 use std::cmp::min;
@@ -405,6 +405,16 @@ impl<'a, const N: usize, Selection> Calendar<'a, N, Selection> {
         for month in &mut self.months {
             *month = mem::take(month).styles(s.clone());
         }
+
+        self.style = s.calendar_style;
+        // if self.block.is_none() {
+        //     self.block = s.calendar_block;
+        // }
+        if let Some(border_style) = s.border_style {
+            self.block = self.block.map(|v| v.border_style(border_style));
+        }
+        self.block = self.block.map(|v| v.style(self.style));
+
         self
     }
 
@@ -469,6 +479,16 @@ impl<'a, const N: usize, Selection> Calendar<'a, N, Selection> {
         for month in &mut self.months {
             *month = mem::take(month).block(b.clone());
         }
+        self
+    }
+
+    /// Base background style for the Calender.
+
+    /// Block
+    #[inline]
+    pub fn block(mut self, b: Block<'a>) -> Self {
+        self.block = Some(b);
+        self.block = self.block.map(|v| v.style(self.style));
         self
     }
 
@@ -550,9 +570,9 @@ where
 {
     type State = CalendarState<N, Selection>;
 
-    fn render(self, area: Rect, buf: &mut Buffer, state: &mut Self::State) {
+    fn render(mut self, area: Rect, buf: &mut Buffer, state: &mut Self::State) {
         state.area = area;
-        state.inner = area;
+
         if let Some(today) = self.home {
             state.set_today_policy(today);
         }
@@ -562,6 +582,15 @@ where
         if let Some(start) = self.start {
             state.move_to(start);
         }
+
+        let block = if let Some(block) = self.block.take() {
+            block
+        } else {
+            Block::default().style(self.style)
+        };
+        state.inner = block.inner(area);
+
+        block.render(area, buf);
 
         let layout = self.layout(area);
         for (idx, month) in self.months.into_iter().enumerate() {

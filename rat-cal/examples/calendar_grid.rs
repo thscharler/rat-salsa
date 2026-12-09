@@ -106,7 +106,7 @@ fn render(
     Calendar::new()
         .grid(4, 3)
         .spacing(1, 0)
-        .flex(Flex::Start, Flex::Start)
+        .flex(Flex::SpaceEvenly, Flex::SpaceEvenly)
         .margin(0, 0)
         .direction(Direction::Vertical)
         .step(12)
