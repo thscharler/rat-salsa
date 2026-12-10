@@ -7,7 +7,7 @@ use rat_event::HandleEvent;
 use ratatui_core::buffer::Buffer;
 use ratatui_core::layout::Rect;
 use std::any::{Any, TypeId};
-use std::cell::{Cell, Ref, RefCell, RefMut};
+use std::cell::{Ref, RefCell, RefMut};
 use std::fmt::{Debug, Formatter};
 use std::mem;
 use std::rc::Rc;
@@ -38,7 +38,6 @@ pub struct DialogStack<Event, Context, Error> {
 }
 
 struct DialogStackCore<Event, Context, Error> {
-    len: Cell<usize>,
     render: RefCell<Vec<Box<dyn Fn(Rect, &mut Buffer, &mut dyn Any, &mut Context) + 'static>>>,
     event: RefCell<
         Vec<
@@ -64,7 +63,6 @@ impl<Event, Context, Error> Default for DialogStack<Event, Context, Error> {
     fn default() -> Self {
         Self {
             core: Rc::new(DialogStackCore {
-                len: Cell::new(0),
                 render: Default::default(),
                 event: Default::default(),
                 type_id: Default::default(),
@@ -81,7 +79,6 @@ impl<Event, Context, Error> Debug for DialogStack<Event, Context, Error> {
         let type_id = self.core.type_id.borrow();
 
         f.debug_struct("DialogStackCore")
-            .field("len", &self.core.len.get())
             .field("type_id", &type_id)
             .field("is_proxy", &is_proxy)
             .finish()
@@ -90,7 +87,8 @@ impl<Event, Context, Error> Debug for DialogStack<Event, Context, Error> {
 
 impl<Event, Context, Error> DialogStack<Event, Context, Error> {
     pub fn render(self, area: Rect, buf: &mut Buffer, ctx: &mut Context) {
-        for n in 0..self.core.len.get() {
+        let len = self.len();
+        for n in 0..len {
             let Some(mut state) = self.core.state.borrow_mut()[n].take() else {
                 panic!("state is gone");
             };
@@ -124,39 +122,47 @@ impl<Event, Context, Error> DialogStack<Event, Context, Error> {
         event: impl Fn(&Event, &mut dyn Any, &'_ mut Context) -> Result<Control<Event>, Error> + 'static,
         state: impl Any,
     ) {
-        self.core.len.update(|v| v + 1);
-        self.core.type_id.borrow_mut().push(state.type_id());
+        let type_id = state.type_id();
         self.core.state.borrow_mut().push(Some(Box::new(state)));
+        self.core.type_id.borrow_mut().push(type_id);
         self.core.event.borrow_mut().push(Box::new(event));
         self.core.render.borrow_mut().push(Box::new(render));
     }
 
     /// Pop the top dialog-window from the stack.
     ///
-    /// It will return None if the stack is empty.
+    /// __Return__
     ///
-    /// Panic
+    /// It will return None if the stack is empty, the state struct
+    /// otherwise.
+    ///
+    /// __Panic__
     ///
     /// This function is partially reentrant. When called during rendering/event-handling
     /// it will panic when trying to pop your current dialog-window.
+    ///
     /// Return [Control::Close] instead of calling this function.
     pub fn pop(&self) -> Option<Box<dyn Any>> {
-        self.core.len.update(|v| v - 1);
+        if self.len() == 0 {
+            return None;
+        }
+
+        let state = self.core.state.borrow_mut().pop();
+        let Some(state) = state else {
+            return None;
+        };
         self.core.type_id.borrow_mut().pop();
         self.core.event.borrow_mut().pop();
         self.core.render.borrow_mut().pop();
-        let Some(s) = self.core.state.borrow_mut().pop() else {
-            return None;
-        };
-        if s.is_none() {
+        if state.is_none() {
             panic!("state is gone");
         }
-        s
+        state
     }
 
     /// Remove some dialog-window.
     ///
-    /// Panic
+    /// __Panic__
     ///
     /// This function is not reentrant. It will panic when called during
     /// rendering or event-handling of any dialog-window.
@@ -170,11 +176,9 @@ impl<Event, Context, Error> DialogStack<Event, Context, Error> {
             }
         }
 
-        self.core.len.update(|v| v - 1);
         self.core.type_id.borrow_mut().remove(n);
         _ = self.core.event.borrow_mut().remove(n);
         _ = self.core.render.borrow_mut().remove(n);
-
         self.core
             .state
             .borrow_mut()
@@ -189,7 +193,7 @@ impl<Event, Context, Error> DialogStack<Event, Context, Error> {
 
     /// Number of dialog-windows.
     pub fn len(&self) -> usize {
-        self.core.len.get()
+        self.core.state.borrow().len()
     }
 
     /// Typecheck the state.
@@ -199,11 +203,11 @@ impl<Event, Context, Error> DialogStack<Event, Context, Error> {
 
     /// Get a mutable reference to the state at index n.
     ///
-    /// Panic
+    /// __Panic__
     ///
     /// Panics when out-of-bounds.
     ///
-    /// Fails
+    /// __Fails__
     ///
     /// Fails when recursively accessing the same state. Accessing a
     /// *different* window-state is fine.
@@ -228,11 +232,11 @@ impl<Event, Context, Error> DialogStack<Event, Context, Error> {
 
     /// Get a reference to the state at index n.
     ///
-    /// Panic
+    /// __Panic__
     ///
     /// Panics when out-of-bounds.
     ///
-    /// Fails
+    /// __Fails__
     ///
     /// Fails when recursively accessing the same state. Accessing a
     /// *different* window-state is fine.
@@ -273,7 +277,8 @@ where
     Event: 'static,
 {
     fn handle(&mut self, event: &Event, ctx: &mut Context) -> Result<Control<Event>, Error> {
-        for n in (0..self.core.len.get()).rev() {
+        let len = self.len();
+        for n in (0..len).rev() {
             let Some(mut state) = self.core.state.borrow_mut()[n].take() else {
                 panic!("state is gone");
             };
