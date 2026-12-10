@@ -827,9 +827,7 @@ impl MonthState<NoSelection> {
     }
 
     pub fn move_to(&mut self, date: NaiveDate) -> CalOutcome {
-        let old_start_date = self.start_date;
-        self.set_start_date(date);
-        if old_start_date != self.start_date {
+        if self.set_start_date(date) {
             CalOutcome::Changed
         } else {
             CalOutcome::Continue
@@ -920,10 +918,9 @@ impl MonthState<SingleSelection> {
     }
 
     pub fn move_to(&mut self, date: NaiveDate) -> CalOutcome {
-        let old_start_date = self.start_date;
-        self.selection.borrow_mut().select(date);
-        self.set_start_date(date);
-        if old_start_date != self.start_date {
+        let r = self.selection.borrow_mut().select(date);
+        let s = self.set_start_date(date);
+        if r || s {
             CalOutcome::Changed
         } else {
             CalOutcome::Continue
