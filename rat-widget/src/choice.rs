@@ -1796,7 +1796,7 @@ fn handle_select<T: PartialEq + Clone + Default>(
                     }
                     ScrollOutcome::VPos(n) => {
                         if state.popup_scroll.set_offset(n) {
-                            ChoiceOutcome::Value
+                            ChoiceOutcome::Changed
                         } else {
                             ChoiceOutcome::Unchanged
                         }
