@@ -584,7 +584,9 @@ impl ComboboxState {
 
     /// Select the default value or T::default.
     pub fn clear(&mut self) -> bool {
-        self.text.clear() || self.choice.clear()
+        let r = self.text.clear();
+        let s = self.choice.clear();
+        r || s
     }
 
     /// Select the value at index. This will set the value
