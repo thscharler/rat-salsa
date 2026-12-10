@@ -410,8 +410,8 @@ impl<'a, const N: usize, Selection> Calendar<'a, N, Selection> {
         // if self.block.is_none() {
         //     self.block = s.calendar_block;
         // }
-        if let Some(border_style) = s.border_style {
-            self.block = self.block.map(|v| v.border_style(border_style));
+        if let Some(calendar_border_style) = s.calendar_border_style {
+            self.block = self.block.map(|v| v.border_style(calendar_border_style));
         }
         self.block = self.block.map(|v| v.style(self.style));
 
@@ -592,7 +592,7 @@ where
 
         block.render(area, buf);
 
-        let layout = self.layout(area);
+        let layout = self.layout(state.inner);
         for (idx, month) in self.months.into_iter().enumerate() {
             month.render(layout[idx], buf, &mut state.months[idx]);
         }
