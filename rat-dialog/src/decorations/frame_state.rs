@@ -196,19 +196,24 @@ impl WindowFrameState {
     /// Returns WindowFrameOutcome::Resized if the area is changed.
     pub fn set_resized_area(&mut self, mut new_area: Rect) -> WindowFrameOutcome {
         if new_area.x < self.limit.x {
-            new_area.width -= self.limit.x - new_area.x;
+            new_area.width = new_area.width.saturating_sub(self.limit.x - new_area.x);
             new_area.x = self.limit.x;
         }
         if new_area.y < self.limit.y {
-            new_area.height -= self.limit.y - new_area.y;
+            new_area.height = new_area.height.saturating_sub(self.limit.y - new_area.y);
             new_area.y = self.limit.y;
         }
         if new_area.right() > self.limit.right() {
-            new_area.width -= new_area.right() - self.limit.right();
+            new_area.width = new_area
+                .width
+                .saturating_sub(new_area.right() - self.limit.right());
         }
         if new_area.bottom() > self.limit.bottom() {
-            new_area.height -= new_area.bottom() - self.limit.bottom();
+            new_area.height = new_area
+                .height
+                .saturating_sub(new_area.bottom() - self.limit.bottom());
         }
+        new_area = new_area.intersection(self.limit);
 
         if new_area != self.area {
             self.area = new_area;
@@ -234,13 +239,16 @@ impl WindowFrameState {
             new_area.y = self.limit.y;
         }
         if new_area.right() > self.limit.right() {
-            let delta = new_area.right() - self.limit.right();
-            new_area.x -= delta;
+            new_area.x = new_area
+                .x
+                .saturating_sub(new_area.right() - self.limit.right());
         }
         if new_area.bottom() > self.limit.bottom() {
-            let delta = new_area.bottom() - self.limit.bottom();
-            new_area.y -= delta;
+            new_area.y = new_area
+                .y
+                .saturating_sub(new_area.bottom() - self.limit.bottom());
         }
+        new_area = new_area.intersection(self.limit);
 
         // need clip
         if new_area.x < self.limit.x {
