@@ -335,6 +335,7 @@ pub mod core {
     where
         T: PartialEq + Clone + Default,
     {
+        /// Set the list of values.
         pub fn set_values(&mut self, values: Vec<T>) {
             self.values = values;
             // ensure integrity
@@ -555,32 +556,45 @@ where
         Self::default()
     }
 
+    /// This text will be shown if a value is selected
+    /// that is not in the value list.
     #[inline]
     pub fn unknown_item(mut self, unknown: impl Into<Line<'a>>) -> Self {
         self.unknown_item = Some(unknown.into());
         self
     }
 
-    /// Button text.
+    /// Set the choice items.
+    ///
+    /// Choice items are pairs of (value, display-text).
+    ///
+    /// __Caution__
+    ///
+    /// If you add multiple items with the same value the
+    /// behaviour will be erratic.
+    ///
     #[inline]
     pub fn items<V: Into<Line<'a>>>(self, items: impl IntoIterator<Item = (T, V)>) -> Self {
-        {
-            let mut values = self.values.borrow_mut();
-            let mut itemz = self.items.borrow_mut();
+        let mut values = self.values.borrow_mut();
+        let mut itemz = self.items.borrow_mut();
 
-            values.clear();
-            itemz.clear();
+        values.clear();
+        itemz.clear();
 
-            for (k, v) in items.into_iter() {
-                values.push(k);
-                itemz.push(v.into());
-            }
+        for (k, v) in items.into_iter() {
+            values.push(k);
+            itemz.push(v.into());
         }
 
         self
     }
 
-    /// Add an item.
+    /// Add a single item.
+    ///
+    /// __Caution__
+    ///
+    /// If you add multiple items with the same value the
+    /// behaviour will be erratic.
     pub fn item(self, value: T, item: impl Into<Line<'a>>) -> Self {
         self.values.borrow_mut().push(value);
         self.items.borrow_mut().push(item.into());
@@ -1566,7 +1580,7 @@ where
             n.saturating_sub(1)
         };
         let idx = idx.clamp(0, self.len() - 1);
-        let r2 = self.core.set_selected(idx);
+        let r2 = self.select(idx);
         let r3 = self.scroll_to_selected();
 
         if old_selected != self.selected() {
@@ -1592,7 +1606,7 @@ where
             0
         };
         let idx = idx.clamp(0, self.len() - 1);
-        let r2 = self.core.set_selected(idx);
+        let r2 = self.select(idx);
         let r3 = self.scroll_to_selected();
 
         if old_selected != self.selected() {
