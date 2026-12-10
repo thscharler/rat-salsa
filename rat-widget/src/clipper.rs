@@ -231,7 +231,7 @@ where
 {
     fn clone(&self) -> Self {
         Self {
-            style: Default::default(),
+            style: self.style.clone(),
             block: self.block.clone(),
             layout: self.layout.clone(),
             hscroll: self.hscroll.clone(),
