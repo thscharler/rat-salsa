@@ -1,7 +1,4 @@
-//!
 //! Checkbox widget.
-//!
-//! Can use a third optional/defaulted state too.
 //!
 //! ```rust ignore
 //! use rat_widget::checkbox::{Checkbox, CheckboxState};
@@ -9,13 +6,11 @@
 //!
 //! Checkbox::new()
 //!     .text("Carrots 🥕")
-//!     .default_settable()
 //!     .styles(THEME.checkbox_style())
 //!     .render(layout[1][1], frame.buffer_mut(), &mut state.c1);
 //!
 //! Checkbox::new()
 //!     .text("Potatoes 🥔\nTomatoes 🍅")
-//!     .default_settable()
 //!     .styles(THEME.checkbox_style())
 //!     .render(layout[1][2], frame.buffer_mut(), &mut state.c2);
 //! ```
