@@ -1,3 +1,11 @@
+# 2.0.4
+
+* fix: FrameState: possible underflows.
+* fix: *Frame: intersect all areas.
+* fix: *Frame: can_min and can_max not forwarded to state.
+* fix: remove len and base everything on the state vec. always touch the state vec first to fail fast on borrow_mut()
+* fix: close() possibly used the wrong n.
+
 # 2.0.3
 
 * fix: Remove Popup event handling.
