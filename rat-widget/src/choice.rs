@@ -575,17 +575,18 @@ where
     ///
     #[inline]
     pub fn items<V: Into<Line<'a>>>(self, items: impl IntoIterator<Item = (T, V)>) -> Self {
-        let mut values = self.values.borrow_mut();
-        let mut itemz = self.items.borrow_mut();
+        {
+            let mut values = self.values.borrow_mut();
+            let mut itemz = self.items.borrow_mut();
 
-        values.clear();
-        itemz.clear();
+            values.clear();
+            itemz.clear();
 
-        for (k, v) in items.into_iter() {
-            values.push(k);
-            itemz.push(v.into());
+            for (k, v) in items.into_iter() {
+                values.push(k);
+                itemz.push(v.into());
+            }
         }
-
         self
     }
 

@@ -32,7 +32,6 @@ use ratatui_core::widgets::{StatefulWidget, Widget};
 use ratatui_crossterm::crossterm::event::Event;
 use ratatui_widgets::block::{Block, BlockExt};
 use std::cmp::max;
-use unicode_segmentation::UnicodeSegmentation;
 
 /// Enum controling the behaviour of the Checkbox.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]

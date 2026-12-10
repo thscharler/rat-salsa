@@ -145,7 +145,7 @@ impl<Event, Context, Error> Debug for WindowList<Event, Context, Error> {
 impl<Event, Context, Error> WindowList<Event, Context, Error> {
     /// Render all dialog-windows in stack-order.
     pub fn render(self, area: Rect, buf: &mut Buffer, ctx: &mut Context) {
-        let len = self.len();
+        let len = self.core.state.borrow().len();
         for n in 0..len {
             let Some(mut state) = self.core.state.borrow_mut()[n].take() else {
                 panic!("state is gone");
