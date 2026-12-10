@@ -539,9 +539,14 @@ fn render_ref<Selection: CalendarSelection>(
 
     // week days
     if !widget.hide_weekdays {
-        x += 3;
+        if !widget.hide_week_numbers {
+            x += 3;
+        }
 
-        buf.set_style(Rect::new(x, y, 6 * 3 + 2, 1), weekday_style);
+        buf.set_style(
+            Rect::new(x, y, 6 * 3 + 2, 1).intersection(state.inner),
+            weekday_style,
+        );
         for week_day in 0..7 {
             let area = Rect::new(x, y, 2, 1).intersection(state.inner);
 
@@ -563,8 +568,16 @@ fn render_ref<Selection: CalendarSelection>(
     state.area_days = [Rect::default(); 31];
     state.area_weeks = [Rect::default(); 6];
     state.area_weeks_full = [Rect::default(); 6];
-    state.area_cal = Rect::new(x + 3, y, 6 * 3 + 2, state.week_len() as u16);
-    state.area_weeknum = Rect::new(x, y, 3, state.week_len() as u16);
+    state.area_cal = if !widget.hide_week_numbers {
+        Rect::new(x + 3, y, 6 * 3 + 2, state.week_len() as u16)
+    } else {
+        Rect::new(x, y, 6 * 3 + 2, state.week_len() as u16)
+    };
+    state.area_weeknum = if !widget.hide_week_numbers {
+        Rect::new(x, y, 3, state.week_len() as u16)
+    } else {
+        Rect::new(x, y, 0, state.week_len() as u16)
+    };
 
     while date <= end_date {
         if !widget.hide_week_numbers {
