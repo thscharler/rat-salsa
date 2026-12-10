@@ -151,7 +151,7 @@ impl<'a> MacFrame<'a> {
             self.can_resize = Some(can_resize);
         }
         if let Some(can_close) = styles.can_close {
-            self.can_move = Some(can_close);
+            self.can_close = Some(can_close);
         }
         if let Some(can_min) = styles.can_min {
             self.can_min = Some(can_min);
@@ -177,7 +177,7 @@ impl<'a> MacFrame<'a> {
 
     /// Window focus style
     pub fn focus_style(mut self, style: Style) -> Self {
-        self.top_style = Some(style);
+        self.focus_style = Some(style);
         self
     }
 
@@ -215,6 +215,12 @@ impl<'a> StatefulWidget for MacFrame<'a> {
         if let Some(v) = self.can_close {
             state.can_close = v;
         }
+        if let Some(v) = self.can_min {
+            state.can_min = v;
+        }
+        if let Some(v) = self.can_max {
+            state.can_max = v;
+        }
 
         if state.can_resize {
             state.resize_area = Rect::new(
@@ -222,22 +228,26 @@ impl<'a> StatefulWidget for MacFrame<'a> {
                 state.area.bottom().saturating_sub(1),
                 2,
                 1,
-            );
+            )
+            .intersection(state.area);
         } else {
             state.resize_area = Default::default();
         }
         if state.can_close && !state.area.is_empty() {
-            state.close_area = Rect::new(state.area.x + 2, state.area.y, 3, 1);
+            state.close_area =
+                Rect::new(state.area.x + 2, state.area.y, 3, 1).intersection(state.area);
         } else {
             state.close_area = Default::default();
         }
         if state.can_min && !state.area.is_empty() {
-            state.min_area = Rect::new(state.area.x + 5, state.area.y, 3, 1);
+            state.min_area =
+                Rect::new(state.area.x + 5, state.area.y, 3, 1).intersection(state.area);
         } else {
             state.min_area = Default::default();
         }
         if state.can_max && !state.area.is_empty() {
-            state.max_area = Rect::new(state.area.x + 8, state.area.y, 3, 1);
+            state.max_area =
+                Rect::new(state.area.x + 8, state.area.y, 3, 1).intersection(state.area);
         } else {
             state.max_area = Default::default();
         }
@@ -249,14 +259,16 @@ impl<'a> StatefulWidget for MacFrame<'a> {
                     state.area.y,
                     state.area.width.saturating_sub(13),
                     1,
-                );
+                )
+                .intersection(state.area);
             } else {
                 state.move_area = Rect::new(
                     state.area.x + 1,
                     state.area.y,
                     state.area.width.saturating_sub(2),
                     1,
-                );
+                )
+                .intersection(state.area);
             }
         } else {
             state.move_area = Default::default();
