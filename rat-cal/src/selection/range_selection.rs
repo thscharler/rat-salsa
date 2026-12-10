@@ -10,7 +10,7 @@ use rat_event::util::item_at;
 use rat_event::{ConsumedEvent, event_flow};
 use rat_event::{HandleEvent, MouseOnly, Regular, ct_event};
 use rat_focus::HasFocus;
-use ratatui_core::layout::Position;
+use ratatui_core::layout::{Position, Rect};
 use ratatui_crossterm::crossterm::event::Event;
 use std::ops::RangeInclusive;
 
@@ -438,17 +438,23 @@ impl HandleEvent<Event, MouseOnly, CalOutcome> for MonthState<RangeSelection> {
                         //
                         // Checks against the title-area + weekdays and
                         // the part of the first week that has no dates.
-                        let mut above = self.area_cal;
-                        above.y -= 2;
-                        above.height = 3;
+                        let above = Rect::new(
+                            self.area_cal.x,
+                            self.area.y,
+                            self.area_cal.width,
+                            (self.area_cal.y + 1) - self.area.y,
+                        );
                         if above.contains((m.column, m.row).into()) {
                             self.select_day(0, true)
                         } else {
                             // similar but below the Month.
                             // last week area plus 1.
-                            let mut below = self.area_cal;
-                            below.y = below.bottom().saturating_sub(1);
-                            below.height = 2;
+                            let below = Rect::new(
+                                self.area_cal.x,
+                                self.area_cal.y.saturating_sub(1),
+                                self.area_cal.width,
+                                2,
+                            );
                             if below.contains((m.column, m.row).into()) {
                                 self.select_day(self.end_date().day0() as usize, true)
                             } else {
