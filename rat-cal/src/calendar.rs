@@ -64,15 +64,17 @@ impl Default for TodayPolicy {
 ///  let mut state_calendar = CalendarState::<12>::default();
 ///
 ///   Calendar::new()
-///         .stack((4, 3), (1, 0))
+///         .grid(4, 3)
+///         .spacing(1, 0)
+///         .flex(Flex::SpaceEvenly, Flex::SpaceEvenly)
 ///         .direction(Direction::Vertical)
 ///         .step(12)
 ///         .today_policy(TodayPolicy::Year)
 ///         .locale(Locale::de_AT_euro)
-///         .styles(ctx.theme.style(WidgetStyle::MONTH))
 ///         .day_styles(&date_styles)
 ///         .month_block(Block::bordered().borders(Borders::TOP))
-///         .render(l1[1][3], buf, &mut state_calendar);
+///         .styles(ctx.theme.style(WidgetStyle::MONTH))
+///         .render(l1[1][1], buf, &mut state_calendar);
 /// ```
 /// Creates a 4x3 grid and fills it vertically (Jan-Mar are the first column).
 /// When navigating it will always jump by a full year. Add some basic
