@@ -16,7 +16,7 @@ use ratatui_core::text::Line;
 use ratatui_core::widgets::{StatefulWidget, Widget};
 use ratatui_crossterm::crossterm::event::Event;
 use ratatui_widgets::block::Block;
-use ratatui_widgets::borders::Borders;
+use ratatui_widgets::borders::{BorderType, Borders};
 use std::collections::HashMap;
 
 mod mini_salsa;
@@ -55,8 +55,6 @@ fn render(
 ) -> Result<(), anyhow::Error> {
     let l_v = Layout::vertical([
         Constraint::Length(1),
-        Constraint::Length(1), // title
-        Constraint::Length(1),
         Constraint::Fill(1), // calendar
         Constraint::Length(1),
         Constraint::Length(1), // mock text
@@ -68,7 +66,7 @@ fn render(
         Constraint::Length(5),
     ])
     .spacing(1);
-    let l1 = layout_grid::<3, 7>(area, l_h, l_v);
+    let l1 = layout_grid::<3, 5>(area, l_h, l_v);
 
     let mut date_styles = HashMap::new();
     date_styles.insert(
@@ -98,11 +96,6 @@ fn render(
             .to_string()
     };
 
-    Line::from(title)
-        .alignment(Alignment::Center)
-        .style(ctx.theme.p.limegreen(2))
-        .render(l1[1][1], buf);
-
     Calendar::new()
         .grid(4, 3)
         .spacing(1, 0)
@@ -112,19 +105,24 @@ fn render(
         .step(12)
         .today_policy(TodayPolicy::Year)
         .locale(Locale::de_AT_euro)
-        .styles(ctx.theme.style(WidgetStyle::MONTH))
         .day_styles(&date_styles)
         .month_block(Block::bordered().borders(Borders::TOP))
-        .render(l1[1][3], buf, &mut state.calendar);
+        .block(
+            Block::bordered()
+                .border_type(BorderType::Rounded)
+                .title_alignment(Alignment::Center)
+                .title(title),
+        )
+        .styles(ctx.theme.style(WidgetStyle::MONTH))
+        .render(l1[1][1], buf, &mut state.calendar);
 
     TextInputMock::default()
         .sample("some other widget")
         .styles(textinput_mock_style(&ctx.theme))
-        .render(l1[1][5], buf, &mut state.text1);
+        .render(l1[1][3], buf, &mut state.text1);
 
     if let Some((start, end)) = state.calendar.selected() {
-        Line::from(format!("selected {:?} - {:?}", start, end))
-            .render(l1[1][6].union(l1[1][6]), buf);
+        Line::from(format!("selected {:?} - {:?}", start, end)).render(l1[1][4], buf);
     }
 
     Ok(())
