@@ -805,7 +805,7 @@ impl<const N: usize, Selection> CalendarState<N, Selection> {
     /// Doesn't change any selection.
     pub fn scroll_to(&mut self, date: NaiveDate) -> bool {
         let mut r = false;
-        let mut start = date - Months::new(self.primary_idx() as u32);
+        let mut start = date - Months::new(self.primary_idx as u32);
         for i in 0..self.months.len() {
             r = r | self.months[i].set_start_date(start);
             start = start + Months::new(1);
