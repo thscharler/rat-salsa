@@ -887,6 +887,8 @@ impl MonthState<SingleSelection> {
     }
 
     /// Select by date.
+    ///
+    /// Will select a date outside this month's range.
     pub fn select_date(&mut self, d: NaiveDate) -> bool {
         self.selection.borrow_mut().select(d)
     }
@@ -897,8 +899,8 @@ impl MonthState<SingleSelection> {
     }
 
     /// Select by date.
-    /// Returns true if the date is valid for this month.
-    /// If false it doesn't change the selection.
+    ///
+    /// Will select a date outside this month's range.
     pub fn select(&mut self, d: NaiveDate) -> bool {
         self.selection.borrow_mut().select(d)
     }
