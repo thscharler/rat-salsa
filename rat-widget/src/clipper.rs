@@ -1,5 +1,3 @@
-//!
-//!
 //! Alternative View widget that renders only visible widgets.
 //!
 //! It uses a [GenericLayout] to find the visible widgets.
@@ -615,6 +613,7 @@ where
         SS: RelocatableState,
     {
         let Some(idx) = self.layout.borrow().try_index_of(widget) else {
+            state.relocate_hidden();
             return false;
         };
         if !self.manual_label {
@@ -646,6 +645,7 @@ where
         SS: RelocatableState,
     {
         let Some(idx) = self.layout.borrow().try_index_of(widget) else {
+            state.relocate_hidden();
             return None;
         };
         if !self.manual_label {
@@ -671,6 +671,7 @@ where
         SS: RelocatableState,
     {
         let Some(idx) = self.layout.borrow().try_index_of(widget) else {
+            state.relocate_popup_hidden();
             return false;
         };
         let Some(widget_area) = self.locate_area(self.layout.borrow().widget(idx)) else {
