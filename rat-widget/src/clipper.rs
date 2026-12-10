@@ -5,9 +5,7 @@
 //! It uses a [GenericLayout] to find the visible widgets.
 //! It only uses a Buffer big enough to render these.
 //! They may be only partially visible of course.
-//!
-//! This helps with rendering speed and allows rendering more
-//! than u16::MAX lines.
+//! This also helps with rendering speed.
 //!
 //! It works in several phases:
 //!
