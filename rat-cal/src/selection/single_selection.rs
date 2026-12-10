@@ -56,12 +56,42 @@ impl HandleEvent<Event, Regular, CalOutcome> for MonthState<SingleSelection> {
         if self.is_focused() {
             event_flow!(
                 return match event {
-                    ct_event!(keycode press Home) => self.select_day(0),
-                    ct_event!(keycode press End) => self.select_last(),
-                    ct_event!(keycode press Up) => self.prev_day(7),
-                    ct_event!(keycode press Down) => self.next_day(7),
-                    ct_event!(keycode press Left) => self.prev_day(1),
-                    ct_event!(keycode press Right) => self.next_day(1),
+                    ct_event!(keycode press Home) =>
+                        if self.select_day(0) {
+                            CalOutcome::Selected
+                        } else {
+                            CalOutcome::Continue
+                        },
+                    ct_event!(keycode press End) =>
+                        if self.select_last() {
+                            CalOutcome::Selected
+                        } else {
+                            CalOutcome::Continue
+                        },
+                    ct_event!(keycode press Up) =>
+                        if self.prev_day(7) {
+                            CalOutcome::Selected
+                        } else {
+                            CalOutcome::Continue
+                        },
+                    ct_event!(keycode press Down) =>
+                        if self.next_day(7) {
+                            CalOutcome::Selected
+                        } else {
+                            CalOutcome::Continue
+                        },
+                    ct_event!(keycode press Left) =>
+                        if self.prev_day(1) {
+                            CalOutcome::Selected
+                        } else {
+                            CalOutcome::Continue
+                        },
+                    ct_event!(keycode press Right) =>
+                        if self.next_day(1) {
+                            CalOutcome::Selected
+                        } else {
+                            CalOutcome::Continue
+                        },
                     _ => CalOutcome::Continue,
                 }
             )
@@ -79,12 +109,18 @@ impl HandleEvent<Event, MouseOnly, CalOutcome> for MonthState<SingleSelection> {
 
         match event {
             ct_event!(mouse drag Left for x, y) | ct_event!(mouse down Left for x, y) => {
-                if let Some(sel) = item_at(&self.area_days, *x, *y) {
+                let r = if let Some(sel) = item_at(&self.area_days, *x, *y) {
                     self.select_day(sel)
                 } else if let Some(sel) = item_at(&self.area_weeks, *x, *y) {
                     self.select_week(sel)
                 } else if self.area.contains(Position::new(*x, *y)) {
                     self.select_first()
+                } else {
+                    false
+                };
+
+                if r {
+                    CalOutcome::Selected
                 } else {
                     CalOutcome::Continue
                 }
@@ -112,14 +148,55 @@ impl<const N: usize> HandleEvent<Event, Regular, CalOutcome> for CalendarState<N
         r = r.or_else(|| {
             if self.is_focused() {
                 match event {
-                    ct_event!(keycode press CONTROL-Home) => self.move_to_today(),
-                    ct_event!(keycode press PageUp) => self.prev_month(1),
-                    ct_event!(keycode press PageDown) => self.next_month(1),
-                    ct_event!(keycode press Up) => self.prev_day(7),
-                    ct_event!(keycode press Down) => self.next_day(7),
-                    ct_event!(keycode press Left) => self.prev_day(1),
-                    ct_event!(keycode press Right) => self.next_day(1),
-
+                    ct_event!(keycode press CONTROL-Home) => {
+                        if self.move_to_today() {
+                            CalOutcome::Selected
+                        } else {
+                            CalOutcome::Continue
+                        }
+                    }
+                    ct_event!(keycode press PageUp) => {
+                        if self.prev_month(1) {
+                            CalOutcome::Selected
+                        } else {
+                            CalOutcome::Continue
+                        }
+                    }
+                    ct_event!(keycode press PageDown) => {
+                        if self.next_month(1) {
+                            CalOutcome::Selected
+                        } else {
+                            CalOutcome::Continue
+                        }
+                    }
+                    ct_event!(keycode press Up) => {
+                        if self.prev_day(7) {
+                            CalOutcome::Selected
+                        } else {
+                            CalOutcome::Continue
+                        }
+                    }
+                    ct_event!(keycode press Down) => {
+                        if self.next_day(7) {
+                            CalOutcome::Selected
+                        } else {
+                            CalOutcome::Continue
+                        }
+                    }
+                    ct_event!(keycode press Left) => {
+                        if self.prev_day(1) {
+                            CalOutcome::Selected
+                        } else {
+                            CalOutcome::Continue
+                        }
+                    }
+                    ct_event!(keycode press Right) => {
+                        if self.next_day(1) {
+                            CalOutcome::Selected
+                        } else {
+                            CalOutcome::Continue
+                        }
+                    }
                     _ => CalOutcome::Continue,
                 }
             } else {
@@ -150,10 +227,18 @@ impl<const N: usize> HandleEvent<Event, MouseOnly, CalOutcome>
 
         match event {
             ct_event!(scroll up for x,y) if self.area.contains((*x, *y).into()) => {
-                self.scroll_back(self.step())
+                if self.scroll_back(self.step()) {
+                    CalOutcome::Changed
+                } else {
+                    CalOutcome::Continue
+                }
             }
             ct_event!(scroll down for x,y) if self.area.contains((*x, *y).into()) => {
-                self.scroll_forward(self.step())
+                if self.scroll_forward(self.step()) {
+                    CalOutcome::Changed
+                } else {
+                    CalOutcome::Continue
+                }
             }
             _ => CalOutcome::Continue,
         }

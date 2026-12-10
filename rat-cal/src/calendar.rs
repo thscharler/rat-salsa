@@ -1,10 +1,8 @@
 use crate::_private::NonExhaustive;
-use crate::event::CalOutcome;
 use crate::selection::{NoSelection, RangeSelection, SingleSelection};
 use crate::{CalendarSelection, CalendarStyle, Month, MonthState};
 use chrono::{Datelike, Days, Local, Months, NaiveDate, Weekday};
 use rat_cursor::HasScreenCursor;
-use rat_event::ConsumedEvent;
 use rat_focus::{FocusBuilder, FocusFlag, HasFocus, Navigation};
 use rat_reloc::RelocatableState;
 use ratatui_core::buffer::Buffer;
@@ -781,11 +779,13 @@ impl<const N: usize, Selection> CalendarState<N, Selection> {
 
     /// Set the start-date for the calendar.
     /// This will set the start-date for each month.
-    pub fn set_start_date(&mut self, mut date: NaiveDate) {
+    pub fn set_start_date(&mut self, mut date: NaiveDate) -> bool {
+        let mut r = false;
         for month in &mut self.months {
-            month.set_start_date(date);
+            r = r | month.set_start_date(date);
             date = date + Months::new(1);
         }
+        r
     }
 
     /// Start-date of the calendar.
@@ -800,52 +800,46 @@ impl<const N: usize, Selection> CalendarState<N, Selection> {
 
     /// Changes the start-date for each month.
     /// Doesn't change any selection.
-    pub fn scroll_forward(&mut self, n: usize) -> CalOutcome {
+    pub fn scroll_forward(&mut self, n: usize) -> bool {
         if n == 0 {
-            return CalOutcome::Continue;
+            return false;
         }
 
-        // change start dates
+        let mut r = false;
         let mut start = self.months[0].start_date() + Months::new(n as u32);
-
         for i in 0..self.months.len() {
-            self.months[i].set_start_date(start);
+            r = r | self.months[i].set_start_date(start);
             start = start + Months::new(1);
         }
-
-        CalOutcome::Changed
+        r
     }
 
     /// Changes the start-date for each month.
     /// Doesn't change any selection.
-    pub fn scroll_back(&mut self, n: usize) -> CalOutcome {
+    pub fn scroll_back(&mut self, n: usize) -> bool {
         if n == 0 {
-            return CalOutcome::Continue;
+            return false;
         }
 
-        // change start dates
+        let mut r = false;
         let mut start = self.months[0].start_date() - Months::new(n as u32);
-
         for i in 0..self.months.len() {
-            self.months[i].set_start_date(start);
+            r = r | self.months[i].set_start_date(start);
             start = start + Months::new(1);
         }
-
-        CalOutcome::Changed
+        r
     }
 
     /// Changes the start-date for each month.
     /// Doesn't change any selection.
-    pub fn scroll_to(&mut self, date: NaiveDate) -> CalOutcome {
-        // change start dates
+    pub fn scroll_to(&mut self, date: NaiveDate) -> bool {
+        let mut r = false;
         let mut start = date - Months::new(self.primary_idx() as u32);
-
         for i in 0..self.months.len() {
-            self.months[i].set_start_date(start);
+            r = r | self.months[i].set_start_date(start);
             start = start + Months::new(1);
         }
-
-        CalOutcome::Changed
+        r
     }
 
     /// Returns None
@@ -872,7 +866,7 @@ where
     ///
     /// Resets the start-dates according to TodayPolicy.
     /// Focuses the primary index and selects the current day.
-    pub fn move_to_today(&mut self) -> CalOutcome {
+    pub fn move_to_today(&mut self) -> bool {
         self.move_to(Local::now().date_naive())
     }
 
@@ -880,32 +874,31 @@ where
     ///
     /// Resets the start-dates according to TodayPolicy.
     /// Focuses the primary index and selects the current day.
-    pub fn move_to(&mut self, date: NaiveDate) -> CalOutcome {
-        let r = CalOutcome::Changed;
+    pub fn move_to(&mut self, date: NaiveDate) -> bool {
         match self.home {
             TodayPolicy::Index(primary) => {
-                self.primary_idx = min(primary, N - 1);
-                self.set_start_date(date - Months::new(primary as u32));
-                self.selection.borrow_mut().set_lead(date);
-                self.sync_n(self.primary_idx);
+                let primary_idx = min(primary, N - 1);
+                let r0 = self.set_start_date(date - Months::new(primary as u32));
+                let r1 = self.selection.borrow_mut().set_lead(date);
+                let r2 = self.sync_n(primary_idx);
+                r0 || r1 || r2
             }
             TodayPolicy::Year => {
                 let month = date.month0();
-                self.primary_idx = min(month as usize, N - 1);
-                self.set_start_date(date - Months::new(month));
-                self.selection.borrow_mut().set_lead(date);
-                self.sync_n(self.primary_idx);
+                let primary_idx = min(month as usize, N - 1);
+                let r0 = self.set_start_date(date - Months::new(month));
+                let r1 = self.selection.borrow_mut().set_lead(date);
+                let r2 = self.sync_n(primary_idx);
+                r0 || r1 || r2
             }
         }
-
-        r
     }
 
     // sets the primary index to the month containing the lead.
     // sync focus-flags for the months.
-    pub(super) fn sync_lead(&mut self) -> CalOutcome {
+    pub(super) fn sync_lead(&mut self) -> bool {
         let Some(lead) = self.selection.lead_selection() else {
-            return CalOutcome::Continue;
+            return false;
         };
 
         let old_primary_idx = self.primary_idx;
@@ -918,16 +911,12 @@ where
             }
         }
 
-        if self.primary_idx != old_primary_idx {
-            CalOutcome::Changed
-        } else {
-            CalOutcome::Continue
-        }
+        self.primary_idx != old_primary_idx
     }
 
     // sets the primary index to the given value.
     // sync focus-flags for the months.
-    pub(super) fn sync_n(&mut self, n: usize) -> CalOutcome {
+    pub(super) fn sync_n(&mut self, n: usize) -> bool {
         assert!(n < N);
         let old_primary_idx = self.primary_idx;
 
@@ -940,35 +929,31 @@ where
             }
         }
 
-        if self.primary_idx != old_primary_idx {
-            CalOutcome::Changed
-        } else {
-            CalOutcome::Continue
-        }
+        self.primary_idx != old_primary_idx
     }
 }
 
 impl<const N: usize> CalendarState<N, NoSelection> {
     /// Move to the previous month. Scrolls the calendar
     /// if necessary.
-    pub fn prev_month(&mut self, n: usize) -> CalOutcome {
+    pub fn prev_month(&mut self, n: usize) -> bool {
         let date = self.months[self.primary_idx].start_date();
         let prev = date - Months::new(n as u32);
 
-        let mut r = CalOutcome::Continue;
+        let mut r = false;
         loop {
             if prev >= self.start_date() {
                 break;
             }
             if self.step > 0 {
-                r = r.max(self.scroll_back(self.step));
+                r = r | self.scroll_back(self.step);
             } else {
                 break;
             }
         }
         for idx in 0..self.months.len() {
             if prev >= self.months[idx].start_date() {
-                r = r.max(self.sync_n(idx));
+                r = r | self.sync_n(idx);
             }
         }
         r
@@ -976,24 +961,24 @@ impl<const N: usize> CalendarState<N, NoSelection> {
 
     /// Move to the next month. Scrolls the calendar
     /// if necessary.
-    pub fn next_month(&mut self, n: usize) -> CalOutcome {
+    pub fn next_month(&mut self, n: usize) -> bool {
         let date = self.months[self.primary_idx].start_date();
         let next = date + Months::new(n as u32);
 
-        let mut r = CalOutcome::Continue;
+        let mut r = false;
         loop {
             if next <= self.end_date() {
                 break;
             }
             if self.step > 0 {
-                r = r.max(self.scroll_forward(self.step));
+                r = r | self.scroll_forward(self.step);
             } else {
                 break;
             }
         }
         for idx in 0..self.months.len() {
             if next >= self.months[idx].start_date() {
-                r = r.max(self.sync_n(idx));
+                r = r | self.sync_n(idx);
             }
         }
         r
@@ -1029,13 +1014,13 @@ impl<const N: usize> CalendarState<N, SingleSelection> {
 
     /// Select previous day.
     /// Scrolls the calendar if necessary.
-    pub fn prev_day(&mut self, n: usize) -> CalOutcome {
+    pub fn prev_day(&mut self, n: usize) -> bool {
         self.prev(Months::new(0), Days::new(n as u64))
     }
 
     /// Select previous week.
     /// Scrolls the calendar if necessary.
-    pub fn next_day(&mut self, n: usize) -> CalOutcome {
+    pub fn next_day(&mut self, n: usize) -> bool {
         self.next(Months::new(0), Days::new(n as u64))
     }
 
@@ -1043,7 +1028,7 @@ impl<const N: usize> CalendarState<N, SingleSelection> {
     ///
     /// This may shift the date a bit if it's out of range of the
     /// new month.
-    pub fn prev_month(&mut self, n: usize) -> CalOutcome {
+    pub fn prev_month(&mut self, n: usize) -> bool {
         self.prev(Months::new(n as u32), Days::new(0))
     }
 
@@ -1051,12 +1036,12 @@ impl<const N: usize> CalendarState<N, SingleSelection> {
     ///
     /// This may shift the date a bit if it's out of range of the
     /// new month.
-    pub fn next_month(&mut self, n: usize) -> CalOutcome {
+    pub fn next_month(&mut self, n: usize) -> bool {
         self.next(Months::new(n as u32), Days::new(0))
     }
 
     /// impl for prev_day(), prev_month()
-    fn prev(&mut self, months: Months, days: Days) -> CalOutcome {
+    fn prev(&mut self, months: Months, days: Days) -> bool {
         // if the current selection is visible. change accordingly.
         // otherwise set the selection somewhere in our range.
         let new_date = if let Some(date) = self.selection.lead_selection() {
@@ -1071,28 +1056,26 @@ impl<const N: usize> CalendarState<N, SingleSelection> {
             self.end_date()
         };
 
-        let mut r = CalOutcome::Continue;
+        let mut r = false;
         loop {
             if new_date >= self.start_date() {
-                if self.selection.borrow_mut().select(new_date) {
-                    r = CalOutcome::Selected;
-                }
+                r = r | self.selection.borrow_mut().select(new_date);
                 break;
             }
             if self.step > 0 {
-                r = r.max(self.scroll_back(self.step));
+                r = r | self.scroll_back(self.step);
             } else {
                 break;
             }
         }
-        if r.is_consumed() {
+        if r {
             self.sync_lead();
         }
         r
     }
 
     /// impl for next_day(), next_month()
-    fn next(&mut self, months: Months, days: Days) -> CalOutcome {
+    fn next(&mut self, months: Months, days: Days) -> bool {
         let new_date = if let Some(date) = self.selection.lead_selection() {
             if date >= self.start_date() && date <= self.end_date() {
                 date + months + days
@@ -1105,21 +1088,19 @@ impl<const N: usize> CalendarState<N, SingleSelection> {
             self.start_date()
         };
 
-        let mut r = CalOutcome::Continue;
+        let mut r = false;
         loop {
             if new_date <= self.end_date() {
-                if self.selection.borrow_mut().select(new_date) {
-                    r = CalOutcome::Selected;
-                }
+                r = r | self.selection.borrow_mut().select(new_date);
                 break;
             }
             if self.step > 0 {
-                r = r.max(self.scroll_forward(self.step));
+                r = r | self.scroll_forward(self.step);
             } else {
                 break;
             }
         }
-        if r.is_consumed() {
+        if r {
             self.sync_lead();
         }
         r
@@ -1197,7 +1178,7 @@ impl<const N: usize> CalendarState<N, RangeSelection> {
 
     /// Move the lead selection back by months/days.
     /// Clears the current selection and scrolls if necessary.
-    pub fn move_to_prev(&mut self, months: Months, days: Days) -> CalOutcome {
+    pub fn move_to_prev(&mut self, months: Months, days: Days) -> bool {
         let new_date = if let Some(date) = self.selection.lead_selection() {
             if date >= self.start_date() && date <= self.end_date() {
                 date - months - days
@@ -1210,21 +1191,19 @@ impl<const N: usize> CalendarState<N, RangeSelection> {
             self.end_date()
         };
 
-        let mut r = CalOutcome::Continue;
+        let mut r = false;
         loop {
             if new_date >= self.start_date() {
-                if self.selection.borrow_mut().select_day(new_date, false) {
-                    r = CalOutcome::Selected;
-                }
+                r = r | self.selection.borrow_mut().select_day(new_date, false);
                 break;
             }
             if self.step > 0 {
-                r = r.max(self.scroll_back(self.step));
+                r = r | self.scroll_back(self.step);
             } else {
                 break;
             }
         }
-        if r.is_consumed() {
+        if r {
             self.sync_lead();
         }
         r
@@ -1232,7 +1211,7 @@ impl<const N: usize> CalendarState<N, RangeSelection> {
 
     /// Move the lead selection forward by months/days.
     /// Clears the current selection and scrolls if necessary.
-    pub fn move_to_next(&mut self, months: Months, days: Days) -> CalOutcome {
+    pub fn move_to_next(&mut self, months: Months, days: Days) -> bool {
         let new_date = if let Some(date) = self.selection.lead_selection() {
             if date >= self.start_date() && date <= self.end_date() {
                 date + months + days
@@ -1245,21 +1224,19 @@ impl<const N: usize> CalendarState<N, RangeSelection> {
             self.start_date()
         };
 
-        let mut r = CalOutcome::Continue;
+        let mut r = false;
         loop {
             if new_date <= self.end_date() {
-                if self.selection.borrow_mut().select_day(new_date, false) {
-                    r = CalOutcome::Selected;
-                }
+                r = r | self.selection.borrow_mut().select_day(new_date, false);
                 break;
             }
             if self.step > 0 {
-                r = r.max(self.scroll_forward(self.step));
+                r = r | self.scroll_forward(self.step);
             } else {
                 break;
             }
         }
-        if r.is_consumed() {
+        if r {
             self.sync_lead();
         }
         r
@@ -1268,7 +1245,7 @@ impl<const N: usize> CalendarState<N, RangeSelection> {
     /// Select previous day.
     ///
     /// Can extend the selection to include the new date.
-    pub fn prev_day(&mut self, n: usize, extend: bool) -> CalOutcome {
+    pub fn prev_day(&mut self, n: usize, extend: bool) -> bool {
         let new_date = if let Some(date) = self.selection.lead_selection() {
             if date >= self.start_date() && date <= self.end_date() || self.step != 0 {
                 date - Days::new(n as u64)
@@ -1281,21 +1258,19 @@ impl<const N: usize> CalendarState<N, RangeSelection> {
             self.end_date()
         };
 
-        let mut r = CalOutcome::Continue;
+        let mut r = false;
         loop {
             if new_date >= self.start_date() {
-                if self.selection.borrow_mut().select_day(new_date, extend) {
-                    r = CalOutcome::Selected;
-                }
+                r = r | self.selection.borrow_mut().select_day(new_date, extend);
                 break;
             }
             if self.step > 0 {
-                r = r.max(self.scroll_back(self.step));
+                r = r | self.scroll_back(self.step);
             } else {
                 break;
             }
         }
-        if r.is_consumed() {
+        if r {
             self.sync_lead();
         }
         r
@@ -1304,7 +1279,7 @@ impl<const N: usize> CalendarState<N, RangeSelection> {
     /// Select next day.
     ///
     /// Can extend the selection to include the new date.
-    pub fn next_day(&mut self, n: usize, extend: bool) -> CalOutcome {
+    pub fn next_day(&mut self, n: usize, extend: bool) -> bool {
         let new_date = if let Some(date) = self.selection.lead_selection() {
             if date >= self.start_date() && date <= self.end_date() || self.step > 0 {
                 date + Days::new(n as u64)
@@ -1317,21 +1292,19 @@ impl<const N: usize> CalendarState<N, RangeSelection> {
             self.start_date()
         };
 
-        let mut r = CalOutcome::Continue;
+        let mut r = false;
         loop {
             if new_date <= self.end_date() {
-                if self.selection.borrow_mut().select_day(new_date, extend) {
-                    r = CalOutcome::Selected;
-                }
+                r = r | self.selection.borrow_mut().select_day(new_date, extend);
                 break;
             }
             if self.step > 0 {
-                r = r.max(self.scroll_forward(self.step));
+                r = r | self.scroll_forward(self.step);
             } else {
                 break;
             }
         }
-        if r.is_consumed() {
+        if r {
             self.sync_lead();
         }
         r
@@ -1340,7 +1313,7 @@ impl<const N: usize> CalendarState<N, RangeSelection> {
     /// Select the previous week.
     ///
     /// When extending a selection, the current selection buffs up to fill one week.
-    pub fn prev_week(&mut self, n: usize, extend: bool) -> CalOutcome {
+    pub fn prev_week(&mut self, n: usize, extend: bool) -> bool {
         let new_date = if let Some(date) = self.selection.lead_selection() {
             if date >= self.start_date() && date <= self.end_date() || self.step != 0 {
                 date - Days::new(7 * n as u64)
@@ -1355,21 +1328,19 @@ impl<const N: usize> CalendarState<N, RangeSelection> {
 
         let new_date_end = new_date.week(Weekday::Mon).last_day();
 
-        let mut r = CalOutcome::Continue;
+        let mut r = false;
         loop {
             if new_date_end >= self.start_date() {
-                if self.selection.borrow_mut().select_week(new_date, extend) {
-                    r = CalOutcome::Selected;
-                }
+                r = r | self.selection.borrow_mut().select_week(new_date, extend);
                 break;
             }
             if self.step > 0 {
-                r = r.max(self.scroll_back(self.step));
+                r = r | self.scroll_back(self.step);
             } else {
                 break;
             }
         }
-        if r.is_consumed() {
+        if r {
             self.sync_lead();
         }
         r
@@ -1378,7 +1349,7 @@ impl<const N: usize> CalendarState<N, RangeSelection> {
     /// Select the next week.
     ///
     /// When extending a selection, the current selection buffs up to fill one week.
-    pub fn next_week(&mut self, n: usize, extend: bool) -> CalOutcome {
+    pub fn next_week(&mut self, n: usize, extend: bool) -> bool {
         let new_date = if let Some(date) = self.selection.lead_selection() {
             let date_end = date.week(Weekday::Mon).last_day();
             if date_end >= self.start_date() && date_end <= self.end_date() || self.step > 0 {
@@ -1392,21 +1363,19 @@ impl<const N: usize> CalendarState<N, RangeSelection> {
             self.start_date()
         };
 
-        let mut r = CalOutcome::Continue;
+        let mut r = false;
         loop {
             if new_date <= self.end_date() {
-                if self.selection.borrow_mut().select_week(new_date, extend) {
-                    r = CalOutcome::Selected;
-                }
+                r = r | self.selection.borrow_mut().select_week(new_date, extend);
                 break;
             }
             if self.step > 0 {
-                r = r.max(self.scroll_forward(self.step));
+                r = r | self.scroll_forward(self.step);
             } else {
                 break;
             }
         }
-        if r.is_consumed() {
+        if r {
             self.sync_lead();
         }
         r
@@ -1416,9 +1385,7 @@ impl<const N: usize> CalendarState<N, RangeSelection> {
     ///
     /// When extending a selection, the current selection buffs up to fill one month.
     ///
-    pub fn prev_month(&mut self, n: usize, extend: bool) -> CalOutcome {
-        let mut r = CalOutcome::Continue;
-
+    pub fn prev_month(&mut self, n: usize, extend: bool) -> bool {
         let new_date = if let Some(date) = self.selection.lead_selection() {
             if date >= self.start_date() && date <= self.end_date() || self.step != 0 {
                 date - Months::new(n as u32)
@@ -1431,20 +1398,19 @@ impl<const N: usize> CalendarState<N, RangeSelection> {
             self.end_date()
         };
 
+        let mut r = false;
         loop {
             if new_date >= self.start_date() {
-                if self.selection.borrow_mut().select_month(new_date, extend) {
-                    r = CalOutcome::Selected;
-                }
+                r = r | self.selection.borrow_mut().select_month(new_date, extend);
                 break;
             }
             if self.step > 0 {
-                r = r.max(self.scroll_back(self.step));
+                r = r | self.scroll_back(self.step);
             } else {
                 break;
             }
         }
-        if r.is_consumed() {
+        if r {
             self.sync_lead();
         }
         r
@@ -1454,7 +1420,7 @@ impl<const N: usize> CalendarState<N, RangeSelection> {
     ///
     /// When extending a selection, the current selection buffs up to fill one month.
     ///
-    pub fn next_month(&mut self, n: usize, extend: bool) -> CalOutcome {
+    pub fn next_month(&mut self, n: usize, extend: bool) -> bool {
         let new_date = if let Some(date) = self.selection.lead_selection() {
             if date >= self.start_date() && date <= self.end_date() || self.step > 0 {
                 date + Months::new(n as u32)
@@ -1467,21 +1433,19 @@ impl<const N: usize> CalendarState<N, RangeSelection> {
             self.start_date()
         };
 
-        let mut r = CalOutcome::Continue;
+        let mut r = false;
         loop {
             if new_date <= self.end_date() {
-                if self.selection.borrow_mut().select_month(new_date, extend) {
-                    r = CalOutcome::Selected;
-                }
+                r = r | self.selection.borrow_mut().select_month(new_date, extend);
                 break;
             }
             if self.step > 0 {
-                r = r.max(self.scroll_forward(self.step));
+                r = r | self.scroll_forward(self.step);
             } else {
                 break;
             }
         }
-        if r.is_consumed() {
+        if r {
             self.sync_lead();
         }
         r

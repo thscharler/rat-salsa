@@ -311,24 +311,102 @@ impl HandleEvent<Event, Regular, CalOutcome> for MonthState<RangeSelection> {
         if self.is_focused() {
             event_flow!(
                 return match event {
-                    ct_event!(keycode press Home) => self.select_day(0, false),
-                    ct_event!(keycode press End) => self.select_last(false),
-                    ct_event!(keycode press SHIFT-Home) => self.select_day(0, true),
-                    ct_event!(keycode press SHIFT-End) => self.select_last(true),
-
-                    ct_event!(keycode press Up) => self.prev_day(7, false),
-                    ct_event!(keycode press Down) => self.next_day(7, false),
-                    ct_event!(keycode press Left) => self.prev_day(1, false),
-                    ct_event!(keycode press Right) => self.next_day(1, false),
-                    ct_event!(keycode press SHIFT-Up) => self.prev_day(7, true),
-                    ct_event!(keycode press SHIFT-Down) => self.next_day(7, true),
-                    ct_event!(keycode press SHIFT-Left) => self.prev_day(1, true),
-                    ct_event!(keycode press SHIFT-Right) => self.next_day(1, true),
-
-                    ct_event!(keycode press ALT-Up) => self.prev_week(1, false),
-                    ct_event!(keycode press ALT-Down) => self.next_week(1, false),
-                    ct_event!(keycode press ALT_SHIFT-Up) => self.prev_week(1, true),
-                    ct_event!(keycode press ALT_SHIFT-Down) => self.next_week(1, true),
+                    ct_event!(keycode press Home) =>
+                        if self.select_day(0, false) {
+                            CalOutcome::Selected
+                        } else {
+                            CalOutcome::Continue
+                        },
+                    ct_event!(keycode press End) =>
+                        if self.select_last(false) {
+                            CalOutcome::Selected
+                        } else {
+                            CalOutcome::Continue
+                        },
+                    ct_event!(keycode press SHIFT-Home) =>
+                        if self.select_day(0, true) {
+                            CalOutcome::Selected
+                        } else {
+                            CalOutcome::Continue
+                        },
+                    ct_event!(keycode press SHIFT - End) =>
+                        if self.select_last(true) {
+                            CalOutcome::Selected
+                        } else {
+                            CalOutcome::Continue
+                        },
+                    ct_event ! (keycode press Up) =>
+                        if self.prev_day(7, false) {
+                            CalOutcome::Selected
+                        } else {
+                            CalOutcome::Continue
+                        },
+                    ct_event ! (keycode press Down) =>
+                        if self.next_day(7, false) {
+                            CalOutcome::Selected
+                        } else {
+                            CalOutcome::Continue
+                        },
+                    ct_event ! (keycode press Left) =>
+                        if self.prev_day(1, false) {
+                            CalOutcome::Selected
+                        } else {
+                            CalOutcome::Continue
+                        },
+                    ct_event ! (keycode press Right) =>
+                        if self.next_day(1, false) {
+                            CalOutcome::Selected
+                        } else {
+                            CalOutcome::Continue
+                        },
+                    ct_event ! (keycode press SHIFT - Up) =>
+                        if self.prev_day(7, true) {
+                            CalOutcome::Selected
+                        } else {
+                            CalOutcome::Continue
+                        },
+                    ct_event ! (keycode press SHIFT - Down) =>
+                        if self.next_day(7, true) {
+                            CalOutcome::Selected
+                        } else {
+                            CalOutcome::Continue
+                        },
+                    ct_event ! (keycode press SHIFT - Left) =>
+                        if self.prev_day(1, true) {
+                            CalOutcome::Selected
+                        } else {
+                            CalOutcome::Continue
+                        },
+                    ct_event ! (keycode press SHIFT - Right) =>
+                        if self.next_day(1, true) {
+                            CalOutcome::Selected
+                        } else {
+                            CalOutcome::Continue
+                        },
+                    ct_event ! (keycode press ALT - Up) =>
+                        if self.prev_week(1, false) {
+                            CalOutcome::Selected
+                        } else {
+                            CalOutcome::Continue
+                        },
+                    ct_event ! (keycode press ALT - Down) =>
+                        if self.next_week(1, false) {
+                            CalOutcome::Selected
+                        } else {
+                            CalOutcome::Continue
+                        },
+                    ct_event ! (keycode press ALT_SHIFT - Up) =>
+                        if self.prev_week(1, true) {
+                            CalOutcome::Selected
+                        } else {
+                            CalOutcome::Continue
+                        },
+                    ct_event ! (keycode press ALT_SHIFT - Down) =>
+                        if self.next_week(1, true) {
+                            CalOutcome::Selected
+                        } else {
+                            CalOutcome::Continue
+                        },
                     _ => CalOutcome::Continue,
                 }
             )
@@ -351,12 +429,10 @@ impl HandleEvent<Event, MouseOnly, CalOutcome> for MonthState<RangeSelection> {
                     m,
                 ) =>
             {
-                if self.mouse.drag.get() == Some(0) {
+                let r = if self.mouse.drag.get() == Some(0) {
                     if let Some(sel) = item_at(&self.area_days, m.column, m.row) {
                         self.select_day(sel, true)
                     } else {
-                        let mut r = CalOutcome::Continue;
-
                         // When dragged above the month area the selection
                         // is extended to the first of month.
                         //
@@ -366,7 +442,7 @@ impl HandleEvent<Event, MouseOnly, CalOutcome> for MonthState<RangeSelection> {
                         above.y -= 2;
                         above.height = 3;
                         if above.contains((m.column, m.row).into()) {
-                            r = self.select_day(0, true);
+                            self.select_day(0, true)
                         } else {
                             // similar but below the Month.
                             // last week area plus 1.
@@ -374,18 +450,25 @@ impl HandleEvent<Event, MouseOnly, CalOutcome> for MonthState<RangeSelection> {
                             below.y = below.bottom().saturating_sub(1);
                             below.height = 2;
                             if below.contains((m.column, m.row).into()) {
-                                r = self.select_day(self.end_date().day0() as usize, true);
+                                self.select_day(self.end_date().day0() as usize, true)
+                            } else {
+                                false
                             }
                         }
-                        r
                     }
                 } else if self.mouse.drag.get() == Some(1) {
                     // use the full area for a week including the dates.
                     if let Some(sel) = item_at(&self.area_weeks_full, m.column, m.row) {
                         self.select_week(sel, true)
                     } else {
-                        CalOutcome::Continue
+                        false
                     }
+                } else {
+                    false
+                };
+
+                if r {
+                    CalOutcome::Selected
                 } else {
                     CalOutcome::Continue
                 }
@@ -395,32 +478,47 @@ impl HandleEvent<Event, MouseOnly, CalOutcome> for MonthState<RangeSelection> {
 
         r = r.or_else(|| match event {
             ct_event!(mouse down Left for x, y) => {
-                if let Some(sel) = item_at(&self.area_weeks, *x, *y) {
-                    let r = self.select_week(sel, false);
-                    if r == CalOutcome::Selected {
+                let r = if let Some(sel) = item_at(&self.area_weeks, *x, *y) {
+                    if self.select_week(sel, false) {
                         if let Some((anchor, lead)) = self.selected()
                             && is_same_week(anchor, lead)
                         {
                             // ensure the lead is within this month's bounds.
                             if lead < self.start_date() || lead > self.end_date() {
-                                self.selection.borrow_mut().select((lead, anchor));
+                                self.selection.borrow_mut().select((lead, anchor))
+                            } else {
+                                false
                             }
+                        } else {
+                            false
                         }
+                    } else {
+                        false
                     }
-                    r
                 } else if let Some(sel) = item_at(&self.area_days, *x, *y) {
                     self.select_day(sel, false)
                 } else if self.area.contains(Position::new(*x, *y)) {
                     self.select_first(false)
                 } else {
+                    false
+                };
+
+                if r {
+                    CalOutcome::Selected
+                } else {
                     CalOutcome::Continue
                 }
             }
-            ct_event!(mouse down CONTROL-Left for x, y) => {
-                if let Some(sel) = item_at(&self.area_weeks, *x, *y) {
+            ct_event!(mouse down CONTROL - Left for x, y) => {
+                let r = if let Some(sel) = item_at(&self.area_weeks, *x, *y) {
                     self.select_week(sel, true)
                 } else if let Some(sel) = item_at(&self.area_days, *x, *y) {
                     self.select_day(sel, true)
+                } else {
+                    false
+                };
+                if r {
+                    CalOutcome::Selected
                 } else {
                     CalOutcome::Continue
                 }
@@ -469,7 +567,7 @@ impl<const N: usize> HandleEvent<Event, Regular, CalOutcome> for CalendarState<N
         r = r.or_else(|| {
             if self.is_focused() {
                 match event {
-                    ct_event!(key press CONTROL-'a') => {
+                    ct_event!(key press CONTROL - 'a') => {
                         if self.select_month_by_date(
                             self.months[self.primary_idx()].start_date(),
                             false,
@@ -479,30 +577,125 @@ impl<const N: usize> HandleEvent<Event, Regular, CalOutcome> for CalendarState<N
                             CalOutcome::Continue
                         }
                     }
-                    ct_event!(keycode press CONTROL-Home) => self.move_to_today(),
+                    ct_event!(keycode press CONTROL - Home) => {
+                        if self.move_to_today() {
+                            CalOutcome::Selected
+                        } else {
+                            CalOutcome::Continue
+                        }
+                    }
                     ct_event!(keycode press PageUp) => {
-                        self.move_to_prev(Months::new(1), Days::new(0))
+                        if self.move_to_prev(Months::new(1), Days::new(0)) {
+                            CalOutcome::Selected
+                        } else {
+                            CalOutcome::Continue
+                        }
                     }
                     ct_event!(keycode press PageDown) => {
-                        self.move_to_next(Months::new(1), Days::new(0))
+                        if self.move_to_next(Months::new(1), Days::new(0)) {
+                            CalOutcome::Selected
+                        } else {
+                            CalOutcome::Continue
+                        }
                     }
-                    ct_event!(keycode press SHIFT-PageUp) => self.prev_month(1, true),
-                    ct_event!(keycode press SHIFT-PageDown) => self.next_month(1, true),
-
-                    ct_event!(keycode press Up) => self.prev_day(7, false),
-                    ct_event!(keycode press Down) => self.next_day(7, false),
-                    ct_event!(keycode press Left) => self.prev_day(1, false),
-                    ct_event!(keycode press Right) => self.next_day(1, false),
-                    ct_event!(keycode press SHIFT-Up) => self.prev_day(7, true),
-                    ct_event!(keycode press SHIFT-Down) => self.next_day(7, true),
-                    ct_event!(keycode press SHIFT-Left) => self.prev_day(1, true),
-                    ct_event!(keycode press SHIFT-Right) => self.next_day(1, true),
-
-                    ct_event!(keycode press ALT-Up) => self.prev_week(1, false),
-                    ct_event!(keycode press ALT-Down) => self.next_week(1, false),
-                    ct_event!(keycode press ALT_SHIFT-Up) => self.prev_week(1, true),
-                    ct_event!(keycode press ALT_SHIFT-Down) => self.next_week(1, true),
-
+                    ct_event!(keycode press SHIFT - PageUp) => {
+                        if self.prev_month(1, true) {
+                            CalOutcome::Selected
+                        } else {
+                            CalOutcome::Continue
+                        }
+                    }
+                    ct_event!(keycode press SHIFT - PageDown) => {
+                        if self.next_month(1, true) {
+                            CalOutcome::Selected
+                        } else {
+                            CalOutcome::Continue
+                        }
+                    }
+                    ct_event!(keycode press Up) => {
+                        if self.prev_day(7, false) {
+                            CalOutcome::Selected
+                        } else {
+                            CalOutcome::Continue
+                        }
+                    }
+                    ct_event!(keycode press Down) => {
+                        if self.next_day(7, false) {
+                            CalOutcome::Selected
+                        } else {
+                            CalOutcome::Continue
+                        }
+                    }
+                    ct_event!(keycode press Left) => {
+                        if self.prev_day(1, false) {
+                            CalOutcome::Selected
+                        } else {
+                            CalOutcome::Continue
+                        }
+                    }
+                    ct_event!(keycode press Right) => {
+                        if self.next_day(1, false) {
+                            CalOutcome::Selected
+                        } else {
+                            CalOutcome::Continue
+                        }
+                    }
+                    ct_event!(keycode press SHIFT - Up) => {
+                        if self.prev_day(7, true) {
+                            CalOutcome::Selected
+                        } else {
+                            CalOutcome::Continue
+                        }
+                    }
+                    ct_event!(keycode press SHIFT - Down) => {
+                        if self.next_day(7, true) {
+                            CalOutcome::Selected
+                        } else {
+                            CalOutcome::Continue
+                        }
+                    }
+                    ct_event!(keycode press SHIFT- Left) => {
+                        if self.prev_day(1, true) {
+                            CalOutcome::Selected
+                        } else {
+                            CalOutcome::Continue
+                        }
+                    }
+                    ct_event!(keycode press SHIFT -Right) => {
+                        if self.next_day(1, true) {
+                            CalOutcome::Selected
+                        } else {
+                            CalOutcome::Continue
+                        }
+                    }
+                    ct_event!(keycode press ALT - Up) => {
+                        if self.prev_week(1, false) {
+                            CalOutcome::Selected
+                        } else {
+                            CalOutcome::Continue
+                        }
+                    }
+                    ct_event!(keycode press ALT - Down) => {
+                        if self.next_week(1, false) {
+                            CalOutcome::Selected
+                        } else {
+                            CalOutcome::Continue
+                        }
+                    }
+                    ct_event!(keycode press ALT_SHIFT - Up) => {
+                        if self.prev_week(1, true) {
+                            CalOutcome::Selected
+                        } else {
+                            CalOutcome::Continue
+                        }
+                    }
+                    ct_event!(keycode press ALT_SHIFT - Down) => {
+                        if self.next_week(1, true) {
+                            CalOutcome::Selected
+                        } else {
+                            CalOutcome::Continue
+                        }
+                    }
                     _ => CalOutcome::Continue,
                 }
             } else {
@@ -530,11 +723,19 @@ impl<const N: usize> HandleEvent<Event, MouseOnly, CalOutcome>
         }
 
         match event {
-            ct_event!(scroll up for x,y) if self.area.contains((*x, *y).into()) => {
-                self.scroll_back(self.step())
+            ct_event!(scroll up for x, y) if self.area.contains((*x, *y).into()) => {
+                if self.scroll_back(self.step()) {
+                    CalOutcome::Changed
+                } else {
+                    CalOutcome::Continue
+                }
             }
-            ct_event!(scroll down for x,y) if self.area.contains((*x, *y).into()) => {
-                self.scroll_forward(self.step())
+            ct_event!(scroll down for x, y) if self.area.contains((*x, *y).into()) => {
+                if self.scroll_forward(self.step()) {
+                    CalOutcome::Changed
+                } else {
+                    CalOutcome::Continue
+                }
             }
             _ => CalOutcome::Continue,
         }

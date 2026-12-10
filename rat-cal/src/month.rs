@@ -1,6 +1,5 @@
 use crate::_private::NonExhaustive;
 use crate::CalendarSelection;
-use crate::event::CalOutcome;
 use crate::selection::{NoSelection, RangeSelection, SingleSelection};
 use crate::style::CalendarStyle;
 use crate::util::{block_size, revert_style};
@@ -754,7 +753,9 @@ impl<Selection> MonthState<Selection> {
         self.start_date.with_day(1).expect("date") + Months::new(1) - Days::new(1)
     }
 
-    fn in_range(&self, date: NaiveDate) -> bool {
+    /// The given date is within this months bounds.
+    #[inline]
+    pub fn in_range(&self, date: NaiveDate) -> bool {
         date >= self.start_date() && date <= self.end_date()
     }
 
@@ -822,16 +823,12 @@ where
 }
 
 impl MonthState<NoSelection> {
-    pub fn move_to_today(&mut self) -> CalOutcome {
+    pub fn move_to_today(&mut self) -> bool {
         self.move_to(Local::now().date_naive())
     }
 
-    pub fn move_to(&mut self, date: NaiveDate) -> CalOutcome {
-        if self.set_start_date(date) {
-            CalOutcome::Changed
-        } else {
-            CalOutcome::Continue
-        }
+    pub fn move_to(&mut self, date: NaiveDate) -> bool {
+        self.set_start_date(date)
     }
 }
 
@@ -842,53 +839,38 @@ impl MonthState<SingleSelection> {
     }
 
     /// Select a day by index.
-    pub fn select_day(&mut self, n: usize) -> CalOutcome {
+    pub fn select_day(&mut self, n: usize) -> bool {
         if let Some(date) = self.start_date.with_day0(n as u32) {
-            if self.selection.borrow_mut().select(date) {
-                CalOutcome::Selected
-            } else {
-                CalOutcome::Continue
-            }
+            self.selection.borrow_mut().select(date)
         } else {
-            CalOutcome::Continue
+            false
         }
     }
 
     /// Select a week by index.
-    pub fn select_week(&mut self, n: usize) -> CalOutcome {
+    pub fn select_week(&mut self, n: usize) -> bool {
         if n < self.week_len() {
             let date = (self.start_date() + Days::new(7 * n as u64))
                 .week(Weekday::Mon)
                 .first_day();
             if date < self.start_date() {
-                self.selection.borrow_mut().select(self.start_date());
+                self.selection.borrow_mut().select(self.start_date())
             } else {
-                self.selection.borrow_mut().select(date);
+                self.selection.borrow_mut().select(date)
             }
-            CalOutcome::Selected
         } else {
-            CalOutcome::Continue
+            false
         }
     }
 
     /// Select the last day of the month.
-    pub fn select_first(&mut self) -> CalOutcome {
-        let date = self.start_date();
-        if self.selection.borrow_mut().select(date) {
-            CalOutcome::Selected
-        } else {
-            CalOutcome::Continue
-        }
+    pub fn select_first(&mut self) -> bool {
+        self.selection.borrow_mut().select(self.start_date())
     }
 
     /// Select the last day of the month.
-    pub fn select_last(&mut self) -> CalOutcome {
-        let date = self.end_date();
-        if self.selection.borrow_mut().select(date) {
-            CalOutcome::Selected
-        } else {
-            CalOutcome::Continue
-        }
+    pub fn select_last(&mut self) -> bool {
+        self.selection.borrow_mut().select(self.end_date())
     }
 
     /// Select by date.
@@ -913,29 +895,22 @@ impl MonthState<SingleSelection> {
         self.selection.lead_selection()
     }
 
-    pub fn move_to_today(&mut self) -> CalOutcome {
+    pub fn move_to_today(&mut self) -> bool {
         self.move_to(Local::now().date_naive())
     }
 
-    pub fn move_to(&mut self, date: NaiveDate) -> CalOutcome {
+    pub fn move_to(&mut self, date: NaiveDate) -> bool {
         let r = self.selection.borrow_mut().select(date);
         let s = self.set_start_date(date);
-        if r || s {
-            CalOutcome::Changed
-        } else {
-            CalOutcome::Continue
-        }
+        r || s
     }
 
     /// Select previous day.
-    pub fn prev_day(&mut self, n: usize) -> CalOutcome {
-        let base_start = self.start_date();
-        let base_end = self.end_date();
-
+    pub fn prev_day(&mut self, n: usize) -> bool {
         let date = if let Some(date) = self.selection.lead_selection() {
-            if date >= base_start && date <= base_end {
+            if date >= self.start_date() && date <= self.end_date() {
                 date - Days::new(n as u64)
-            } else if date < base_start {
+            } else if date < self.start_date() {
                 self.start_date()
             } else {
                 self.end_date()
@@ -945,25 +920,18 @@ impl MonthState<SingleSelection> {
         };
 
         if self.in_range(date) {
-            if self.selection.borrow_mut().select(date) {
-                CalOutcome::Selected
-            } else {
-                CalOutcome::Continue
-            }
+            self.selection.borrow_mut().select(date)
         } else {
-            CalOutcome::Continue
+            false
         }
     }
 
     /// Select next day.
-    pub fn next_day(&mut self, n: usize) -> CalOutcome {
-        let base_start = self.start_date();
-        let base_end = self.end_date();
-
+    pub fn next_day(&mut self, n: usize) -> bool {
         let date = if let Some(date) = self.selection.lead_selection() {
-            if date >= base_start && date <= base_end {
+            if date >= self.start_date() && date <= self.end_date() {
                 date + Days::new(n as u64)
-            } else if date < base_start {
+            } else if date < self.start_date() {
                 self.start_date()
             } else {
                 self.end_date()
@@ -973,13 +941,9 @@ impl MonthState<SingleSelection> {
         };
 
         if self.in_range(date) {
-            if self.selection.borrow_mut().select(date) {
-                CalOutcome::Selected
-            } else {
-                CalOutcome::Continue
-            }
+            self.selection.borrow_mut().select(date)
         } else {
-            CalOutcome::Continue
+            false
         }
     }
 }
@@ -996,50 +960,36 @@ impl MonthState<RangeSelection> {
     }
 
     /// Select a day by index.
-    pub fn select_day(&mut self, n: usize, extend: bool) -> CalOutcome {
+    pub fn select_day(&mut self, n: usize, extend: bool) -> bool {
         if let Some(date) = self.start_date.with_day0(n as u32) {
-            if self.selection.borrow_mut().select_day(date, extend) {
-                CalOutcome::Selected
-            } else {
-                CalOutcome::Continue
-            }
+            self.selection.borrow_mut().select_day(date, extend)
         } else {
-            CalOutcome::Continue
+            false
         }
     }
 
     /// Select a week by index.
-    pub fn select_week(&mut self, n: usize, extend: bool) -> CalOutcome {
+    pub fn select_week(&mut self, n: usize, extend: bool) -> bool {
         if n < self.week_len() {
             let date = self.start_date() + Days::new(7 * n as u64);
-            if self.selection.borrow_mut().select_week(date, extend) {
-                CalOutcome::Selected
-            } else {
-                CalOutcome::Continue
-            }
+            self.selection.borrow_mut().select_week(date, extend)
         } else {
-            CalOutcome::Continue
+            false
         }
     }
 
     /// Select the first day
-    pub fn select_first(&mut self, extend: bool) -> CalOutcome {
-        let date = self.start_date();
-        if self.selection.borrow_mut().select_day(date, extend) {
-            CalOutcome::Selected
-        } else {
-            CalOutcome::Continue
-        }
+    pub fn select_first(&mut self, extend: bool) -> bool {
+        self.selection
+            .borrow_mut()
+            .select_day(self.start_date(), extend)
     }
 
     /// Select the last day
-    pub fn select_last(&mut self, extend: bool) -> CalOutcome {
-        let date = self.end_date();
-        if self.selection.borrow_mut().select_day(date, extend) {
-            CalOutcome::Selected
-        } else {
-            CalOutcome::Continue
-        }
+    pub fn select_last(&mut self, extend: bool) -> bool {
+        self.selection
+            .borrow_mut()
+            .select_day(self.end_date(), extend)
     }
 
     /// Select a week by date
@@ -1081,7 +1031,7 @@ impl MonthState<RangeSelection> {
     }
 
     /// Select previous day.
-    pub fn prev_day(&mut self, n: usize, extend: bool) -> CalOutcome {
+    pub fn prev_day(&mut self, n: usize, extend: bool) -> bool {
         let date = if let Some(date) = self.selection.lead_selection() {
             if date >= self.start_date() && date <= self.end_date() {
                 date - Days::new(n as u64)
@@ -1095,18 +1045,14 @@ impl MonthState<RangeSelection> {
         };
 
         if self.in_range(date) {
-            if self.selection.borrow_mut().select_day(date, extend) {
-                CalOutcome::Selected
-            } else {
-                CalOutcome::Continue
-            }
+            self.selection.borrow_mut().select_day(date, extend)
         } else {
-            CalOutcome::Continue
+            false
         }
     }
 
     /// Select previous day.
-    pub fn next_day(&mut self, n: usize, extend: bool) -> CalOutcome {
+    pub fn next_day(&mut self, n: usize, extend: bool) -> bool {
         let date = if let Some(date) = self.selection.lead_selection() {
             if date >= self.start_date() && date <= self.end_date() {
                 date + Days::new(n as u64)
@@ -1120,18 +1066,14 @@ impl MonthState<RangeSelection> {
         };
 
         if self.in_range(date) {
-            if self.selection.borrow_mut().select_day(date, extend) {
-                CalOutcome::Selected
-            } else {
-                CalOutcome::Continue
-            }
+            self.selection.borrow_mut().select_day(date, extend)
         } else {
-            CalOutcome::Continue
+            false
         }
     }
 
     /// Select previous week.
-    pub fn prev_week(&mut self, n: usize, extend: bool) -> CalOutcome {
+    pub fn prev_week(&mut self, n: usize, extend: bool) -> bool {
         if let Some(date) = self.selection.lead_selection() {
             let new_date = if date >= self.start_date() && date <= self.end_date() {
                 date - Days::new(7 * n as u64)
@@ -1141,27 +1083,20 @@ impl MonthState<RangeSelection> {
                 self.end_date()
             };
             let new_date_end = new_date.week(Weekday::Mon).last_day();
-            if new_date_end >= self.start_date() && new_date_end <= self.end_date() {
-                if self.selection.borrow_mut().select_week(new_date, extend) {
-                    CalOutcome::Selected
-                } else {
-                    CalOutcome::Continue
-                }
+            if self.in_range(new_date_end) {
+                self.selection.borrow_mut().select_week(new_date, extend)
             } else {
-                CalOutcome::Continue
+                false
             }
         } else {
-            let new_date = self.end_date();
-            if self.selection.borrow_mut().select_week(new_date, extend) {
-                CalOutcome::Selected
-            } else {
-                CalOutcome::Continue
-            }
+            self.selection
+                .borrow_mut()
+                .select_week(self.end_date(), extend)
         }
     }
 
     /// Select previous day.
-    pub fn next_week(&mut self, n: usize, extend: bool) -> CalOutcome {
+    pub fn next_week(&mut self, n: usize, extend: bool) -> bool {
         let new_date = if let Some(date) = self.selection.lead_selection() {
             let date_end = date.week(Weekday::Mon).last_day();
             if date_end >= self.start_date() && date_end <= self.end_date() {
@@ -1175,14 +1110,10 @@ impl MonthState<RangeSelection> {
             self.start_date()
         };
 
-        if new_date >= self.start_date() && new_date <= self.end_date() {
-            if self.selection.borrow_mut().select_week(new_date, extend) {
-                CalOutcome::Selected
-            } else {
-                CalOutcome::Continue
-            }
+        if self.in_range(new_date) {
+            self.selection.borrow_mut().select_week(new_date, extend)
         } else {
-            CalOutcome::Continue
+            false
         }
     }
 }
