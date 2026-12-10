@@ -7,7 +7,7 @@ use rat_event::{ConsumedEvent, HandleEvent, Outcome, ct_event};
 use ratatui_core::buffer::Buffer;
 use ratatui_core::layout::Rect;
 use std::any::{Any, TypeId};
-use std::cell::{Cell, Ref, RefCell, RefMut};
+use std::cell::{Ref, RefCell, RefMut};
 use std::fmt::{Debug, Formatter};
 use std::mem;
 use std::rc::Rc;
@@ -89,7 +89,6 @@ pub struct WindowList<Event, Context, Error> {
 }
 
 struct WindowListCore<Event, Context, Error> {
-    len: Cell<usize>,
     render: RefCell<
         Vec<Box<dyn Fn(Rect, &mut Buffer, &mut dyn Window<Context>, &mut Context) + 'static>>,
     >,
@@ -121,7 +120,6 @@ impl<Event, Context, Error> Default for WindowList<Event, Context, Error> {
     fn default() -> Self {
         Self {
             core: Rc::new(WindowListCore {
-                len: Cell::new(0),
                 render: Default::default(),
                 event: Default::default(),
                 type_id: Default::default(),
@@ -138,7 +136,6 @@ impl<Event, Context, Error> Debug for WindowList<Event, Context, Error> {
         let type_id = self.core.type_id.borrow();
 
         f.debug_struct("DialogStackCore")
-            .field("len", &self.core.len.get())
             .field("type_id", &type_id)
             .field("is_proxy", &is_proxy)
             .finish()
@@ -148,7 +145,8 @@ impl<Event, Context, Error> Debug for WindowList<Event, Context, Error> {
 impl<Event, Context, Error> WindowList<Event, Context, Error> {
     /// Render all dialog-windows in stack-order.
     pub fn render(self, area: Rect, buf: &mut Buffer, ctx: &mut Context) {
-        for n in 0..self.core.len.get() {
+        let len = self.len();
+        for n in 0..len {
             let Some(mut state) = self.core.state.borrow_mut()[n].take() else {
                 panic!("state is gone");
             };
@@ -188,9 +186,9 @@ where
         state: impl Window<Context>,
         ctx: &mut Context,
     ) {
-        self.core.len.update(|v| v + 1);
-        self.core.type_id.borrow_mut().push(state.type_id());
+        let type_id = state.type_id();
         self.core.state.borrow_mut().push(Some(Box::new(state)));
+        self.core.type_id.borrow_mut().push(type_id);
         self.core.event.borrow_mut().push(Box::new(event));
         self.core.render.borrow_mut().push(Box::new(render));
 
@@ -213,21 +211,14 @@ where
             }
         }
 
-        self.core.len.update(|v| v - 1);
+        let r = self.core.state.borrow_mut().remove(n);
         self.core.type_id.borrow_mut().remove(n);
         _ = self.core.event.borrow_mut().remove(n);
         _ = self.core.render.borrow_mut().remove(n);
 
-        let r = self
-            .core
-            .state
-            .borrow_mut()
-            .remove(n)
-            .expect("state exists");
-
         self.set_top_window(ctx);
 
-        r
+        r.expect("state")
     }
 
     /// Move the given window to the top.
@@ -246,13 +237,13 @@ where
             }
         }
 
-        let type_id = self.core.type_id.borrow_mut().remove(n);
         let state = self.core.state.borrow_mut().remove(n);
+        let type_id = self.core.type_id.borrow_mut().remove(n);
         let event = self.core.event.borrow_mut().remove(n);
         let render = self.core.render.borrow_mut().remove(n);
 
-        self.core.type_id.borrow_mut().push(type_id);
         self.core.state.borrow_mut().push(state);
+        self.core.type_id.borrow_mut().push(type_id);
         self.core.event.borrow_mut().push(event);
         self.core.render.borrow_mut().push(render);
 
@@ -274,13 +265,13 @@ where
             }
         }
 
-        let type_id = self.core.type_id.borrow_mut().remove(n);
         let state = self.core.state.borrow_mut().remove(n);
+        let type_id = self.core.type_id.borrow_mut().remove(n);
         let event = self.core.event.borrow_mut().remove(n);
         let render = self.core.render.borrow_mut().remove(n);
 
-        self.core.type_id.borrow_mut().insert(0, type_id);
         self.core.state.borrow_mut().insert(0, state);
+        self.core.type_id.borrow_mut().insert(0, type_id);
         self.core.event.borrow_mut().insert(0, event);
         self.core.render.borrow_mut().insert(0, render);
 
@@ -314,7 +305,7 @@ where
 
     /// Number of windows.
     pub fn len(&self) -> usize {
-        self.core.len.get()
+        self.core.state.borrow().len()
     }
 
     /// Typecheck the window.
@@ -325,7 +316,8 @@ where
     /// Find top window with this type.
     #[allow(clippy::manual_find)]
     pub fn top<S: 'static>(&self) -> Option<usize> {
-        for n in (0..self.core.len.get()).rev() {
+        let len = self.len();
+        for n in (0..len).rev() {
             if self.core.type_id.borrow()[n] == TypeId::of::<S>() {
                 return Some(n);
             }
@@ -426,7 +418,8 @@ where
     fn handle(&mut self, event: &Event, ctx: &mut Context) -> Result<WindowControl<Event>, Error> {
         let mut r_front = WindowControl::Continue;
 
-        for n in (0..self.core.len.get()).rev() {
+        let len = self.len();
+        for n in (0..len).rev() {
             let (to_front, area) = {
                 let state = self.core.state.borrow();
                 let state = state[n].as_ref().expect("state is gone");
@@ -453,7 +446,9 @@ where
             self.core.event.borrow_mut()[n] = event_fn;
             self.core.state.borrow_mut()[n] = Some(state);
 
-            if to_front {
+            if let Ok(WindowControl::Close(_)) = &r {
+                self.close(n, ctx);
+            } else if to_front {
                 self.to_front(n, ctx);
                 r_front = WindowControl::Changed;
             };
@@ -461,7 +456,6 @@ where
             match r {
                 Ok(r) => match r {
                     WindowControl::Close(_) => {
-                        self.close(n, ctx);
                         return Ok(max(r, r_front));
                     }
                     WindowControl::Event(_) => {
