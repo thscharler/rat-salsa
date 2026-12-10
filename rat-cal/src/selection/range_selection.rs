@@ -728,15 +728,30 @@ impl<const N: usize> HandleEvent<Event, MouseOnly, CalOutcome>
             return CalOutcome::Continue;
         }
 
+        let area = if self.area.is_empty() {
+            self.months
+                .iter()
+                .map(|v| v.area)
+                .fold(Option::<Rect>::None, |v, w| {
+                    if let Some(v) = v {
+                        Some(v.union(w))
+                    } else {
+                        Some(w)
+                    }
+                })
+                .expect("N>0")
+        } else {
+            self.area
+        };
         match event {
-            ct_event!(scroll up for x, y) if self.area.contains((*x, *y).into()) => {
+            ct_event!(scroll up for x, y) if area.contains((*x, *y).into()) => {
                 if self.scroll_back(self.step()) {
                     CalOutcome::Changed
                 } else {
                     CalOutcome::Continue
                 }
             }
-            ct_event!(scroll down for x, y) if self.area.contains((*x, *y).into()) => {
+            ct_event!(scroll down for x, y) if area.contains((*x, *y).into()) => {
                 if self.scroll_forward(self.step()) {
                     CalOutcome::Changed
                 } else {
