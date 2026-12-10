@@ -161,7 +161,7 @@ pub struct CalendarState<const N: usize, Selection> {
     /// Only this month will take part in Tab navigation.
     /// The other months will be mouse-reachable only.
     /// You can use arrow-keys to navigate the months though.
-    primary_idx: usize,
+    pub(crate) primary_idx: usize,
 
     /// Months.
     pub months: [MonthState<Selection>; N],
@@ -748,35 +748,6 @@ impl<const N: usize, Selection> CalendarState<N, Selection> {
         self.home
     }
 
-    /// Set the primary month for the calendar.
-    ///
-    /// The primary month will be focused with Tab navigation.
-    /// That means you can jump over all calendar months with just
-    /// one Tab.
-    ///
-    /// Movement within the calendar is possible with the arrow-keys.
-    /// This will change the primary month for future Tab navigation.
-    ///
-    /// __Panic__
-    ///
-    /// Panics if primary >= N
-    pub fn set_primary_idx(&mut self, primary: usize) {
-        assert!(primary < N);
-        self.primary_idx = primary;
-    }
-
-    /// The primary month for the calendar.
-    ///
-    /// The primary month will be focused with Tab navigation.
-    /// That means you can jump over all calendar months with just
-    /// one Tab.
-    ///
-    /// Movement within the calendar is possible with the arrow-keys.
-    /// This will change the primary month for future Tab navigation.
-    pub fn primary_idx(&self) -> usize {
-        self.primary_idx
-    }
-
     /// Set the start-date for the calendar.
     /// This will set the start-date for each month.
     pub fn set_start_date(&mut self, mut date: NaiveDate) -> bool {
@@ -892,6 +863,38 @@ where
                 r0 || r1 || r2
             }
         }
+    }
+
+    /// Set the primary month for the calendar.
+    ///
+    /// The primary month will be focused with Tab navigation.
+    /// That means you can jump over all calendar months with just
+    /// one Tab.
+    ///
+    /// Movement within the calendar is possible with the arrow-keys.
+    /// This will change the primary month for future Tab navigation.
+    ///
+    /// __Note__
+    ///
+    /// This will also synchronize the focus state for all Month widgets.
+    ///
+    /// __Panic__
+    ///
+    /// Panics if primary >= N
+    pub fn set_primary_idx(&mut self, primary: usize) {
+        self.sync_n(primary);
+    }
+
+    /// The primary month for the calendar.
+    ///
+    /// The primary month will be focused with Tab navigation.
+    /// That means you can jump over all calendar months with just
+    /// one Tab.
+    ///
+    /// Movement within the calendar is possible with the arrow-keys.
+    /// This will change the primary month for future Tab navigation.
+    pub fn primary_idx(&self) -> usize {
+        self.primary_idx
     }
 
     // sets the primary index to the month containing the lead.

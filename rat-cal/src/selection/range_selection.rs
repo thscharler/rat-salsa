@@ -713,7 +713,7 @@ impl<const N: usize> HandleEvent<Event, MouseOnly, CalOutcome>
     fn handle(&mut self, event: &Event, _qualifier: MouseOnly) -> CalOutcome {
         for i in 0..self.months.len() {
             if self.months[i].gained_focus() {
-                self.set_primary_idx(i);
+                self.primary_idx = i;
                 break;
             }
         }
