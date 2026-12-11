@@ -70,7 +70,7 @@
 //!
 
 pub mod mask_op;
-pub(crate) mod mask_token;
+pub mod mask_token;
 pub(crate) mod masked_graphemes;
 
 use crate::_private::NonExhaustive;
@@ -797,17 +797,14 @@ impl MaskedInputState {
         Ok(())
     }
 
-    #[allow(clippy::needless_range_loop)]
     fn parse_mask(mask_str: &str) -> Result<Vec<MaskToken>, fmt::Error> {
         let mut out = Vec::<MaskToken>::new();
 
-        let mut start_sub = 0;
-        let mut start_sec = 0;
         let mut sec_id = 0;
+        let mut sub_id = 0;
         let mut last_mask = Mask::None;
         let mut dec_dir = EditDirection::Rtol;
         let mut esc = false;
-        let mut idx = 0;
         for m in mask_str.graphemes(true).chain(once("")) {
             let mask = if esc {
                 esc = false;
@@ -872,47 +869,25 @@ impl MaskedInputState {
                 }
             }
 
-            if matches!(mask, Mask::Separator(_)) || mask.section() != last_mask.section() {
-                for j in start_sec..idx {
-                    out[j].sec_id = sec_id;
-                    out[j].sec_start = start_sec as upos_type;
-                    out[j].sec_end = idx as upos_type;
-                }
-                sec_id += 1;
-                start_sec = idx;
+            if matches!(mask, Mask::Separator(_))
+                || mask.sub_section() != last_mask.sub_section()
+                || mask.section() != last_mask.section()
+            {
+                sub_id += 1;
             }
-            if matches!(mask, Mask::Separator(_)) || mask.sub_section() != last_mask.sub_section() {
-                for j in start_sub..idx {
-                    out[j].sub_start = start_sub as upos_type;
-                    out[j].sub_end = idx as upos_type;
-                }
-                start_sub = idx;
+            if matches!(mask, Mask::Separator(_)) || mask.section() != last_mask.section() {
+                sec_id += 1;
+                sub_id = 0;
             }
 
-            let tok = MaskToken {
-                sec_id: 0,
-                sec_start: 0,
-                sec_end: 0,
-                sub_start: 0,
-                sub_end: 0,
-                peek_left: last_mask,
-                right: mask.clone(),
-                edit: mask.edit_value().into(),
-            };
+            let tok = MaskToken::new(sec_id, sub_id, mask.clone());
             out.push(tok);
 
-            idx += 1;
             last_mask = mask;
         }
-        for j in start_sec..out.len() {
-            out[j].sec_id = sec_id;
-            out[j].sec_start = start_sec as upos_type;
-            out[j].sec_end = mask_str.graphemes(true).count() as upos_type;
-        }
-        for j in start_sub..out.len() {
-            out[j].sub_start = start_sub as upos_type;
-            out[j].sub_end = mask_str.graphemes(true).count() as upos_type;
-        }
+
+        dbg!(&out);
+        out = MaskToken::build_mask(out);
 
         Ok(out)
     }
@@ -927,6 +902,30 @@ impl MaskedInputState {
             _ = write!(buf, "{}", t.right);
         }
         buf
+    }
+
+    /// Set a pre-build mask.
+    ///
+    /// __See__
+    ///
+    /// [MaskToken::build_mask]
+    ///
+    /// __Caution__
+    ///
+    /// This is a deep-dive api. I'm somewhat sure it will not
+    /// crash with some masks set this way but there is no such
+    /// guarantee that it behaves as you expect.
+    ///
+    /// It's currently used to build [DateInput](crate::date_input::DateInput)
+    /// so similar translation layers should be feasible.
+    pub fn set_mask_vec(&mut self, mask: Vec<MaskToken>) {
+        self.mask = mask;
+        self.clear();
+    }
+
+    /// Get the parsed mask.
+    pub fn mask_vec(&self) -> &[MaskToken] {
+        &self.mask
     }
 
     /// Renders the widget in invalid style.

@@ -4,13 +4,14 @@
 
 use crate::_private::NonExhaustive;
 use crate::event::{ReadOnly, TextOutcome};
+use crate::text_input_mask::mask_token::{EditDirection, Mask, MaskToken};
 use crate::text_input_mask::{MaskedInput, MaskedInputState};
 use crate::{
     TextFocusGained, TextFocusLost, TextStyle, TextTab, derive_text_widget,
-    derive_text_widget_state,
+    derive_text_widget_state, upos_type,
 };
-use chrono::NaiveDate;
-use chrono::format::{Fixed, Item, Numeric, Pad, StrftimeItems};
+use chrono::format::{Fixed, Item, Numeric, Pad, Parsed, StrftimeItems};
+use chrono::{NaiveDate, format};
 use rat_event::{HandleEvent, MouseOnly, Regular};
 use ratatui_core::buffer::Buffer;
 use ratatui_core::layout::Rect;
@@ -40,10 +41,14 @@ pub struct DateInputState {
     /// Area inside the block.
     /// __read only__ renewed with each render.
     pub inner: Rect,
+
     /// Uses MaskedInputState for the actual functionality.
     pub widget: MaskedInputState,
+
     /// The chrono format pattern.
     pattern: String,
+    /// Each part of the format pattern is formatted separately and set as section text.
+    pattern_vec: Vec<(u16, &'static str, upos_type)>,
     /// Locale
     locale: chrono::Locale,
 
@@ -106,6 +111,7 @@ impl Default for DateInputState {
             inner: Default::default(),
             widget: Default::default(),
             pattern: Default::default(),
+            pattern_vec: Default::default(),
             locale: Default::default(),
             non_exhaustive: NonExhaustive,
         }
@@ -155,8 +161,14 @@ impl DateInputState {
 
     /// chrono format string.
     ///
-    /// generates a mask according to the format and overwrites whatever
-    /// set_mask() did.
+    /// A limited subset is accepted:
+    /// * %Y, %C, %y, %m, %d, %e, %b, %B, %a, %A
+    /// * %F - ISO8601 date
+    /// * %D - m/d/y
+    /// * %x - localized format
+    /// * any filler characters are fine.
+    ///
+    /// Uses the POSIX locale.
     #[inline]
     pub fn set_format<S: AsRef<str>>(&mut self, pattern: S) -> Result<(), fmt::Error> {
         self.set_format_loc(pattern, chrono::Locale::default())
@@ -164,117 +176,236 @@ impl DateInputState {
 
     /// chrono format string.
     ///
-    /// generates a mask according to the format and overwrites whatever
-    /// set_mask() did.
+    /// A limited subset is accepted:
+    /// * %Y, %C, %y, %m, %d, %e, %b, %B, %a, %A
+    /// * %F - ISO8601 date
+    /// * %D - m/d/y
+    /// * %x - localized format
+    /// * any filler characters are fine.
     #[inline]
     pub fn set_format_loc<S: AsRef<str>>(
         &mut self,
         pattern: S,
         locale: chrono::Locale,
     ) -> Result<(), fmt::Error> {
-        let mut mask = String::new();
+        let mut mask = Vec::new();
+        let mut pattern_vec = Vec::new();
+
         let items = StrftimeItems::new_with_locale(pattern.as_ref(), locale)
             .parse()
             .map_err(|_| fmt::Error)?;
+
+        let mut sec_id = 0u16;
+        let mut sub_id = 0u16;
         for t in &items {
             match t {
                 Item::Literal(s) => {
                     for c in s.graphemes(true) {
-                        mask.push('\\');
-                        mask.push_str(c);
+                        mask.push(MaskToken::new(
+                            sec_id,
+                            sub_id,
+                            Mask::Separator(Box::from(c)),
+                        ));
                     }
+                    sec_id += 1;
+                    sub_id += 1;
                 }
                 Item::OwnedLiteral(s) => {
                     for c in s.graphemes(true) {
-                        mask.push('\\');
-                        mask.push_str(c);
+                        mask.push(MaskToken::new(
+                            sec_id,
+                            sub_id,
+                            Mask::Separator(Box::from(c)),
+                        ));
                     }
+                    sec_id += 1;
+                    sub_id += 1;
                 }
                 Item::Space(s) => {
                     for c in s.graphemes(true) {
-                        mask.push_str(c);
+                        mask.push(MaskToken::new(
+                            sec_id,
+                            sub_id,
+                            Mask::Separator(Box::from(c)),
+                        ));
                     }
+                    sec_id += 1;
+                    sub_id += 1;
                 }
                 Item::OwnedSpace(s) => {
                     for c in s.graphemes(true) {
-                        mask.push_str(c);
+                        mask.push(MaskToken::new(
+                            sec_id,
+                            sub_id,
+                            Mask::Separator(Box::from(c)),
+                        ));
                     }
+                    sec_id += 1;
+                    sub_id += 1;
                 }
-                Item::Numeric(v, Pad::None | Pad::Space) => match v {
-                    Numeric::Year | Numeric::IsoYear => mask.push_str("9999"),
-                    Numeric::YearDiv100
-                    | Numeric::YearMod100
-                    | Numeric::IsoYearDiv100
-                    | Numeric::IsoYearMod100
-                    | Numeric::Month
-                    | Numeric::Day
-                    | Numeric::WeekFromSun
-                    | Numeric::WeekFromMon
-                    | Numeric::IsoWeek
-                    | Numeric::Hour
-                    | Numeric::Hour12
-                    | Numeric::Minute
-                    | Numeric::Second => mask.push_str("99"),
-                    Numeric::NumDaysFromSun | Numeric::WeekdayFromMon => mask.push('9'),
-                    Numeric::Ordinal => mask.push_str("999"),
-                    Numeric::Nanosecond => mask.push_str("999999999"),
-                    Numeric::Timestamp => mask.push_str("###########"),
-                    _ => return Err(fmt::Error),
-                },
-                Item::Numeric(v, Pad::Zero) => match v {
-                    Numeric::Year | Numeric::IsoYear => mask.push_str("0000"),
-                    Numeric::YearDiv100
-                    | Numeric::YearMod100
-                    | Numeric::IsoYearDiv100
-                    | Numeric::IsoYearMod100
-                    | Numeric::Month
-                    | Numeric::Day
-                    | Numeric::WeekFromSun
-                    | Numeric::WeekFromMon
-                    | Numeric::IsoWeek
-                    | Numeric::Hour
-                    | Numeric::Hour12
-                    | Numeric::Minute
-                    | Numeric::Second => mask.push_str("00"),
-                    Numeric::NumDaysFromSun | Numeric::WeekdayFromMon => mask.push('0'),
-                    Numeric::Ordinal => mask.push_str("000"),
-                    Numeric::Nanosecond => mask.push_str("000000000"),
-                    Numeric::Timestamp => mask.push_str("#0000000000"),
-                    _ => return Err(fmt::Error),
-                },
-                Item::Fixed(v) => match v {
-                    Fixed::ShortMonthName => mask.push_str("___"),
-                    Fixed::LongMonthName => mask.push_str("_________"),
-                    Fixed::ShortWeekdayName => mask.push_str("___"),
-                    Fixed::LongWeekdayName => mask.push_str("________"),
-                    Fixed::LowerAmPm => mask.push_str("__"),
-                    Fixed::UpperAmPm => mask.push_str("__"),
-                    Fixed::Nanosecond => mask.push_str(".#########"),
-                    Fixed::Nanosecond3 => mask.push_str(".###"),
-                    Fixed::Nanosecond6 => mask.push_str(".######"),
-                    Fixed::Nanosecond9 => mask.push_str(".#########"),
-                    Fixed::TimezoneName => mask.push_str("__________"),
-                    Fixed::TimezoneOffsetColon | Fixed::TimezoneOffset => mask.push_str("+##:##"),
-                    Fixed::TimezoneOffsetDoubleColon => mask.push_str("+##:##:##"),
-                    Fixed::TimezoneOffsetTripleColon => mask.push_str("+##"),
-                    Fixed::TimezoneOffsetColonZ | Fixed::TimezoneOffsetZ => return Err(fmt::Error),
-                    Fixed::RFC2822 => {
-                        // 01 Jun 2016 14:31:46 -0700
-                        return Err(fmt::Error);
+                Item::Numeric(Numeric::Year, Pad::None | Pad::Space) => {
+                    for _ in 0..4 {
+                        mask.push(MaskToken::new(
+                            sec_id,
+                            sub_id,
+                            Mask::Digit(EditDirection::Rtol),
+                        ));
                     }
-                    Fixed::RFC3339 => {
-                        // not supported, for now
-                        return Err(fmt::Error);
+                    pattern_vec.push((sec_id, "%_Y", 4));
+                    sec_id += 1;
+                    sub_id += 1;
+                }
+                Item::Numeric(Numeric::Year, Pad::Zero) => {
+                    for _ in 0..4 {
+                        mask.push(MaskToken::new(
+                            sec_id,
+                            sub_id,
+                            Mask::Digit0(EditDirection::Rtol),
+                        ));
                     }
-                    _ => return Err(fmt::Error),
-                },
-                Item::Error => return Err(fmt::Error),
+                    pattern_vec.push((sec_id, "%Y", 4));
+                    sec_id += 1;
+                    sub_id += 1;
+                }
+                Item::Numeric(Numeric::YearDiv100, Pad::None | Pad::Space) => {
+                    for _ in 0..2 {
+                        mask.push(MaskToken::new(
+                            sec_id,
+                            sub_id,
+                            Mask::Digit(EditDirection::Rtol),
+                        ));
+                    }
+                    pattern_vec.push((sec_id, "%_C", 2));
+                    sec_id += 1;
+                    sub_id += 1;
+                }
+                Item::Numeric(Numeric::YearDiv100, Pad::Zero) => {
+                    for _ in 0..2 {
+                        mask.push(MaskToken::new(
+                            sec_id,
+                            sub_id,
+                            Mask::Digit0(EditDirection::Rtol),
+                        ));
+                    }
+                    pattern_vec.push((sec_id, "%C", 2));
+                    sec_id += 1;
+                    sub_id += 1;
+                }
+                Item::Numeric(Numeric::YearMod100, Pad::None | Pad::Space) => {
+                    for _ in 0..2 {
+                        mask.push(MaskToken::new(
+                            sec_id,
+                            sub_id,
+                            Mask::Digit(EditDirection::Rtol),
+                        ));
+                    }
+                    pattern_vec.push((sec_id, "%_y", 2));
+                    sec_id += 1;
+                    sub_id += 1;
+                }
+                Item::Numeric(Numeric::YearMod100, Pad::Zero) => {
+                    for _ in 0..2 {
+                        mask.push(MaskToken::new(
+                            sec_id,
+                            sub_id,
+                            Mask::Digit0(EditDirection::Rtol),
+                        ));
+                    }
+                    pattern_vec.push((sec_id, "%y", 2));
+                    sec_id += 1;
+                    sub_id += 1;
+                }
+                Item::Numeric(Numeric::Month, Pad::None | Pad::Space) => {
+                    for _ in 0..2 {
+                        mask.push(MaskToken::new(
+                            sec_id,
+                            sub_id,
+                            Mask::Digit(EditDirection::Rtol),
+                        ));
+                    }
+                    pattern_vec.push((sec_id, "%_m", 2));
+                    sec_id += 1;
+                    sub_id += 1;
+                }
+                Item::Numeric(Numeric::Month, Pad::Zero) => {
+                    for _ in 0..2 {
+                        mask.push(MaskToken::new(
+                            sec_id,
+                            sub_id,
+                            Mask::Digit0(EditDirection::Rtol),
+                        ));
+                    }
+                    pattern_vec.push((sec_id, "%m", 2));
+                    sec_id += 1;
+                    sub_id += 1;
+                }
+                Item::Fixed(Fixed::LongMonthName) => {
+                    // 9 is enough. a bit of querying says so.
+                    for _ in 0..9 {
+                        mask.push(MaskToken::new(sec_id, sub_id, Mask::AnyChar));
+                    }
+                    pattern_vec.push((sec_id, "%B", 9));
+                    sec_id += 1;
+                    sub_id += 1;
+                }
+                Item::Fixed(Fixed::ShortMonthName) => {
+                    for _ in 0..3 {
+                        mask.push(MaskToken::new(sec_id, sub_id, Mask::AnyChar));
+                    }
+                    pattern_vec.push((sec_id, "%b", 3));
+                    sec_id += 1;
+                    sub_id += 1;
+                }
+                Item::Numeric(Numeric::Day, Pad::None | Pad::Space) => {
+                    for _ in 0..2 {
+                        mask.push(MaskToken::new(
+                            sec_id,
+                            sub_id,
+                            Mask::Digit(EditDirection::Rtol),
+                        ));
+                    }
+                    pattern_vec.push((sec_id, "%_d", 2));
+                    sec_id += 1;
+                    sub_id += 1;
+                }
+                Item::Numeric(Numeric::Day, Pad::Zero) => {
+                    for _ in 0..2 {
+                        mask.push(MaskToken::new(
+                            sec_id,
+                            sub_id,
+                            Mask::Digit0(EditDirection::Rtol),
+                        ));
+                    }
+                    pattern_vec.push((sec_id, "%d", 2));
+                    sec_id += 1;
+                    sub_id += 1;
+                }
+                Item::Fixed(Fixed::LongWeekdayName) => {
+                    // 13 is enough. a bit of querying says so.
+                    for _ in 0..13 {
+                        mask.push(MaskToken::new(sec_id, sub_id, Mask::AnyChar));
+                    }
+                    pattern_vec.push((sec_id, "%A", 13));
+                    sec_id += 1;
+                    sub_id += 1;
+                }
+                Item::Fixed(Fixed::ShortWeekdayName) => {
+                    for _ in 0..3 {
+                        mask.push(MaskToken::new(sec_id, sub_id, Mask::AnyChar));
+                    }
+                    pattern_vec.push((sec_id, "%a", 3));
+                    sec_id += 1;
+                    sub_id += 1;
+                }
+                _ => return Err(fmt::Error),
             }
         }
 
         self.locale = locale;
         self.pattern = pattern.as_ref().to_string();
-        self.widget.set_mask(mask)?;
+        self.pattern_vec = pattern_vec;
+        self.widget.set_mask_vec(MaskToken::build_mask(mask));
+
         Ok(())
     }
 }
@@ -288,15 +419,42 @@ impl DateInputState {
 
     /// Set the date value.
     #[inline]
+    pub fn try_set_value(&mut self, date: NaiveDate) -> Result<(), fmt::Error> {
+        self.widget.clear();
+        for (sec_id, pat, max_len) in &self.pattern_vec {
+            let v = date.format_localized(*pat, self.locale).to_string();
+            if v.graphemes(true).count() > *max_len as usize {
+                return Err(fmt::Error);
+            }
+            self.widget.set_section_text(*sec_id, v);
+        }
+        Ok(())
+    }
+
+    /// Set the date value.
+    ///
+    /// __Panic__
+    ///
+    /// Will panic if parts of the date exceed the max length for its field.
+    #[inline]
     pub fn set_value(&mut self, date: NaiveDate) {
-        let v = date.format(self.pattern.as_str()).to_string();
-        self.widget.set_text(v);
+        self.widget.clear();
+        for (sec_id, pat, max_len) in &self.pattern_vec {
+            let v = date.format_localized(*pat, self.locale).to_string();
+            if v.graphemes(true).count() > *max_len as usize {
+                panic!("invalid_date {:?}", date);
+            }
+            self.widget.set_section_text(*sec_id, v);
+        }
     }
 
     /// Parses the text according to the given pattern.
     #[inline]
     pub fn value(&self) -> Result<NaiveDate, chrono::ParseError> {
-        NaiveDate::parse_from_str(self.widget.text(), self.pattern.as_str())
+        let mut parsed = Parsed::new();
+        let items = StrftimeItems::new_with_locale(self.pattern.as_str(), self.locale);
+        format::parse(&mut parsed, self.widget.text(), items)?;
+        parsed.to_naive_date()
     }
 }
 

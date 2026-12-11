@@ -45,16 +45,16 @@ fn render(
     let ll: [[Rect; 6]; 4] = layout_grid(
         area,
         Layout::horizontal([
-            Constraint::Length(25),
-            Constraint::Fill(1),
+            Constraint::Length(30),
+            Constraint::Length(30),
             Constraint::Length(1),
-            Constraint::Length(25),
+            Constraint::Length(30),
         ]),
         Layout::vertical([
             Constraint::Length(1),
             Constraint::Length(1),
+            Constraint::Length(3),
             Constraint::Fill(1),
-            Constraint::Length(1),
             Constraint::Length(1),
             Constraint::Length(1),
         ]),
@@ -112,33 +112,37 @@ fn render(
             state.masked.next_section_range(sel.end)
         );
 
-        if let Some((scx, scy)) = state.masked.screen_cursor() {
-            _ = writeln!(&mut stats, "screen: {}:{}", scx, scy);
-        } else {
-            _ = writeln!(&mut stats, "screen: None",);
-        }
-        _ = writeln!(&mut stats, "width: {:?} ", state.masked.line_width());
+        // if let Some((scx, scy)) = state.masked.screen_cursor() {
+        //     _ = writeln!(&mut stats, "screen: {}:{}", scx, scy);
+        // } else {
+        //     _ = writeln!(&mut stats, "screen: None",);
+        // }
+        // _ = writeln!(&mut stats, "width: {:?} ", state.masked.line_width());
 
         _ = writeln!(&mut stats, "mask: {:?}", state.masked.mask(),);
         _ = writeln!(&mut stats, "text: {:?}", state.masked.text(),);
 
-        _ = write!(&mut stats, "cursor-styles: ",);
-        let mut styles = Vec::new();
-        let cursor_byte = state.masked.byte_at(state.masked.cursor());
-        state.masked.styles_at(cursor_byte.start, &mut styles);
-        for (_, s) in styles {
-            _ = write!(&mut stats, "{}, ", s);
+        for v in state.masked.mask_vec() {
+            _ = writeln!(&mut stats, "{:?}", v);
         }
-        _ = writeln!(&mut stats);
 
-        if let Some(st) = state.masked.value.styles() {
-            _ = writeln!(&mut stats, "text-styles: {}", st.count());
-        }
-        if let Some(st) = state.masked.value.styles() {
-            for r in st.take(20) {
-                _ = writeln!(&mut stats, "    {:?}", r);
-            }
-        }
+        // _ = write!(&mut stats, "cursor-styles: ",);
+        // let mut styles = Vec::new();
+        // let cursor_byte = state.masked.byte_at(state.masked.cursor());
+        // state.masked.styles_at(cursor_byte.start, &mut styles);
+        // for (_, s) in styles {
+        //     _ = write!(&mut stats, "{}, ", s);
+        // }
+        // _ = writeln!(&mut stats);
+        //
+        // if let Some(st) = state.masked.value.styles() {
+        //     _ = writeln!(&mut stats, "text-styles: {}", st.count());
+        // }
+        // if let Some(st) = state.masked.value.styles() {
+        //     for r in st.take(20) {
+        //         _ = writeln!(&mut stats, "    {:?}", r);
+        //     }
+        // }
 
         let lx = ll[3][1].union(ll[3][2]).union(ll[3][3]).union(ll[3][4]);
         Paragraph::new(stats).render(lx, buf);
@@ -222,6 +226,7 @@ static MASKS: [&str; 39] = [
 fn next_mask(state: &mut State) -> Outcome {
     state.mask_idx = (state.mask_idx + 1) % MASKS.len();
 
+    dbg!(MASKS[state.mask_idx]);
     match state.masked.set_mask(MASKS[state.mask_idx]) {
         Ok(_) => {}
         Err(e) => {
