@@ -180,7 +180,7 @@ pub fn remove_range(
 /// with one of those symbols.
 ///
 /// Removes any leading zeros too.
-pub fn clean_num(formatted: &str, sym: &NumberSymbols, out: &mut String) {
+fn clean_num(formatted: &str, sym: &NumberSymbols, out: &mut String) {
     let mut seen_non_0 = false;
     for c in formatted.chars() {
         if c.is_ascii_digit() {

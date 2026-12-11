@@ -1,3 +1,11 @@
+//! Gives access to the data-model the format-string
+//! is parsed into.
+//!
+//! This is used by date_input to directly create the
+//! input-mask from the chrono format-string, bypassing
+//! the text-input-mask parsing.
+//!
+
 use crate::_private::NonExhaustive;
 use crate::upos_type;
 #[cfg(debug_assertions)]
@@ -60,15 +68,15 @@ pub enum Mask {
     None,
 }
 
-/// One token/glyph/char of the input mask as seen
-/// from a cursor position.
+/// The mask-token sees the input-string from the
+/// view of the input-cursor.
 ///
-/// It encodes the char to the right of the position,
-/// which is the main input direction and can peek
-/// to the left for disambiguation.
+/// From this perspective there is a mask for
+/// the `right` character and the ability to `peek_left`
+/// for some calls.
 ///
 /// The full input mask is split into sections that can
-/// be addressed as a unit (e.g. a number).
+/// be addressed as a unit (e.g. a number) via the api.
 ///
 /// The section can again have subsections that are a
 /// run of MaskTokens of similar kind
