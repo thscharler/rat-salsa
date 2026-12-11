@@ -339,7 +339,7 @@ fn month(th: &SalsaTheme) -> rat_widget::calendar::CalendarStyle {
         select: Some(th.style(Style::SELECT)),
         focus: Some(th.style(Style::FOCUS)),
         calendar_style: th.style(Style::CONTAINER_BASE),
-        calendar_border_style: th.style(Style::CONTAINER_BORDER_FG),
+        calendar_border_style: Some(th.style(Style::CONTAINER_BORDER_FG)),
         ..rat_widget::calendar::CalendarStyle::default()
     }
 }
