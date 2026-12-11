@@ -886,7 +886,6 @@ impl MaskedInputState {
             last_mask = mask;
         }
 
-        dbg!(&out);
         out = MaskToken::build_mask(out);
 
         Ok(out)

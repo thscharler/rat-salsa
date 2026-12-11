@@ -554,7 +554,6 @@ impl MaskToken {
         let mut sub_start = 0u32;
 
         for idx in 0..mask.len() {
-            dbg!(&mask[idx]);
             if idx == 0 {
                 mask[idx].peek_left = Mask::None;
             } else {

@@ -1666,7 +1666,6 @@ mod test_glyph {
         glyphs.set_right_margin(70);
         glyphs.set_word_margin(68);
         glyphs.prepare().unwrap();
-        dbg!(&cc);
         assert_eq!(
             cc.line_break.borrow().get(&TextPosition::new(1, 0)),
             Some(LineBreakCache {
@@ -1719,7 +1718,6 @@ mod test_glyph {
         glyphs.set_right_margin(70);
         glyphs.set_word_margin(68);
         glyphs.prepare().unwrap();
-        dbg!(&cc);
         assert_eq!(
             cc.line_break.borrow().get(&TextPosition::new(1, 0)),
             Some(LineBreakCache {
@@ -1772,7 +1770,6 @@ mod test_glyph {
         glyphs.set_right_margin(70);
         glyphs.set_word_margin(68);
         glyphs.prepare().unwrap();
-        dbg!(&cc);
         assert_eq!(
             cc.line_break.borrow().get(&TextPosition::new(1, 0)),
             Some(LineBreakCache {
