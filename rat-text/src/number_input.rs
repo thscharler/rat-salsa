@@ -43,9 +43,7 @@ pub struct NumberInputState {
 
     pub widget: MaskedInputState,
 
-    /// NumberFormat pattern.
-    pattern: String,
-    /// Locale
+    // Locale
     locale: format_num_pattern::Locale,
     // MaskedInput internally always works with the POSIX locale.
     // So don't be surprised, if you see that one instead of the
@@ -110,7 +108,6 @@ impl Default for NumberInputState {
             area: Default::default(),
             inner: Default::default(),
             widget: Default::default(),
-            pattern: "".to_string(),
             locale: Default::default(),
             format: Default::default(),
             non_exhaustive: NonExhaustive,
@@ -162,8 +159,8 @@ impl NumberInputState {
 
     /// [format_num_pattern] format string.
     #[inline]
-    pub fn format(&self) -> &str {
-        self.pattern.as_str()
+    pub fn format(&self) -> String {
+        self.widget.mask()
     }
 
     /// chrono locale.
