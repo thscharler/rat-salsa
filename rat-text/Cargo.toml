@@ -29,7 +29,7 @@ pure-rust-locales = "0.8"
 unicode-segmentation = "1.11"
 unicode-display-width = "0.3"
 chrono = { version = "0.4", features = ["unstable-locales"] }
-format_num_pattern = "0.9"
+format_num_pattern = "1.0"
 dyn-clone = "1.0.17"
 rustc-hash = "2.1"
 regex-cursor = "0.1.5"

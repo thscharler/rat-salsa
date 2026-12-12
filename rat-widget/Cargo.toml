@@ -48,7 +48,7 @@ fern = "0.7"
 anyhow = "1.0"
 chrono = { version = "0.4", features = ["clock"] }
 rand = "0.10"
-format_num_pattern = "0.9"
+format_num_pattern = "1.0"
 pure-rust-locales = "0.8"
 sys-locale = "0.3"
 cli-clipboard = "0.4"
