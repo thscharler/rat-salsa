@@ -6,7 +6,7 @@ use crate::data::SMALL_DATA;
 use crate::mini_salsa::mock_init;
 use crate::mini_salsa::{MiniSalsaState, run_ui, setup_logging};
 use crate::widget::render_tablestate::render_tablestate_row;
-use format_num_pattern::NumberFormat;
+use format_num_pattern::BufferedFormat;
 use rat_event::{HandleEvent, Regular, event_flow};
 use rat_focus::{Focus, FocusBuilder, FocusFlag};
 use rat_ftable2::event::Outcome;
@@ -70,8 +70,8 @@ fn render(
         .split(area);
 
     let mut tmp = String::default();
-    let mut fmt1 = NumberFormat::new("000000").expect("fmt");
-    let mut fmt2 = NumberFormat::new("####0.00").expect("fmt");
+    let mut fmt1 = BufferedFormat::new("000000").expect("fmt");
+    let mut fmt2 = BufferedFormat::new("####0.00").expect("fmt");
     let mut fmt3 = fmt1.clone();
 
     Table::default()
@@ -101,15 +101,11 @@ fn render(
             true
         })
         .render_cell(0, |_v, area, buf, ctx| {
-            fmt1.fmt_u_str(ctx.row).render(area, buf)
+            fmt1.fmt_u(ctx.row).render(area, buf)
         })
         .render_cell(1, |v, area, buf, _ctx| v.text.render(area, buf))
-        .render_cell(2, |v, area, buf, _ctx| {
-            fmt2.fmt_u_str(v.num1).render(area, buf)
-        })
-        .render_cell(3, |v, area, buf, _ctx| {
-            fmt3.fmt_u_str(v.num2).render(area, buf)
-        })
+        .render_cell(2, |v, area, buf, _ctx| fmt2.fmt_u(v.num1).render(area, buf))
+        .render_cell(3, |v, area, buf, _ctx| fmt3.fmt_u(v.num2).render(area, buf))
         .render_cell(4, |v, area, buf, _ctx| {
             let cc = if v.check { "\u{2622}" } else { "\u{2623}" };
             cc.render(area, buf)

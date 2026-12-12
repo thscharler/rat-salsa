@@ -4,7 +4,7 @@
 
 use crate::mini_salsa::{MiniSalsaState, run_ui, setup_logging};
 use anyhow::Error;
-use format_num_pattern::NumberFormat;
+use format_num_pattern::BufferedFormat;
 use rat_event::{HandleEvent, Regular, event_flow};
 use rat_focus::{Focus, FocusBuilder, FocusFlag};
 use rat_ftable2::event::Outcome;
@@ -91,9 +91,9 @@ fn render(
     ])
     .split(area);
 
-    let mut row_fmt = NumberFormat::new("000000").expect("fmt");
-    let mut num1_fmt = NumberFormat::new("####0.00").expect("fmt");
-    let mut num2_fmt = NumberFormat::new("####0.00").expect("fmt");
+    let mut row_fmt = BufferedFormat::new("000000").expect("fmt");
+    let mut num1_fmt = BufferedFormat::new("####0.00").expect("fmt");
+    let mut num2_fmt = BufferedFormat::new("####0.00").expect("fmt");
 
     let tt = SystemTime::now();
     Table::default()
@@ -106,16 +106,16 @@ fn render(
             Constraint::Length(3),
         ])
         .render_cell(0, |_v, area, buf, ctx| {
-            row_fmt.fmt_u_str(ctx.row).render(area, buf)
+            row_fmt.fmt_u(ctx.row).render(area, buf)
         })
         .render_cell(1, |v, area, buf, _ctx| {
             v.text.render(area, buf) //
         })
         .render_cell(2, |v, area, buf, _ctx| {
-            num1_fmt.fmt_u_str(v.num1).render(area, buf)
+            num1_fmt.fmt_u(v.num1).render(area, buf)
         })
         .render_cell(3, |v, area, buf, _ctx| {
-            num2_fmt.fmt_u_str(v.num2).render(area, buf)
+            num2_fmt.fmt_u(v.num2).render(area, buf)
         })
         .render_cell(4, |v, area, buf, _ctx| {
             let cc = if v.check { "\u{2622}" } else { "\u{2623}" };
