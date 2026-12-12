@@ -2,7 +2,7 @@ use crate::core::{TextCore, TextString};
 use crate::text_input_mask::MaskedInputState;
 use crate::text_input_mask::mask_token::{EditDirection, Mask, MaskToken};
 use crate::{TextError, TextPosition, TextRange, upos_type};
-use format_num_pattern::core::map_num;
+use format_num_pattern::fmt_util::map_num;
 use format_num_pattern::{CurrencySym, NumberFormat, NumberSymbols};
 use std::ops::Range;
 use unicode_segmentation::UnicodeSegmentation;
@@ -257,7 +257,7 @@ fn reformat(core: &mut TextCore<TextString>, mask: &[MaskToken], section: Range<
             Err(_) => unreachable!("invalid mask"),
         };
         let mut out = String::new();
-        match map_num::<_, false>(clean.as_str(), &fmt, fmt.sym(), &mut out) {
+        match map_num::<_, false>(clean.as_str(), &fmt, &mut out) {
             Ok(_) => {}
             Err(_) => unreachable!("invalid mask"),
         }
