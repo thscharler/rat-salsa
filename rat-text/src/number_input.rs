@@ -17,6 +17,7 @@ use ratatui_core::widgets::StatefulWidget;
 use ratatui_crossterm::crossterm::event::Event;
 use std::fmt::{Debug, Display, LowerExp};
 use std::str::FromStr;
+use unicode_segmentation::UnicodeSegmentation;
 
 /// NumberInput with [format_num_pattern][refFormatNumPattern] backend. A bit
 /// similar to javas DecimalFormat.
@@ -160,7 +161,7 @@ impl NumberInputState {
     /// [format_num_pattern] format string.
     #[inline]
     pub fn format(&self) -> String {
-        self.widget.mask()
+        self.format.to_string()
     }
 
     /// chrono locale.
@@ -169,25 +170,67 @@ impl NumberInputState {
         self.locale
     }
 
-    /// Set format.
+    /// Set format and use the default locale.
+    ///
+    /// Format is a format-string for [format_num_pattern].
     pub fn set_format<S: AsRef<str>>(&mut self, pattern: S) -> Result<(), NumberFmtError> {
         self.set_format_loc(pattern, format_num_pattern::Locale::default())
     }
 
     /// Set format and locale.
+    ///
+    /// Format is a format-string for [format_num_pattern].
     pub fn set_format_loc<S: AsRef<str>>(
         &mut self,
         pattern: S,
         locale: format_num_pattern::Locale,
     ) -> Result<(), NumberFmtError> {
         let sym = NumberSymbols::monetary(locale);
+        let pattern = pattern.as_ref();
 
-        self.format = NumberFormat::new(pattern.as_ref())?;
-        self.widget.set_mask(pattern.as_ref())?;
+        self.format = NumberFormat::news(pattern, sym)?;
+        self.locale = locale;
+        self.widget
+            .set_mask(translate_pattern(pattern, self.format.sym()))?;
         self.widget.set_num_symbols(sym);
 
         Ok(())
     }
+}
+
+// translate NumberFormat pattern to MaskedInputPattern.
+fn translate_pattern(pattern: &str, sym: &NumberSymbols) -> String {
+    let mut buf = String::new();
+    let mut esc = false;
+    for c in pattern.graphemes(true) {
+        if esc {
+            buf.push_str(c);
+            esc = false;
+        } else {
+            match c {
+                "\\" => {
+                    esc = true;
+                    buf.push('\\');
+                }
+                "$" => {
+                    for cur in sym.currency_sym.as_str().graphemes(true) {
+                        buf.push('\\');
+                        buf.push_str(cur);
+                    }
+                }
+                ":" => buf.push('.'),
+                "E" => buf.push_str("\\E"),
+                "e" => buf.push_str("\\e"),
+                "0" | "9" | "#" | "-" | "+" | "." | "," => buf.push_str(c),
+                v if v.len() > 1 => {
+                    buf.push('\\');
+                    buf.push_str(v)
+                }
+                v => buf.push_str(v),
+            }
+        }
+    }
+    buf
 }
 
 impl NumberInputState {
