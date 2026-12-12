@@ -834,6 +834,7 @@ impl MaskedInputState {
                         esc = true;
                         continue;
                     }
+                    v if v.len() > 1 => Mask::Separator(Box::from(v)),
                     _ => return Err(fmt::Error),
                 }
             };
