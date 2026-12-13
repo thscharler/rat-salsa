@@ -468,19 +468,23 @@ impl TextStore for TextRope {
         // invalidate cache
         self.invalidate(pos_byte);
 
-        let mut it_gr =
-            RopeGraphemes::new_offset(0, self.text.slice(..), pos_byte).expect("valid_bytes");
-        let prev = it_gr.prev();
-        if prev.is_some() {
-            it_gr.next();
-        }
-        let next = it_gr.next();
-        let next_after = it_gr.next();
+        let pos_char = self.text.try_byte_to_char(pos_byte).expect("valid_bytes");
+
+        let prev_ch = if pos_char > 0 {
+            self.text.get_char(pos_char - 1)
+        } else {
+            None
+        };
+        let next_ch = self.text.get_char(pos_char);
 
         let mut zwj = false;
         let insert_range = if ch == '\n' {
-            if let Some(prev) = prev {
-                if prev == "\r" {
+            self.text
+                .try_insert_char(pos_char, ch)
+                .expect("valid_chars");
+
+            if let Some(prev_ch) = prev_ch {
+                if prev_ch == '\r' {
                     TextRange::new(pos, pos)
                 } else {
                     TextRange::new(pos, (0, pos.y + 1))
@@ -489,8 +493,12 @@ impl TextStore for TextRope {
                 TextRange::new(pos, (0, pos.y + 1))
             }
         } else if ch == '\r' {
-            if let Some(next) = next {
-                if next == "\n" {
+            self.text
+                .try_insert_char(pos_char, ch)
+                .expect("valid_chars");
+
+            if let Some(next_ch) = next_ch {
+                if next_ch == '\n' {
                     TextRange::new(pos, pos)
                 } else {
                     TextRange::new(pos, (0, pos.y + 1))
@@ -505,36 +513,19 @@ impl TextStore for TextRope {
                 || ch == '\u{2028}'
                 || ch == '\u{2029}')
         {
+            self.text
+                .try_insert_char(pos_char, ch)
+                .expect("valid_chars");
+
             TextRange::new(pos, (0, pos.y + 1))
         } else {
             // no easy way to know if the insert text combines with a surrounding char.
             // the difference of the grapheme len seems safe though.
-            // when combined with the zwj flag.
-            // and we need only a small environment around the insertion point.
-            self.buf.clear();
-            if let Some(prev) = &prev {
-                self.buf.push_str(prev.grapheme());
-            }
-            if let Some(next) = &next {
-                self.buf.push_str(next.grapheme());
-            }
-            if let Some(next_after) = &next_after {
-                self.buf.push_str(next_after.grapheme());
-            }
-            let old_len = str_len(&self.buf);
-
-            self.buf.clear();
-            if let Some(prev) = &prev {
-                self.buf.push_str(prev.grapheme());
-            }
-            self.buf.push(ch);
-            if let Some(next) = &next {
-                self.buf.push_str(next.grapheme());
-            }
-            if let Some(next_after) = &next_after {
-                self.buf.push_str(next_after.grapheme());
-            }
-            let new_len = str_len(&self.buf);
+            let old_len = self.line_width(pos.y).expect("valid_line");
+            self.text
+                .try_insert_char(pos_char, ch)
+                .expect("valid_chars");
+            let new_len = self.line_width(pos.y).expect("valid_line");
 
             if new_len >= old_len {
                 TextRange::new(pos, (pos.x + (new_len - old_len), pos.y))
@@ -545,12 +536,6 @@ impl TextStore for TextRope {
                 TextRange::new(pos, (pos.x, pos.y))
             }
         };
-
-        let pos_char = self.text.try_byte_to_char(pos_byte).expect("valid_bytes");
-
-        self.text
-            .try_insert_char(pos_char, ch)
-            .expect("valid_chars");
 
         Ok((insert_range, zwj, pos_byte..pos_byte + ch.len_utf8()))
     }
