@@ -756,7 +756,11 @@ impl TextInputState {
         };
 
         if let Ok(text) = clip.get_string() {
-            self.insert_str(text)
+            if !text.is_empty() {
+                self.insert_str(text)
+            } else {
+                false
+            }
         } else {
             false
         }
