@@ -56,16 +56,12 @@ impl TextRope {
         });
     }
 
-    fn normalize_row(&self, row: upos_type) -> Result<upos_type, TextError> {
-        if row <= self.text.len_lines() as upos_type {
-            Ok(row)
-        } else if row <= self.len_lines() as upos_type {
-            Ok(row - 1)
+    fn normalize_row(&self, pos_y: upos_type) -> Result<upos_type, TextError> {
+        let len = self.len_lines();
+        if pos_y > len {
+            Err(TextError::LineIndexOutOfBounds(pos_y, len))
         } else {
-            Err(TextError::LineIndexOutOfBounds(
-                row,
-                self.len_lines() as upos_type,
-            ))
+            Ok(pos_y)
         }
     }
 
@@ -77,18 +73,11 @@ impl TextRope {
             Err(TextError::ColumnIndexOutOfBounds(pos.x, 0))
         } else if pos.x > 0 && pos.y == len - 1 && !self.has_final_newline() {
             Err(TextError::ColumnIndexOutOfBounds(pos.x, 0))
-        } else if pos.x == 0 && pos.y == len {
+        } else if pos.x == 0 && (pos.y == len || pos.y == len - 1) {
             let pos_byte = self.byte_range_at(pos)?;
-            Ok((
-                self.byte_to_pos(pos_byte.start).expect("valid-byte"),
-                pos_byte.start,
-            ))
-        } else if pos.x == 0 && pos.y == len - 1 && !self.has_final_newline() {
-            let pos_byte = self.byte_range_at(pos)?;
-            Ok((
-                self.byte_to_pos(pos_byte.start).expect("valid-byte"),
-                pos_byte.start,
-            ))
+            // de-virtualize
+            let pos = self.byte_to_pos(pos_byte.start).expect("valid-byte");
+            dbg!(Ok((pos, pos_byte.start)))
         } else {
             let pos_byte = self.byte_range_at(pos)?;
             Ok((pos, pos_byte.start))
