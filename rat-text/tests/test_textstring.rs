@@ -547,11 +547,11 @@ fn test_remove_1() {
     );
     assert_eq!(
         s.clone().remove(((4, 0)..(0, 1)).into()).expect("fine"),
-        (String::from(""), (((4, 0)..(4, 0)).into(), 4..4))
+        (String::from(""), (((4, 0)..(0, 1)).into(), 4..4))
     );
     assert_eq!(
         s.clone().remove(((0, 1)..(0, 1)).into()).expect("fine"),
-        (String::from(""), (((4, 0)..(4, 0)).into(), 4..4))
+        (String::from(""), (((0, 1)..(0, 1)).into(), 4..4))
     );
 }
 
@@ -568,11 +568,11 @@ fn test_remove_2() {
     );
     assert_eq!(
         s.clone().remove(((4, 0)..(0, 1)).into()).expect("fine"),
-        (String::from("\n"), (((4, 0)..(5, 0)).into(), 4..5))
+        (String::from("\n"), (((4, 0)..(0, 1)).into(), 4..5))
     );
     assert_eq!(
         s.clone().remove(((0, 1)..(0, 1)).into()).expect("fine"),
-        (String::from(""), (((5, 0)..(5, 0)).into(), 5..5))
+        (String::from(""), (((0, 1)..(0, 1)).into(), 5..5))
     );
     assert!(matches!(s.clone().remove(((0, 2)..(0, 2)).into()), Err(_)));
 }
@@ -590,11 +590,11 @@ fn test_remove_3() {
     );
     assert_eq!(
         s.clone().remove(((4, 0)..(0, 1)).into()).expect("fine"),
-        (String::from("\r"), (((4, 0)..(5, 0)).into(), 4..5))
+        (String::from("\r"), (((4, 0)..(0, 1)).into(), 4..5))
     );
     assert_eq!(
         s.clone().remove(((0, 1)..(0, 1)).into()).expect("fine"),
-        (String::from(""), (((5, 0)..(5, 0)).into(), 5..5))
+        (String::from(""), (((0, 1)..(0, 1)).into(), 5..5))
     );
     assert!(matches!(s.clone().remove(((0, 2)..(0, 2)).into()), Err(_)));
 }
@@ -616,19 +616,19 @@ fn test_remove_4() {
     let mut s = TextString::new_text("1234\r\n");
     assert_eq!(
         s.remove(((4, 0)..(0, 1)).into()).expect("fine"),
-        (String::from("\r\n"), (((4, 0)..(5, 0)).into(), 4..6))
+        (String::from("\r\n"), (((4, 0)..(0, 1)).into(), 4..6))
     );
 
     let mut s = TextString::new_text("1234\r\n");
     assert_eq!(
         s.remove(((5, 0)..(0, 1)).into()).expect("fine"),
-        (String::from(""), (((5, 0)..(5, 0)).into(), 6..6))
+        (String::from(""), (((5, 0)..(0, 1)).into(), 6..6))
     );
 
     let mut s = TextString::new_text("1234\r\n");
     assert_eq!(
         s.remove(((0, 1)..(0, 1)).into()).expect("fine"),
-        (String::from(""), (((5, 0)..(5, 0)).into(), 6..6))
+        (String::from(""), (((0, 1)..(0, 1)).into(), 6..6))
     );
 
     let mut s = TextString::new_text("1234\r\n");

@@ -81,7 +81,6 @@ fn test_local_at() {
         MaskToken::new(4, 4, Mask::Digit0(EditDirection::Rtol)),
         MaskToken::new(4, 4, Mask::Digit0(EditDirection::Rtol)),
     ];
-    dbg!(state.widget.mask_vec());
     mask = MaskToken::build_mask(mask);
     assert_eq!(state.widget.mask_vec(), mask);
 }

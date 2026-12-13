@@ -282,7 +282,7 @@ fn test_cr_0() {
     let mut s = TextRope::new_text("X🙍♀X");
     assert_eq!(
         s.insert_char((2, 0).into(), '‍'),
-        Ok((TextRange::new((2, 0), (2, 0)), false, 5..8))
+        Ok((TextRange::new((2, 0), (2, 0)), true, 5..8))
     );
     let mut s = TextRope::new_text("X🙍♀X");
     assert_eq!(
@@ -601,13 +601,16 @@ fn test_insert_char_0() {
     let (r, _, b) = s.clone().insert_char((0, 0).into(), 'x').expect("valid");
     assert_eq!(r, ((0, 0)..(1, 0)).into());
     assert_eq!(b, 0..1);
+
     let (r, _, b) = s.clone().insert_char((4, 0).into(), 'x').expect("valid");
     assert_eq!(r, ((4, 0)..(5, 0)).into());
     assert_eq!(b, 4..5);
     assert_eq!(s.len_lines(), 2);
+
     let (r, _, b) = s.clone().insert_char((0, 1).into(), 'x').expect("valid");
     assert_eq!(r, ((4, 0)..(5, 0)).into());
     assert_eq!(b, 4..5);
+
     let (r, _, b) = s.clone().insert_char((0, 2).into(), 'x').expect("valid");
     assert_eq!(r, ((4, 0)..(5, 0)).into());
     assert_eq!(b, 4..5);
@@ -731,10 +734,10 @@ fn test_insert_str_2() {
     assert_eq!(r, ((5, 0)..(0, 1)).into());
     assert_eq!(b, 5..6);
     let (r, _, b) = s.clone().insert_str((0, 1).into(), "\n").expect("valid");
-    assert_eq!(r, ((0, 1)..(0, 2)).into());
+    assert_eq!(r, ((0, 1)..(0, 1)).into());
     assert_eq!(b, 5..6);
     let (r, _, b) = s.clone().insert_str((0, 2).into(), "\n").expect("valid");
-    assert_eq!(r, ((0, 1)..(0, 2)).into());
+    assert_eq!(r, ((0, 1)..(0, 1)).into());
     assert_eq!(b, 5..6);
     assert!(matches!(s.clone().insert_str((0, 3).into(), "\n"), Err(_)));
     assert!(matches!(s.clone().insert_str((0, 4).into(), "\n"), Err(_)));
@@ -753,11 +756,11 @@ fn test_remove_1() {
     );
     assert_eq!(
         s.clone().remove(((4, 0)..(0, 1)).into()).expect("fine"),
-        (String::from(""), (((4, 0)..(4, 0)).into(), 4..4))
+        (String::from(""), (((4, 0)..(0, 1)).into(), 4..4))
     );
     assert_eq!(
         s.clone().remove(((0, 1)..(0, 1)).into()).expect("fine"),
-        (String::from(""), (((4, 0)..(4, 0)).into(), 4..4))
+        (String::from(""), (((0, 1)..(0, 1)).into(), 4..4))
     );
 }
 
@@ -782,7 +785,7 @@ fn test_remove_2() {
     );
     assert_eq!(
         s.clone().remove(((0, 2)..(0, 2)).into()).expect("fine"),
-        (String::from(""), (((0, 1)..(0, 1)).into(), 5..5))
+        (String::from(""), (((0, 2)..(0, 2)).into(), 5..5))
     );
     assert!(matches!(s.clone().remove(((0, 3)..(0, 3)).into()), Err(_)));
 }
@@ -808,7 +811,7 @@ fn test_remove_3() {
     );
     assert_eq!(
         s.clone().remove(((0, 2)..(0, 2)).into()).expect("fine"),
-        (String::from(""), (((0, 1)..(0, 1)).into(), 5..5))
+        (String::from(""), (((0, 2)..(0, 2)).into(), 5..5))
     );
     assert!(matches!(s.clone().remove(((0, 3)..(0, 3)).into()), Err(_)));
 }
@@ -838,7 +841,7 @@ fn test_remove_4() {
     );
     assert_eq!(
         s.clone().remove(((0, 2)..(0, 2)).into()).expect("fine"),
-        (String::from(""), (((0, 1)..(0, 1)).into(), 6..6))
+        (String::from(""), (((0, 2)..(0, 2)).into(), 6..6))
     );
     assert!(matches!(s.clone().remove(((0, 3)..(0, 3)).into()), Err(_)));
 }

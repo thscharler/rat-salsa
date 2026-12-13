@@ -379,8 +379,6 @@ fn test_zwj_insert_str1() {
     assert_eq!(s.line_width(0).expect("fine"), 2);
     s.insert_str(TextPosition::new(1, 0), "\u{200d}")
         .expect("fine");
-    dbg!(s.text().string());
-    dbg!(s.line_graphemes(0).expect("fine").collect::<Vec<_>>());
     assert_eq!(s.cursor(), TextPosition::new(1, 0));
     assert_eq!(s.line_width(0).expect("fine"), 1);
     assert_eq!(s.line_graphemes(0).expect("fine").count(), 1);
@@ -454,7 +452,7 @@ fn test_zwj_insert_str2() {
     assert_eq!(s.line_width(0).expect("fine"), 1);
     s.insert_str(TextPosition::new(0, 0), "XXX\n\u{1f467}\u{200d}")
         .expect("fine");
-    assert_eq!(s.cursor(), TextPosition::new(0, 1));
+    assert_eq!(s.cursor(), TextPosition::new(1, 1));
     assert_eq!(s.line_width(0).expect("fine"), 3);
     assert_eq!(s.line_width(1).expect("fine"), 1);
     assert_eq!(s.line_graphemes(0).expect("fine").count(), 4);
@@ -521,8 +519,6 @@ fn test_zwj_insert_str2() {
     assert_eq!(s.line_width(0).expect("fine"), 2);
     s.insert_str(TextPosition::new(1, 0), "\u{200d}")
         .expect("fine");
-    dbg!(s.text().string());
-    dbg!(s.line_graphemes(0).expect("fine").collect::<Vec<_>>());
     assert_eq!(s.cursor(), TextPosition::new(1, 0));
     assert_eq!(s.line_width(0).expect("fine"), 1);
     assert_eq!(s.line_graphemes(0).expect("fine").count(), 1);
@@ -677,8 +673,6 @@ fn test_zwj_insert_char1() {
     assert_eq!(s.line_width(0).expect("fine"), 2);
     s.insert_char(TextPosition::new(1, 0), '\u{200d}')
         .expect("fine");
-    dbg!(s.text().string());
-    dbg!(s.line_graphemes(0).expect("fine").collect::<Vec<_>>());
     assert_eq!(s.cursor(), TextPosition::new(1, 0));
     assert_eq!(s.line_width(0).expect("fine"), 1);
     assert_eq!(s.line_graphemes(0).expect("fine").count(), 1);
@@ -823,4 +817,145 @@ fn test_zwj_insert_char2() {
     assert_eq!(s.line_width(0).expect("fine"), 1);
     assert_eq!(s.line_graphemes(0).expect("fine").count(), 1);
     s.clear();
+}
+
+#[test]
+fn test_line_width() {
+    let mut s = TextCore::<TextRope>::new(
+        Some(Box::new(UndoVec::new(40))),
+        Some(Box::new(LocalClipboard::new())),
+    );
+
+    s.insert_str(TextPosition::new(0, 0), "\n  \n ")
+        .expect("fine");
+    assert_eq!(s.line_width(0).expect("fine"), 0);
+    assert_eq!(s.line_width(1).expect("fine"), 2);
+    assert_eq!(s.line_width(2).expect("fine"), 1);
+    assert_eq!(s.line_width(3).expect("fine"), 0);
+}
+
+#[test]
+fn test_len_lines() {
+    let mut s0 = TextCore::<TextString>::new(
+        Some(Box::new(UndoVec::new(40))),
+        Some(Box::new(LocalClipboard::new())),
+    );
+    let mut s1 = TextCore::<TextRope>::new(
+        Some(Box::new(UndoVec::new(40))),
+        Some(Box::new(LocalClipboard::new())),
+    );
+
+    assert_eq!(s0.len_lines(), 1);
+    assert!(s0.byte_at(TextPosition::new(0, 1)).is_ok());
+    assert_eq!(s1.len_lines(), 1);
+    assert!(s1.byte_at(TextPosition::new(0, 1)).is_ok());
+
+    s0.insert_str(TextPosition::new(0, 0), " ").expect("fine");
+    assert_eq!(s1.len_lines(), 1);
+    assert!(s1.byte_at(TextPosition::new(0, 1)).is_ok());
+    s1.insert_str(TextPosition::new(0, 0), " ").expect("fine");
+    assert_eq!(s1.len_lines(), 2);
+    assert!(s1.byte_at(TextPosition::new(0, 2)).is_ok());
+    s1.clear();
+
+    s0.insert_str(TextPosition::new(0, 0), "\n").expect("fine");
+    assert_eq!(s0.len_lines(), 1);
+    s0.clear();
+    s1.insert_str(TextPosition::new(0, 0), "\n").expect("fine");
+    assert_eq!(s1.len_lines(), 2);
+    assert!(s1.byte_at(TextPosition::new(0, 2)).is_ok());
+    s1.clear();
+
+    s0.insert_str(TextPosition::new(0, 0), " \n").expect("fine");
+    assert_eq!(s0.len_lines(), 1);
+    s0.clear();
+    s1.insert_str(TextPosition::new(0, 0), " \n").expect("fine");
+    assert_eq!(s1.len_lines(), 2);
+    assert!(s1.byte_at(TextPosition::new(0, 2)).is_ok());
+    s1.clear();
+    s1.insert_str(TextPosition::new(0, 0), "abcd\r\n")
+        .expect("fine");
+    assert_eq!(s1.len_lines(), 2);
+    assert!(s1.byte_at(TextPosition::new(0, 2)).is_ok());
+    s1.clear();
+
+    s1.insert_str(TextPosition::new(0, 0), " \n ")
+        .expect("fine");
+    assert_eq!(s1.len_lines(), 3);
+    assert!(s1.byte_at(TextPosition::new(0, 3)).is_ok());
+    s1.clear();
+
+    s0.insert_str(TextPosition::new(0, 0), "\n\n")
+        .expect("fine");
+    assert_eq!(s0.len_lines(), 1);
+    s0.clear();
+    s1.insert_str(TextPosition::new(0, 0), "\n\n")
+        .expect("fine");
+    assert_eq!(s1.len_lines(), 3);
+    assert!(s1.byte_at(TextPosition::new(0, 3)).is_ok());
+    s1.clear();
+}
+
+#[test]
+fn test_remove_prev_next_char_at_eof1() {
+    let mut s = TextCore::<TextString>::new(
+        Some(Box::new(UndoVec::new(40))),
+        Some(Box::new(LocalClipboard::new())),
+    );
+
+    assert_eq!(
+        remove_prev_char(&mut s, TextPosition::new(0, 1)).expect("fine"),
+        true
+    );
+    assert_eq!(
+        remove_next_char(&mut s, TextPosition::new(0, 1)).expect("fine"),
+        false
+    );
+
+    s.insert_str(TextPosition::new(0, 0), " ").expect("fine");
+    assert_eq!(
+        remove_prev_char(&mut s, TextPosition::new(0, 1)).expect("fine"),
+        true
+    );
+}
+
+#[test]
+fn test_remove_prev_next_char_at_eof2() {
+    let mut s1 = TextCore::<TextRope>::new(
+        Some(Box::new(UndoVec::new(40))),
+        Some(Box::new(LocalClipboard::new())),
+    );
+
+    assert_eq!(
+        remove_prev_char(&mut s1, TextPosition::new(0, 1)).expect("fine"),
+        true
+    );
+    assert_eq!(
+        remove_next_char(&mut s1, TextPosition::new(0, 1)).expect("fine"),
+        false
+    );
+
+    s1.insert_str(TextPosition::new(0, 0), " ").expect("fine");
+    s1.set_cursor(TextPosition::new(0, 1), false);
+    assert_eq!(s1.cursor(), TextPosition::new(0, 1));
+    assert_eq!(
+        remove_prev_char(&mut s1, TextPosition::new(0, 1)).expect("fine"),
+        true
+    );
+    assert_eq!(s1.cursor(), TextPosition::new(1, 0));
+    assert_eq!(s1.text().string(), " ");
+    s1.clear();
+
+    s1.insert_str(TextPosition::new(0, 0), " \n").expect("fine");
+    s1.set_cursor(TextPosition::new(0, 2), false);
+    let cur = s1.cursor();
+    assert_eq!(remove_prev_char(&mut s1, cur).expect("fine"), true);
+    assert_eq!(s1.cursor(), TextPosition::new(0, 1));
+    let cur = s1.cursor();
+    assert_eq!(remove_prev_char(&mut s1, cur).expect("fine"), true);
+    assert_eq!(s1.cursor(), TextPosition::new(1, 0));
+    let cur = s1.cursor();
+    assert_eq!(remove_prev_char(&mut s1, cur).expect("fine"), true);
+    assert_eq!(s1.cursor(), TextPosition::new(0, 0));
+    assert_eq!(s1.text().string(), "");
 }
