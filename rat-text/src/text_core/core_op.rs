@@ -124,14 +124,15 @@ pub fn remove_next_char<Store: TextStore + Default>(
     let c_line_width = core.line_width(pos.y)?;
     let c_last_line = core.len_lines() - 1;
 
-    let (ex, ey) = if pos.y == c_last_line && pos.x == c_line_width {
-        (pos.x, pos.y)
+    let range = if pos.y == c_last_line && pos.x == c_line_width {
+        TextRange::new(pos, (pos.x, pos.y))
+    } else if pos.y > c_last_line {
+        TextRange::new((0, c_last_line + 1), (0, c_last_line + 1))
     } else if pos.y != c_last_line && pos.x == c_line_width {
-        (0, pos.y + 1)
+        TextRange::new(pos, (0, pos.y + 1))
     } else {
-        (pos.x + 1, pos.y)
+        TextRange::new(pos, (pos.x + 1, pos.y))
     };
-    let range = TextRange::new((pos.x, pos.y), (ex, ey));
 
     core.remove_char_range(range)
 }
