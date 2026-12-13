@@ -376,13 +376,17 @@ impl TextStore for TextRope {
     #[inline]
     fn line_graphemes(&self, row: upos_type) -> Result<Self::GraphemeIter<'_>, TextError> {
         let row = self.normalize_row(row)?;
-        let line_byte = self.text.try_line_to_byte(row as usize)?;
-        let line = if row < self.text.len_lines() as upos_type {
-            self.text.get_line(row as usize).expect("valid_row")
+        if row < self.text.len_lines() as upos_type {
+            let line_byte = self.text.try_line_to_byte(row as usize)?;
+            let line = self.text.get_line(row as usize).expect("valid_row");
+            Ok(RopeGraphemes::new(line_byte, line))
+        } else if row <= self.len_lines() {
+            let line_byte = self.text.len_bytes();
+            let line = RopeSlice::from("");
+            Ok(RopeGraphemes::new(line_byte, line))
         } else {
-            RopeSlice::from("")
-        };
-        Ok(RopeGraphemes::new(line_byte, line))
+            Err(TextError::LineIndexOutOfBounds(row, self.len_lines()))
+        }
     }
 
     /// Line width as grapheme count.
