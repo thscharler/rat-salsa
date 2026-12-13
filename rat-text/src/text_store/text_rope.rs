@@ -6,7 +6,6 @@ use std::borrow::Cow;
 use std::cell::Cell;
 use std::cmp::min;
 use std::ops::Range;
-use unicode_segmentation::UnicodeSegmentation;
 
 /// Text store with a rope.
 #[derive(Debug, Clone, Default)]
@@ -14,8 +13,6 @@ pub struct TextRope {
     text: Rope,
     // minimum byte position changed since last reset.
     min_changed: Cell<Option<usize>>,
-    // tmp buf
-    buf: String,
 }
 
 impl TextRope {
@@ -29,7 +26,6 @@ impl TextRope {
         Self {
             text: Rope::from_str(t),
             min_changed: Default::default(),
-            buf: Default::default(),
         }
     }
 
@@ -38,7 +34,6 @@ impl TextRope {
         Self {
             text: r,
             min_changed: Default::default(),
-            buf: Default::default(),
         }
     }
 
@@ -458,12 +453,14 @@ impl TextStore for TextRope {
     /// * range must be a valid range. row <= len_lines, col <= line_width of the row.
     fn insert_char(
         &mut self,
-        mut pos: TextPosition,
+        pos: TextPosition,
         ch: char,
     ) -> Result<(TextRange, bool, Range<usize>), TextError> {
-        // normalize the position (0, len_lines) to something sane.
-        let pos_byte;
-        (pos, pos_byte) = self.normalize(pos)?;
+        // quirk: normalization is necessary in insert_str and insert_char
+        // to get correct cursor changes.
+        // otoh remove must not normalize for the same reason.
+
+        let (pos, pos_byte) = self.normalize(pos)?;
 
         // invalidate cache
         self.invalidate(pos_byte);
@@ -548,9 +545,12 @@ impl TextStore for TextRope {
         pos: TextPosition,
         txt: &str,
     ) -> Result<(TextRange, bool, Range<usize>), TextError> {
+        // quirk: normalization is necessary in insert_str and insert_char
+        // to get correct cursor changes.
+        // otoh remove must not normalize for the same reason.
         let (pos, pos_byte) = self.normalize(pos)?;
 
-        self.invalidate(pos_byte); // todo! per line?
+        self.invalidate(pos_byte);
 
         let pos_char = self.text.try_byte_to_char(pos_byte).expect("valid_bytes");
 
@@ -634,6 +634,10 @@ impl TextStore for TextRope {
         &mut self,
         range: TextRange,
     ) -> Result<(String, (TextRange, Range<usize>)), TextError> {
+        // quirk: normalization is necessary in insert_str and insert_char
+        // to get correct cursor changes.
+        // otoh remove must not normalize for the same reason.
+
         let (_, start_byte_pos) = self.normalize(range.start)?;
         let (_, end_byte_pos) = self.normalize(range.end)?;
 
@@ -685,12 +689,6 @@ impl TextStore for TextRope {
             .expect("valid_range");
         Ok(())
     }
-}
-
-/// Length as grapheme count, excluding line breaks.
-#[inline]
-fn str_len(s: &str) -> upos_type {
-    s.graphemes(true).count() as upos_type
 }
 
 impl From<ropey::Error> for TextError {

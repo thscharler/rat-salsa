@@ -226,7 +226,6 @@ static MASKS: [&str; 39] = [
 fn next_mask(state: &mut State) -> Outcome {
     state.mask_idx = (state.mask_idx + 1) % MASKS.len();
 
-    dbg!(MASKS[state.mask_idx]);
     match state.masked.set_mask(MASKS[state.mask_idx]) {
         Ok(_) => {}
         Err(e) => {
