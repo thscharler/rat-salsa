@@ -997,6 +997,10 @@ impl<Store: TextStore + Default> TextCore<Store> {
 
     /// Insert a string at position.
     pub fn insert_str(&mut self, pos: TextPosition, t: &str) -> Result<bool, TextError> {
+        if t.is_empty() {
+            return Ok(false);
+        }
+
         let old_cursor = self.cursor.get();
 
         let (inserted_range, zwj, inserted_bytes) = self.text.insert_str(pos, t)?;
@@ -1026,7 +1030,7 @@ impl<Store: TextStore + Default> TextCore<Store> {
             });
         }
 
-        Ok(!inserted_bytes.is_empty())
+        Ok(true)
     }
 
     /// Remove a range.
@@ -1045,12 +1049,11 @@ impl<Store: TextStore + Default> TextCore<Store> {
     }
 
     fn _remove_range(&mut self, range: TextRange, char_range: bool) -> Result<bool, TextError> {
-        let old_cursor = self.cursor.get();
-
         if range.is_empty() {
             return Ok(false);
         }
 
+        let old_cursor = self.cursor.get();
         let (old_text, (_removed_range, removed_bytes)) = self.text.remove(range)?;
 
         // remove deleted styles.
