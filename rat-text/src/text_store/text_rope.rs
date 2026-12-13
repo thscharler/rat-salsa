@@ -77,7 +77,7 @@ impl TextRope {
             let pos_byte = self.byte_range_at(pos)?;
             // de-virtualize
             let pos = self.byte_to_pos(pos_byte.start).expect("valid-byte");
-            dbg!(Ok((pos, pos_byte.start)))
+            Ok((pos, pos_byte.start))
         } else {
             let pos_byte = self.byte_range_at(pos)?;
             Ok((pos, pos_byte.start))
@@ -545,14 +545,12 @@ impl TextStore for TextRope {
     /// * range must be a valid range. row <= len_lines, col <= line_width of the row.
     fn insert_str(
         &mut self,
-        mut pos: TextPosition,
+        pos: TextPosition,
         txt: &str,
     ) -> Result<(TextRange, bool, Range<usize>), TextError> {
-        // normalize the position (0, len_lines-1) to something sane.
-        let pos_byte;
-        (pos, pos_byte) = self.normalize(pos)?;
+        let (pos, pos_byte) = self.normalize(pos)?;
 
-        self.invalidate(pos_byte);
+        self.invalidate(pos_byte); // todo! per line?
 
         let pos_char = self.text.try_byte_to_char(pos_byte).expect("valid_bytes");
 
@@ -582,53 +580,36 @@ impl TextStore for TextRope {
 
         let mut zwj = false;
         let insert_range = if line_count > 0 {
-            // the remainder of the line after pos extends the last line of
-            // the inserted text. they might combine in some way.
-
-            // Fill in the last line of the inserted text.
-            self.buf.clear();
-            self.buf.push_str(&txt[last_linebreak_idx..]);
-            let old_offset = self.buf.len();
-
-            // Fill in the remainder of the current text after the insert position.
-            let line_offset = self
+            // text before the last line-break is not problematic.
+            self.text
+                .try_insert(pos_char, &txt[..last_linebreak_idx])
+                .expect("valid_pos");
+            let pos_char = self
                 .text
-                .try_line_to_byte(pos.y as usize)
-                .expect("valid-pos");
-            let split = self //
-                .byte_range_at(pos)
-                .expect("valid_pos")
-                .start
-                - line_offset;
-            let remainder = self
-                .text
-                .get_line(pos.y as usize)
-                .expect("valid-pos")
-                .get_byte_slice(split..)
-                .expect("valid-pos");
-            for cc in remainder.chars() {
-                self.buf.push(cc);
-            }
+                .try_byte_to_char(pos_byte + last_linebreak_idx)
+                .expect("valid_bytes");
+
+            let line_start_pos = self.byte_to_pos(pos_byte + last_linebreak_idx)?;
 
             // no easy way to know if the insert text combines with a surrounding char.
             // the difference of the grapheme len seems safe though.
-            // when combined with the zwj flag.
-            let new_len = self.buf.graphemes(true).count() as upos_type;
-            let old_len = self.buf[old_offset..].graphemes(true).count() as upos_type;
-            self.text.try_insert(pos_char, txt).expect("valid_pos");
+            let old_len = self.line_width(line_start_pos.y).expect("valid_line");
+            self.text
+                .try_insert(pos_char, &txt[last_linebreak_idx..])
+                .expect("valid_pos");
+            let new_len = self.line_width(line_start_pos.y).expect("valid_line");
 
             if new_len >= old_len {
-                TextRange::new(pos, (new_len - old_len, pos.y + line_count))
+                TextRange::new(pos, (new_len - old_len, line_start_pos.y))
             } else {
                 // with ZWJ we get even **less** than we had before.
                 // textrange is bounded at 0, so we return an extra zwj bool.
                 zwj = true;
-                TextRange::new(pos, (0, pos.y + line_count))
+                TextRange::new(pos, (0, line_start_pos.y))
             }
         } else {
             // no easy way to know if the insert text combines with a surrounding char.
             // the difference of the grapheme len seems safe though.
-            // when combined with the zwj flag.
             let old_len = self.line_width(pos.y).expect("valid_line");
             self.text.try_insert(pos_char, txt).expect("valid_pos");
             let new_len = self.line_width(pos.y).expect("valid_line");
