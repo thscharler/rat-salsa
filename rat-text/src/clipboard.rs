@@ -63,7 +63,7 @@ impl Clipboard for Option<&dyn Clipboard> {
 
     fn set_string(&self, s: &str) -> Result<(), ClipboardError> {
         if let Some(c) = self {
-            self.set_string(s)
+            c.set_string(s)
         } else {
             Ok(())
         }
