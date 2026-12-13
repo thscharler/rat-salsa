@@ -640,7 +640,7 @@ impl TextStore for TextRope {
             let old_len = self.buf[old_offset..].graphemes(true).count() as upos_type;
             self.text.try_insert(pos_char, txt).expect("valid_pos");
 
-            if new_len > old_len {
+            if new_len >= old_len {
                 TextRange::new(pos, (new_len - old_len, pos.y + line_count))
             } else {
                 // with ZWJ we get even **less** than we had before.
