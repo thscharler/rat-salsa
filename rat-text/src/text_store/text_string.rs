@@ -478,20 +478,6 @@ impl TextStore for TextString {
         &mut self,
         range: TextRange,
     ) -> Result<(String, (TextRange, Range<usize>)), TextError> {
-        if range.start == TextPosition::new(0, 1) {
-            range.start = TextPosition::new(self.len, 0);
-        }
-        if range.end == TextPosition::new(0, 1) {
-            range.end = TextPosition::new(self.len, 0);
-        }
-
-        if range.start.y != 0 {
-            return Err(TextError::TextRangeOutOfBounds(range));
-        }
-        if range.end.y != 0 {
-            return Err(TextError::TextRangeOutOfBounds(range));
-        }
-
         let bytes = self.byte_range(range)?;
 
         self.invalidate_cache(bytes.start);
