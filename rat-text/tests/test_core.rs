@@ -157,3 +157,43 @@ fn test_tab() {
     assert_eq!(s.text().string(), "");
     s.clear();
 }
+
+#[test]
+fn test_cursor() {
+    let mut s = TextCore::<TextRope>::new(
+        Some(Box::new(UndoVec::new(40))),
+        Some(Box::new(LocalClipboard::new())),
+    );
+
+    assert_eq!(s.set_cursor(TextPosition::new(0, 0), false), false); // default not changed
+    assert_eq!(s.cursor(), TextPosition::new(0, 0));
+    assert_eq!(s.set_cursor(TextPosition::new(0, 1), false), true);
+    assert_eq!(s.cursor(), TextPosition::new(0, 1));
+    assert_eq!(s.set_cursor(TextPosition::new(1, 1), false), false);
+    assert_eq!(s.cursor(), TextPosition::new(0, 1));
+
+    s.insert_str(TextPosition::new(0, 0), "asdf").expect("fine");
+
+    assert_eq!(s.set_cursor(TextPosition::new(4, 0), false), true);
+    assert_eq!(s.cursor(), TextPosition::new(4, 0));
+    assert_eq!(s.set_cursor(TextPosition::new(0, 1), false), true);
+    assert_eq!(s.cursor(), TextPosition::new(0, 1));
+    assert_eq!(s.set_cursor(TextPosition::new(4, 0), false), true);
+    assert_eq!(s.cursor(), TextPosition::new(4, 0));
+    assert_eq!(s.set_cursor(TextPosition::new(1, 1), false), true);
+    assert_eq!(s.cursor(), TextPosition::new(0, 1));
+
+    s.insert_char(TextPosition::new(4, 0), '\n').expect("fine");
+    s.insert_str(TextPosition::new(0, 1), "jklö").expect("fine");
+
+    assert_eq!(s.text().string(), "asdf\njklö");
+
+    // cursor moved with the insert
+    assert_eq!(s.set_cursor(TextPosition::new(0, 2), false), false);
+    assert_eq!(s.cursor(), TextPosition::new(0, 2));
+    assert_eq!(s.set_cursor(TextPosition::new(4, 1), false), true);
+    assert_eq!(s.cursor(), TextPosition::new(4, 1));
+
+    assert_eq!(s.set_cursor(TextPosition::new(192912, 299291), false), true);
+    assert_eq!(s.cursor(), TextPosition::new(0, 3));
+}

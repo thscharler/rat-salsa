@@ -552,17 +552,16 @@ impl<Store: TextStore + Default> TextCore<Store> {
     /// the line-width for the given line.
     ///
     /// Returns true, if the cursor actually changed.
-    pub fn set_cursor(&mut self, cursor: TextPosition, extend_selection: bool) -> bool {
+    pub fn set_cursor(&mut self, mut cursor: TextPosition, extend_selection: bool) -> bool {
         let old_cursor = self.cursor.get();
 
-        let cursor_pos = TextPosition::new(
-            min(cursor.x, self.line_width(cursor.y).expect("valid-line")),
-            min(cursor.y, self.len_lines()),
-        );
+        cursor.y = min(cursor.y, self.len_lines());
+        cursor.x = min(cursor.x, self.line_width(cursor.y).expect("valid-line"));
+        
         let new_cursor = TextCursor {
-            cursor: cursor_pos,
+            cursor,
             anchor: if !extend_selection {
-                cursor_pos
+                cursor
             } else {
                 old_cursor.anchor
             },
