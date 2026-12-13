@@ -720,8 +720,13 @@ impl TextInputState {
             return false;
         }
 
-        _ = clip.set_string(self.selected_text().as_ref());
-        false
+        let selected = self.selected_text();
+        if !selected.is_empty() {
+            _ = clip.set_string(selected);
+            true
+        } else {
+            false
+        }
     }
 
     /// Cut to internal buffer
@@ -734,9 +739,14 @@ impl TextInputState {
             return false;
         }
 
-        match clip.set_string(self.selected_text().as_ref()) {
-            Ok(_) => self.delete_range(self.selection()),
-            Err(_) => false,
+        let selected = self.selected_text();
+        if !selected.is_empty() {
+            match clip.set_string(selected) {
+                Ok(_) => self.delete_range(self.selection()),
+                Err(_) => false,
+            }
+        } else {
+            false
         }
     }
 

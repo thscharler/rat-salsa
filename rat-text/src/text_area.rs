@@ -835,8 +835,13 @@ impl TextAreaState {
             return false;
         };
 
-        _ = clip.set_string(self.selected_text().as_ref());
-        false
+        let selected = self.selected_text();
+        if !selected.is_empty() {
+            _ = clip.set_string(selected.as_ref());
+            true
+        } else {
+            false
+        }
     }
 
     /// Cut selection to clipboard.
@@ -846,9 +851,14 @@ impl TextAreaState {
             return false;
         };
 
-        match clip.set_string(self.selected_text().as_ref()) {
-            Ok(_) => self.delete_range(self.selection()),
-            Err(_) => false,
+        let selected = self.selected_text();
+        if !selected.is_empty() {
+            match clip.set_string(selected.as_ref()) {
+                Ok(_) => self.delete_range(self.selection()),
+                Err(_) => false,
+            }
+        } else {
+            false
         }
     }
 
