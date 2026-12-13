@@ -451,14 +451,13 @@ impl TextStore for TextRope {
 
     #[inline]
     fn len_lines(&self) -> upos_type {
-        match self.text.len_bytes() {
-            0 => 1,
-            _ => {
-                let l = self.text.len_lines();
-                let t = if self.has_final_newline() { 0 } else { 1 };
-                (l + t) as upos_type
-            }
-        }
+        let l = self.text.len_lines();
+        let t = if self.has_final_newline() || self.text.len_bytes() == 0 {
+            0
+        } else {
+            1
+        };
+        (l + t) as upos_type
     }
 
     /// Insert a char at the given position.
