@@ -103,15 +103,30 @@ pub fn remove_prev_char<Store: TextStore + Default>(
     core: &mut TextCore<Store>,
     pos: TextPosition,
 ) -> Result<bool, TextError> {
-    let (sx, sy) = if pos.y == 0 && pos.x == 0 {
-        (0, 0)
-    } else if pos.y > 0 && pos.x == 0 {
-        let prev_line_width = core.line_width(pos.y - 1).expect("line_width");
-        (prev_line_width, pos.y - 1)
+    let len = core.len_lines();
+
+    let range = if pos.y > len {
+        return Err(TextError::LineIndexOutOfBounds(pos.y, len));
+    } else if pos.y == len {
+        let prev_width = core.line_width(pos.y - 1)?;
+        if core.text.has_final_newline() {
+            TextRange::new((prev_width, pos.y - 1), pos)
+        } else if prev_width > 0 {
+            // always exists except for empty.
+            TextRange::new((prev_width - 1, pos.y - 1), pos)
+        } else {
+            return Ok(false);
+        }
+    } else if pos.x > 0 {
+        TextRange::new((pos.x - 1, pos.y), pos)
     } else {
-        (pos.x - 1, pos.y)
+        if pos.y == 0 {
+            return Ok(false);
+        } else {
+            let prev_width = core.line_width(pos.y - 1)?;
+            TextRange::new((prev_width - 1, pos.y - 1), pos)
+        }
     };
-    let range = TextRange::new((sx, sy), (pos.x, pos.y));
 
     core.remove_char_range(range)
 }
@@ -121,14 +136,19 @@ pub fn remove_next_char<Store: TextStore + Default>(
     core: &mut TextCore<Store>,
     pos: TextPosition,
 ) -> Result<bool, TextError> {
-    let c_line_width = core.line_width(pos.y)?;
-    let c_last_line = core.len_lines() - 1;
+    let len = core.len_lines();
 
-    let range = if pos.y == c_last_line && pos.x == c_line_width {
-        TextRange::new(pos, (pos.x, pos.y))
-    } else if pos.y > c_last_line {
-        TextRange::new((0, c_last_line + 1), (0, c_last_line + 1))
-    } else if pos.y != c_last_line && pos.x == c_line_width {
+    let range = if pos.y > len {
+        return Err(TextError::LineIndexOutOfBounds(pos.y, len));
+    } else if pos.y == len {
+        return Ok(false);
+    } else if pos.y == len - 1 && pos.x == core.line_width(pos.y)? {
+        if core.text.has_final_newline() {
+            TextRange::new(pos, (0, len))
+        } else {
+            return Ok(false);
+        }
+    } else if pos.x == core.line_width(pos.y)? {
         TextRange::new(pos, (0, pos.y + 1))
     } else {
         TextRange::new(pos, (pos.x + 1, pos.y))
