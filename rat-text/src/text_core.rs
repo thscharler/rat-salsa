@@ -1056,6 +1056,10 @@ impl<Store: TextStore + Default> TextCore<Store> {
         let old_cursor = self.cursor.get();
         let (old_text, (_removed_range, removed_bytes)) = self.text.remove(range)?;
 
+        if removed_bytes.is_empty() {
+            return Ok(false);
+        }
+
         // remove deleted styles.
         let mut changed_style = Vec::new();
         if let Some(sty) = &mut self.styles {
