@@ -377,7 +377,12 @@ impl Debug for TextRange {
 
 impl From<Range<TextPosition>> for TextRange {
     fn from(value: Range<TextPosition>) -> Self {
-        assert!(value.start <= value.end);
+        assert!(
+            value.start <= value.end,
+            "{:?} <= {:?}",
+            value.start,
+            value.end
+        );
         Self {
             start: value.start,
             end: value.end,
@@ -421,7 +426,7 @@ impl TextRange {
         let start = start.into();
         let end = end.into();
 
-        assert!(start <= end);
+        assert!(start <= end, "{:?} <= {:?}", start, end);
 
         TextRange { start, end }
     }
