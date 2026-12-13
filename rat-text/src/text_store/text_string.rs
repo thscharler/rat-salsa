@@ -402,12 +402,7 @@ impl TextStore for TextString {
 
         let before_bytes = before.len();
 
-        // this shows if the codepoint after the insert is something interesting.
-        let zwj = if let Some(ccc) = after.chars().next() {
-            ccc == '\u{200D}'
-        } else {
-            false
-        };
+        let mut zwj = false;
 
         // no easy way to know if the insert text combines with a surrounding char.
         // the difference of the grapheme len seems safe though.
@@ -425,6 +420,7 @@ impl TextStore for TextString {
         let insert_range = if new_len >= old_len {
             TextRange::new((pos.x, 0), (pos.x + (new_len - old_len), 0))
         } else {
+            zwj = true;
             TextRange::new((pos.x, 0), (pos.x, 0))
         };
 
@@ -450,12 +446,7 @@ impl TextStore for TextString {
 
         self.invalidate_cache(byte_pos.start);
 
-        // this shows if the codepoint after the insert is something interesting.
-        let zwj = if let Some(ccc) = after.chars().next() {
-            ccc == '\u{200D}'
-        } else {
-            false
-        };
+        let mut zwj = false;
 
         // no easy way to know if the insert text combines with a surrounding char.
         // the difference of the grapheme len seems safe though.
@@ -475,6 +466,7 @@ impl TextStore for TextString {
         let insert_range = if new_len >= old_len {
             TextRange::new((pos.x, 0), (pos.x + (new_len - old_len), 0))
         } else {
+            zwj = true;
             TextRange::new((pos.x, 0), (pos.x, 0))
         };
 

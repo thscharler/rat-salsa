@@ -248,7 +248,7 @@ fn insert_char<T: TextStore + Default>() {
 }
 
 #[test]
-fn test_zwj1() {
+fn test_zwj_insert_str1() {
     let mut s = TextCore::<TextString>::new(
         Some(Box::new(UndoVec::new(40))),
         Some(Box::new(LocalClipboard::new())),
@@ -367,14 +367,28 @@ fn test_zwj1() {
     assert_eq!(s.line_width(0).expect("fine"), 1);
     s.insert_str(TextPosition::new(0, 0), "\u{1f467}")
         .expect("fine");
-    assert_eq!(s.cursor(), TextPosition::new(0, 0));
+    assert_eq!(s.cursor(), TextPosition::new(1, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 1);
+    assert_eq!(s.line_graphemes(0).expect("fine").count(), 1);
+    s.clear();
+
+    // insert join
+    s.insert_str(TextPosition::new(0, 0), "\u{1f469}\u{1f680}")
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(2, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 2);
+    s.insert_str(TextPosition::new(1, 0), "\u{200d}")
+        .expect("fine");
+    dbg!(s.text().string());
+    dbg!(s.line_graphemes(0).expect("fine").collect::<Vec<_>>());
+    assert_eq!(s.cursor(), TextPosition::new(1, 0));
     assert_eq!(s.line_width(0).expect("fine"), 1);
     assert_eq!(s.line_graphemes(0).expect("fine").count(), 1);
     s.clear();
 }
 
 #[test]
-fn test_zwj2() {
+fn test_zwj_insert_str2() {
     let mut s = TextCore::<TextRope>::new(
         Some(Box::new(UndoVec::new(40))),
         Some(Box::new(LocalClipboard::new())),
@@ -440,7 +454,7 @@ fn test_zwj2() {
     assert_eq!(s.line_width(0).expect("fine"), 1);
     s.insert_str(TextPosition::new(0, 0), "XXX\n\u{1f467}\u{200d}")
         .expect("fine");
-    assert_eq!(s.cursor(), TextPosition::new(1, 1));
+    assert_eq!(s.cursor(), TextPosition::new(0, 1));
     assert_eq!(s.line_width(0).expect("fine"), 3);
     assert_eq!(s.line_width(1).expect("fine"), 1);
     assert_eq!(s.line_graphemes(0).expect("fine").count(), 4);
@@ -495,14 +509,28 @@ fn test_zwj2() {
     assert_eq!(s.line_width(0).expect("fine"), 1);
     s.insert_str(TextPosition::new(0, 0), "\u{1f467}")
         .expect("fine");
-    assert_eq!(s.cursor(), TextPosition::new(0, 0));
+    assert_eq!(s.cursor(), TextPosition::new(1, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 1);
+    assert_eq!(s.line_graphemes(0).expect("fine").count(), 1);
+    s.clear();
+
+    // insert join
+    s.insert_str(TextPosition::new(0, 0), "\u{1f469}\u{1f680}")
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(2, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 2);
+    s.insert_str(TextPosition::new(1, 0), "\u{200d}")
+        .expect("fine");
+    dbg!(s.text().string());
+    dbg!(s.line_graphemes(0).expect("fine").collect::<Vec<_>>());
+    assert_eq!(s.cursor(), TextPosition::new(1, 0));
     assert_eq!(s.line_width(0).expect("fine"), 1);
     assert_eq!(s.line_graphemes(0).expect("fine").count(), 1);
     s.clear();
 }
 
 #[test]
-fn test_zwj3() {
+fn test_zwj_insert_char1() {
     let mut s = TextCore::<TextString>::new(
         Some(Box::new(UndoVec::new(40))),
         Some(Box::new(LocalClipboard::new())),
@@ -518,6 +546,17 @@ fn test_zwj3() {
     assert_eq!(s.cursor(), TextPosition::new(1, 0));
     assert_eq!(s.line_width(0).expect("fine"), 1);
     assert_eq!(s.line_graphemes(0).expect("fine").count(), 1);
+    s.clear();
+
+    // join at 0
+    s.insert_str(TextPosition::new(0, 0), "\u{200d}\u{1f680}")
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(2, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 2);
+    s.insert_char(TextPosition::new(0, 0), 'X').expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(2, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 2);
+    assert_eq!(s.line_graphemes(0).expect("fine").count(), 2);
     s.clear();
 
     // non-join at 0
@@ -611,14 +650,43 @@ fn test_zwj3() {
     assert_eq!(s.line_width(0).expect("fine"), 1);
     s.insert_char(TextPosition::new(0, 0), '\u{1f467}')
         .expect("fine");
-    assert_eq!(s.cursor(), TextPosition::new(0, 0));
+    assert_eq!(s.cursor(), TextPosition::new(1, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 1);
+    assert_eq!(s.line_graphemes(0).expect("fine").count(), 1);
+    s.clear();
+
+    // cant insert between 200d 200d
+    s.insert_str(
+        TextPosition::new(0, 0),
+        "\u{1f467}\u{200d}\u{200d}\u{1f469}",
+    )
+    .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(2, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 2);
+    s.insert_char(TextPosition::new(1, 0), '\u{1f468}')
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(3, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 3);
+    assert_eq!(s.line_graphemes(0).expect("fine").count(), 3);
+    s.clear();
+
+    // insert join
+    s.insert_str(TextPosition::new(0, 0), "\u{1f469}\u{1f680}")
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(2, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 2);
+    s.insert_char(TextPosition::new(1, 0), '\u{200d}')
+        .expect("fine");
+    dbg!(s.text().string());
+    dbg!(s.line_graphemes(0).expect("fine").collect::<Vec<_>>());
+    assert_eq!(s.cursor(), TextPosition::new(1, 0));
     assert_eq!(s.line_width(0).expect("fine"), 1);
     assert_eq!(s.line_graphemes(0).expect("fine").count(), 1);
     s.clear();
 }
 
 #[test]
-fn test_zwj4() {
+fn test_zwj_insert_char2() {
     let mut s = TextCore::<TextRope>::new(
         Some(Box::new(UndoVec::new(40))),
         Some(Box::new(LocalClipboard::new())),
@@ -727,7 +795,7 @@ fn test_zwj4() {
     assert_eq!(s.line_width(0).expect("fine"), 1);
     s.insert_char(TextPosition::new(0, 0), '\u{1f467}')
         .expect("fine");
-    assert_eq!(s.cursor(), TextPosition::new(0, 0));
+    assert_eq!(s.cursor(), TextPosition::new(1, 0));
     assert_eq!(s.line_width(0).expect("fine"), 1);
     assert_eq!(s.line_graphemes(0).expect("fine").count(), 1);
     s.clear();
@@ -742,5 +810,17 @@ fn test_zwj4() {
     assert_eq!(s.cursor(), TextPosition::new(2, 0));
     assert_eq!(s.line_width(0).expect("fine"), 2);
     assert_eq!(s.line_graphemes(0).expect("fine").count(), 2);
+    s.clear();
+
+    // insert join
+    s.insert_str(TextPosition::new(0, 0), "\u{1f469}\u{1f680}")
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(2, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 2);
+    s.insert_char(TextPosition::new(1, 0), '\u{200d}')
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(1, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 1);
+    assert_eq!(s.line_graphemes(0).expect("fine").count(), 1);
     s.clear();
 }

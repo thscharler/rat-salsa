@@ -1004,6 +1004,7 @@ impl<Store: TextStore + Default> TextCore<Store> {
         if let Some(sty) = &mut self.styles {
             sty.remap(|r, _| Some(expand_range_by(inserted_bytes.clone(), r)));
         }
+
         let new_cursor = TextCursor {
             anchor: inserted_range.expand_pos(old_cursor.anchor, zwj),
             cursor: inserted_range.expand_pos(old_cursor.cursor, zwj),
@@ -1025,7 +1026,7 @@ impl<Store: TextStore + Default> TextCore<Store> {
             });
         }
 
-        Ok(true)
+        Ok(!inserted_bytes.is_empty())
     }
 
     /// Remove a range.
