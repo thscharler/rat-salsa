@@ -261,6 +261,11 @@ impl UndoVec {
     ///
     /// Recording those operations for *replay* will not be affected
     /// by this setting.
+    ///
+    /// __Note__
+    ///
+    /// This is not fully implemented. It doesn't cover changing
+    /// individual files for now, just wholesale replacement.
     pub fn enable_undo_styles(&mut self, undo_styles: bool) {
         self.undo_styles = undo_styles;
     }
