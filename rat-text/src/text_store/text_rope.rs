@@ -57,15 +57,15 @@ impl TextRope {
     }
 
     fn normalize_row(&self, row: upos_type) -> Result<upos_type, TextError> {
-        let text_len = self.len_lines() as upos_type;
-        let rope_len = self.text.len_lines() as upos_type;
-
-        if row <= rope_len {
+        if row <= self.text.len_lines() as upos_type {
             Ok(row)
-        } else if row <= text_len {
+        } else if row <= self.len_lines() as upos_type {
             Ok(row - 1)
         } else {
-            Err(TextError::LineIndexOutOfBounds(row, text_len))
+            Err(TextError::LineIndexOutOfBounds(
+                row,
+                self.len_lines() as upos_type,
+            ))
         }
     }
 
