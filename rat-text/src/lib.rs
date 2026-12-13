@@ -480,27 +480,32 @@ impl TextRange {
     /// Return the modified value range, that accounts for a
     /// text insertion of range.
     #[inline]
-    pub fn expand(&self, range: TextRange) -> TextRange {
-        TextRange::new(self.expand_pos(range.start), self.expand_pos(range.end))
+    pub fn expand(&self, range: TextRange, zwj: bool) -> TextRange {
+        TextRange::new(
+            self.expand_pos(range.start, zwj),
+            self.expand_pos(range.end, zwj),
+        )
     }
 
     /// Return the modified position, that accounts for a
     /// text insertion of range.
     #[inline]
-    pub fn expand_pos(&self, pos: TextPosition) -> TextPosition {
+    pub fn expand_pos(&self, pos: TextPosition, zwj: bool) -> TextPosition {
         let delta_lines = self.end.y - self.start.y;
 
         // swap x and y to enable tuple comparison
         if pos < self.start {
             pos
-        } else if pos == self.start {
-            self.end
         } else {
             if pos.y > self.start.y {
                 TextPosition::new(pos.x, pos.y + delta_lines)
             } else if pos.y == self.start.y {
                 if pos.x >= self.start.x {
-                    TextPosition::new(pos.x - self.start.x + self.end.x, pos.y + delta_lines)
+                    let mut new_x = pos.x - self.start.x + self.end.x;
+                    if zwj {
+                        new_x -= 1;
+                    }
+                    TextPosition::new(new_x, pos.y + delta_lines)
                 } else {
                     pos
                 }

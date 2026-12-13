@@ -468,7 +468,7 @@ impl TextStore for TextRope {
         &mut self,
         mut pos: TextPosition,
         ch: char,
-    ) -> Result<(TextRange, Range<usize>), TextError> {
+    ) -> Result<(TextRange, bool, Range<usize>), TextError> {
         // normalize the position (0, len_lines) to something sane.
         let pos_byte;
         (pos, pos_byte) = self.normalize(pos)?;
@@ -479,10 +479,15 @@ impl TextStore for TextRope {
         let mut it_gr =
             RopeGraphemes::new_offset(0, self.text.slice(..), pos_byte).expect("valid_bytes");
         let prev = it_gr.prev();
-        it_gr.next();
+        if prev.is_some() {
+            it_gr.next();
+        }
         let next = it_gr.next();
+        let next_after = it_gr.next();
 
+        let zwj;
         let insert_range = if ch == '\n' {
+            zwj = false;
             if let Some(prev) = prev {
                 if prev == "\r" {
                     TextRange::new(pos, pos)
@@ -493,6 +498,7 @@ impl TextStore for TextRope {
                 TextRange::new(pos, (0, pos.y + 1))
             }
         } else if ch == '\r' {
+            zwj = false;
             if let Some(next) = next {
                 if next == "\n" {
                     TextRange::new(pos, pos)
@@ -509,35 +515,53 @@ impl TextStore for TextRope {
                 || ch == '\u{2028}'
                 || ch == '\u{2029}')
         {
+            zwj = false;
             TextRange::new(pos, (0, pos.y + 1))
         } else {
-            // test for combining codepoints.
-            let mut len = 0;
+            // this shows if the codepoint after the insert is something interesting.
+            zwj = if let Some(ccc) = &next {
+                ccc.grapheme().chars().next() == Some('\u{200D}')
+            } else {
+                false
+            };
+            dbg!(&next);
+            dbg!(zwj);
+
+            // no easy way to know if the insert text combines with a surrounding char.
+            // the difference of the grapheme len seems safe though.
+            // when combined with the zwj flag.
+            // and we need only a small environment around the insertion point.
             self.buf.clear();
-            if let Some(prev) = prev {
-                len += 1;
+            if let Some(prev) = &prev {
                 self.buf.push_str(prev.grapheme());
             }
-            len += 1;
-            self.buf.push(ch);
-            if let Some(next) = next {
-                len += 1;
+            if let Some(next) = &next {
                 self.buf.push_str(next.grapheme());
             }
-            let buf_len = self.buf.graphemes(true).count();
+            if let Some(next_after) = &next_after {
+                self.buf.push_str(next_after.grapheme());
+            }
+            let old_len = str_len(&self.buf);
 
-            let n = len - buf_len;
+            self.buf.clear();
+            if let Some(prev) = &prev {
+                self.buf.push_str(prev.grapheme());
+            }
+            self.buf.push(ch);
+            if let Some(next) = &next {
+                self.buf.push_str(next.grapheme());
+            }
+            if let Some(next_after) = &next_after {
+                self.buf.push_str(next_after.grapheme());
+            }
+            let new_len = str_len(&self.buf);
 
-            if n == 0 {
-                TextRange::new(pos, (pos.x + 1, pos.y))
-            } else if n == 1 {
-                // combined some
-                TextRange::new(pos, pos)
-            } else if n == 2 {
-                // combined some
-                TextRange::new(pos, pos)
+            if new_len >= old_len {
+                TextRange::new(pos, (pos.x + (new_len - old_len), pos.y))
             } else {
-                unreachable!("insert_char {:?}", self.buf);
+                // with ZWJ we get even **less** than we had before.
+                // textrange is bounded at 0, so we return an extra zwj bool.
+                TextRange::new(pos, (pos.x, pos.y))
             }
         };
 
@@ -547,7 +571,7 @@ impl TextStore for TextRope {
             .try_insert_char(pos_char, ch)
             .expect("valid_chars");
 
-        Ok((insert_range, pos_byte..pos_byte + ch.len_utf8()))
+        Ok((insert_range, zwj, pos_byte..pos_byte + ch.len_utf8()))
     }
 
     /// Insert a text str at the given position.
@@ -557,7 +581,7 @@ impl TextStore for TextRope {
         &mut self,
         mut pos: TextPosition,
         txt: &str,
-    ) -> Result<(TextRange, Range<usize>), TextError> {
+    ) -> Result<(TextRange, bool, Range<usize>), TextError> {
         // normalize the position (0, len_lines-1) to something sane.
         let pos_byte;
         (pos, pos_byte) = self.normalize(pos)?;
@@ -590,6 +614,7 @@ impl TextStore for TextRope {
             }
         }
 
+        let zwj;
         let insert_range = if line_count > 0 {
             // the remainder of the line after pos extends the last line of
             // the inserted text. they might combine in some way.
@@ -618,23 +643,53 @@ impl TextStore for TextRope {
             for cc in remainder.chars() {
                 self.buf.push(cc);
             }
+
+            // this shows if the codepoint after the insert is something interesting.
+            zwj = if let Some(ccc) = self.buf[old_offset..].chars().next() {
+                ccc == '\u{200D}'
+            } else {
+                false
+            };
+
+            // no easy way to know if the insert text combines with a surrounding char.
+            // the difference of the grapheme len seems safe though.
+            // when combined with the zwj flag.
             let new_len = self.buf.graphemes(true).count() as upos_type;
             let old_len = self.buf[old_offset..].graphemes(true).count() as upos_type;
-
             self.text.try_insert(pos_char, txt).expect("valid_pos");
 
-            TextRange::new(pos, (new_len - old_len, pos.y + line_count))
+            if new_len > old_len {
+                TextRange::new(pos, (new_len - old_len, pos.y + line_count))
+            } else {
+                // with ZWJ we get even **less** than we had before.
+                // textrange is bounded at 0, so we return an extra zwj bool.
+                TextRange::new(pos, (0, pos.y + line_count))
+            }
         } else {
-            // no way to know if the insert text combines with a surrounding char.
+            // this shows if the codepoint after the insert is something interesting.
+            zwj = if let Some(ccc) = self.text.get_char(pos_char) {
+                ccc == '\u{200D}'
+            } else {
+                false
+            };
+
+            // no easy way to know if the insert text combines with a surrounding char.
             // the difference of the grapheme len seems safe though.
+            // when combined with the zwj flag.
             let old_len = self.line_width(pos.y).expect("valid_line");
             self.text.try_insert(pos_char, txt).expect("valid_pos");
             let new_len = self.line_width(pos.y).expect("valid_line");
 
-            TextRange::new(pos, (pos.x + new_len - old_len, pos.y))
+            if new_len >= old_len {
+                TextRange::new(pos, (pos.x + (new_len - old_len), pos.y))
+            } else {
+                // with ZWJ we get even **less** than we had before.
+                // textrange is bounded at 0, so we return an extra zwj bool.
+                TextRange::new(pos, (pos.x, pos.y))
+            }
         };
 
-        Ok((insert_range, pos_byte..pos_byte + txt.len()))
+        Ok((insert_range, zwj, pos_byte..pos_byte + txt.len()))
     }
 
     /// Remove the given text range.
@@ -698,6 +753,12 @@ impl TextStore for TextRope {
             .expect("valid_range");
         Ok(())
     }
+}
+
+/// Length as grapheme count, excluding line breaks.
+#[inline]
+fn str_len(s: &str) -> upos_type {
+    s.graphemes(true).count() as upos_type
 }
 
 impl From<ropey::Error> for TextError {

@@ -386,7 +386,7 @@ impl TextStore for TextString {
         &mut self,
         mut pos: TextPosition,
         c: char,
-    ) -> Result<(TextRange, Range<usize>), TextError> {
+    ) -> Result<(TextRange, bool, Range<usize>), TextError> {
         if pos == TextPosition::new(0, 1) {
             pos = TextPosition::new(self.len, 0);
         }
@@ -400,22 +400,35 @@ impl TextStore for TextString {
 
         self.invalidate_cache(byte_pos.start);
 
+        let before_bytes = before.len();
+
+        // this shows if the codepoint after the insert is something interesting.
+        let zwj = if let Some(ccc) = after.chars().next() {
+            ccc == '\u{200D}'
+        } else {
+            false
+        };
+
+        // no easy way to know if the insert text combines with a surrounding char.
+        // the difference of the grapheme len seems safe though.
+        // when combined with the zwj flag.
         let old_len = self.len;
         self.buf.clear();
         self.buf.push_str(before);
         self.buf.push(c);
         self.buf.push_str(after);
-
-        let before_bytes = before.len();
         let new_len = str_len(&self.buf);
 
         mem::swap(&mut self.text, &mut self.buf);
         self.len = new_len;
 
-        Ok((
-            TextRange::new((pos.x, 0), (pos.x + (new_len - old_len), 0)),
-            before_bytes..before_bytes + c.len_utf8(),
-        ))
+        let insert_range = if new_len >= old_len {
+            TextRange::new((pos.x, 0), (pos.x + (new_len - old_len), 0))
+        } else {
+            TextRange::new((pos.x, 0), (pos.x, 0))
+        };
+
+        Ok((insert_range, zwj, before_bytes..before_bytes + c.len_utf8()))
     }
 
     /// Insert a str at position.
@@ -423,7 +436,7 @@ impl TextStore for TextString {
         &mut self,
         mut pos: TextPosition,
         t: &str,
-    ) -> Result<(TextRange, Range<usize>), TextError> {
+    ) -> Result<(TextRange, bool, Range<usize>), TextError> {
         if pos == TextPosition::new(0, 1) {
             pos = TextPosition::new(self.len, 0);
         }
@@ -437,6 +450,16 @@ impl TextStore for TextString {
 
         self.invalidate_cache(byte_pos.start);
 
+        // this shows if the codepoint after the insert is something interesting.
+        let zwj = if let Some(ccc) = after.chars().next() {
+            ccc == '\u{200D}'
+        } else {
+            false
+        };
+
+        // no easy way to know if the insert text combines with a surrounding char.
+        // the difference of the grapheme len seems safe though.
+        // when combined with the zwj flag.
         let old_len = self.len;
         self.buf.clear();
         self.buf.push_str(before);
@@ -449,10 +472,13 @@ impl TextStore for TextString {
         mem::swap(&mut self.text, &mut self.buf);
         self.len = new_len;
 
-        Ok((
-            TextRange::new((pos.x, 0), (pos.x + (new_len - old_len), 0)),
-            before_bytes..before_bytes + t.len(),
-        ))
+        let insert_range = if new_len >= old_len {
+            TextRange::new((pos.x, 0), (pos.x + (new_len - old_len), 0))
+        } else {
+            TextRange::new((pos.x, 0), (pos.x, 0))
+        };
+
+        Ok((insert_range, zwj, before_bytes..before_bytes + t.len()))
     }
 
     /// Remove a range.

@@ -130,20 +130,22 @@ pub trait TextStore {
     /// Insert a char at the given position.
     ///
     /// * range must be a valid range. row <= len_lines, col <= line_width of the row.
+    /// * the extra bool indicates a ZWJ immediately following the insert position.
     fn insert_char(
         &mut self,
         pos: TextPosition,
         c: char,
-    ) -> Result<(TextRange, Range<usize>), TextError>;
+    ) -> Result<(TextRange, bool, Range<usize>), TextError>;
 
     /// Insert a text str at the given position.
     ///
     /// * range must be a valid range. row <= len_lines, col <= line_width of the row.
+    /// * the extra bool indicates a ZWJ immediately following the insert position.
     fn insert_str(
         &mut self,
         pos: TextPosition,
         t: &str,
-    ) -> Result<(TextRange, Range<usize>), TextError>;
+    ) -> Result<(TextRange, bool, Range<usize>), TextError>;
 
     /// Remove the given text range.
     ///

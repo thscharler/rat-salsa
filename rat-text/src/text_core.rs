@@ -557,7 +557,7 @@ impl<Store: TextStore + Default> TextCore<Store> {
 
         cursor.y = min(cursor.y, self.len_lines());
         cursor.x = min(cursor.x, self.line_width(cursor.y).expect("valid-line"));
-        
+
         let new_cursor = TextCursor {
             cursor,
             anchor: if !extend_selection {
@@ -963,7 +963,7 @@ impl<Store: TextStore + Default> TextCore<Store> {
     /// as they are. '\n' *is* treated as line-break, but it might not be
     /// the correct byte-sequence for your platform.
     pub fn insert_char(&mut self, pos: TextPosition, c: char) -> Result<bool, TextError> {
-        let (inserted_range, inserted_bytes) = self.text.insert_char(pos, c)?;
+        let (inserted_range, zwj, inserted_bytes) = self.text.insert_char(pos, c)?;
 
         let old_cursor = self.cursor.get();
 
@@ -972,8 +972,8 @@ impl<Store: TextStore + Default> TextCore<Store> {
         }
 
         let new_cursor = TextCursor {
-            anchor: inserted_range.expand_pos(old_cursor.anchor),
-            cursor: inserted_range.expand_pos(old_cursor.cursor),
+            anchor: inserted_range.expand_pos(old_cursor.anchor, zwj),
+            cursor: inserted_range.expand_pos(old_cursor.cursor, zwj),
         };
         self.cursor.set(new_cursor);
 
@@ -999,14 +999,14 @@ impl<Store: TextStore + Default> TextCore<Store> {
     pub fn insert_str(&mut self, pos: TextPosition, t: &str) -> Result<bool, TextError> {
         let old_cursor = self.cursor.get();
 
-        let (inserted_range, inserted_bytes) = self.text.insert_str(pos, t)?;
+        let (inserted_range, zwj, inserted_bytes) = self.text.insert_str(pos, t)?;
 
         if let Some(sty) = &mut self.styles {
             sty.remap(|r, _| Some(expand_range_by(inserted_bytes.clone(), r)));
         }
         let new_cursor = TextCursor {
-            anchor: inserted_range.expand_pos(old_cursor.anchor),
-            cursor: inserted_range.expand_pos(old_cursor.cursor),
+            anchor: inserted_range.expand_pos(old_cursor.anchor, zwj),
+            cursor: inserted_range.expand_pos(old_cursor.cursor, zwj),
         };
         self.cursor.set(new_cursor);
 
