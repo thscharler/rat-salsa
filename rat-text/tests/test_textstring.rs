@@ -95,15 +95,15 @@ fn test_string4() {
     let mut s = TextString::new_text("asöfg");
 
     assert_eq!(
-        (TextRange::new((0, 0), (1, 0)), 0..1),
+        (TextRange::new((0, 0), (1, 0)), false, 0..1),
         s.insert_char(TextPosition::new(0, 0), 'X').unwrap()
     );
     assert_eq!(
-        (TextRange::new((3, 0), (4, 0)), 3..4),
+        (TextRange::new((3, 0), (4, 0)), false, 3..4),
         s.insert_char(TextPosition::new(3, 0), 'X').unwrap()
     );
     assert_eq!(
-        (TextRange::new((7, 0), (8, 0)), 8..9),
+        (TextRange::new((7, 0), (8, 0)), false, 8..9),
         s.insert_char(TextPosition::new(7, 0), 'X').unwrap()
     );
     assert_eq!(s.string(), "XasXöfgX");
@@ -114,15 +114,15 @@ fn test_string5() {
     let mut s = TextString::new_text("asöfg");
 
     assert_eq!(
-        (TextRange::new((0, 0), (2, 0)), 0..2),
+        (TextRange::new((0, 0), (2, 0)), false, 0..2),
         s.insert_str(TextPosition::new(0, 0), "XX").unwrap()
     );
     assert_eq!(
-        (TextRange::new((3, 0), (5, 0)), 3..5),
+        (TextRange::new((3, 0), (5, 0)), false, 3..5),
         s.insert_str(TextPosition::new(3, 0), "XX").unwrap()
     );
     assert_eq!(
-        (TextRange::new((9, 0), (11, 0)), 10..12),
+        (TextRange::new((9, 0), (11, 0)), false, 10..12),
         s.insert_str(TextPosition::new(9, 0), "XX").unwrap()
     );
     assert_eq!(s.string(), "XXaXXsöfgXX");
@@ -406,25 +406,25 @@ fn test_final_newline() {
 #[test]
 fn test_insert_char_0() {
     let s = TextString::new_text("");
-    let (r, b) = s.clone().insert_char((0, 0).into(), 'x').expect("valid");
+    let (r, _, b) = s.clone().insert_char((0, 0).into(), 'x').expect("valid");
     assert_eq!(r, ((0, 0)..(1, 0)).into());
     assert_eq!(b, 0..1);
 
     let s = TextString::new_text("1234");
-    let (r, b) = s.clone().insert_char((0, 0).into(), 'x').expect("valid");
+    let (r, _, b) = s.clone().insert_char((0, 0).into(), 'x').expect("valid");
     assert_eq!(r, ((0, 0)..(1, 0)).into());
     assert_eq!(b, 0..1);
-    let (r, b) = s.clone().insert_char((4, 0).into(), 'x').expect("valid");
+    let (r, _, b) = s.clone().insert_char((4, 0).into(), 'x').expect("valid");
     assert_eq!(r, ((4, 0)..(5, 0)).into());
     assert_eq!(b, 4..5);
     assert_eq!(s.len_lines(), 1);
-    let (r, b) = s.clone().insert_char((0, 1).into(), 'x').expect("valid");
+    let (r, _, b) = s.clone().insert_char((0, 1).into(), 'x').expect("valid");
     assert_eq!(r, ((4, 0)..(5, 0)).into());
     assert_eq!(b, 4..5);
     assert!(matches!(s.clone().insert_char((0, 2).into(), 'x'), Err(_)));
 
     let s = TextString::new_text("1234\n");
-    let (r, b) = s.clone().insert_char((0, 1).into(), 'x').expect("valid");
+    let (r, _, b) = s.clone().insert_char((0, 1).into(), 'x').expect("valid");
     assert_eq!(r, ((5, 0)..(6, 0)).into());
     assert_eq!(b, 5..6);
 }
@@ -433,13 +433,13 @@ fn test_insert_char_0() {
 fn test_insert_char_1() {
     // multi byte
     let s = TextString::new_text("1234");
-    let (r, b) = s.clone().insert_char((0, 0).into(), 'ß').expect("valid");
+    let (r, _, b) = s.clone().insert_char((0, 0).into(), 'ß').expect("valid");
     assert_eq!(r, ((0, 0)..(1, 0)).into());
     assert_eq!(b, 0..2);
-    let (r, b) = s.clone().insert_char((4, 0).into(), 'ß').expect("valid");
+    let (r, _, b) = s.clone().insert_char((4, 0).into(), 'ß').expect("valid");
     assert_eq!(r, ((4, 0)..(5, 0)).into());
     assert_eq!(b, 4..6);
-    let (r, b) = s.clone().insert_char((0, 1).into(), 'ß').expect("valid");
+    let (r, _, b) = s.clone().insert_char((0, 1).into(), 'ß').expect("valid");
     assert_eq!(r, ((4, 0)..(5, 0)).into());
     assert_eq!(b, 4..6);
     assert!(matches!(s.clone().insert_char((0, 2).into(), 'ß'), Err(_)));
@@ -449,29 +449,29 @@ fn test_insert_char_1() {
 fn test_insert_char_2() {
     // lf
     let s = TextString::new_text("1234");
-    let (r, b) = s.clone().insert_char((0, 0).into(), '\n').expect("valid");
+    let (r, _, b) = s.clone().insert_char((0, 0).into(), '\n').expect("valid");
     assert_eq!(r, ((0, 0)..(1, 0)).into());
     assert_eq!(b, 0..1);
-    let (r, b) = s.clone().insert_char((4, 0).into(), '\n').expect("valid");
+    let (r, _, b) = s.clone().insert_char((4, 0).into(), '\n').expect("valid");
     assert_eq!(r, ((4, 0)..(5, 0)).into());
     assert_eq!(b, 4..5);
-    let (r, b) = s.clone().insert_char((0, 1).into(), '\n').expect("valid");
+    let (r, _, b) = s.clone().insert_char((0, 1).into(), '\n').expect("valid");
     assert_eq!(r, ((4, 0)..(5, 0)).into());
     assert_eq!(b, 4..5);
 
     let s = TextString::new_text("1234\rabcd");
-    let (r, b) = s.clone().insert_char((0, 0).into(), '\n').expect("valid");
+    let (r, _, b) = s.clone().insert_char((0, 0).into(), '\n').expect("valid");
     assert_eq!(r, ((0, 0)..(1, 0)).into());
     assert_eq!(b, 0..1);
-    let (r, b) = s.clone().insert_char((4, 0).into(), '\n').expect("valid");
+    let (r, _, b) = s.clone().insert_char((4, 0).into(), '\n').expect("valid");
     assert_eq!(s.len_lines(), 1);
     assert_eq!(r, ((4, 0)..(5, 0)).into());
     assert_eq!(b, 4..5);
-    let (r, b) = s.clone().insert_char((5, 0).into(), '\n').expect("valid");
+    let (r, _, b) = s.clone().insert_char((5, 0).into(), '\n').expect("valid");
     assert_eq!(s.len_lines(), 1);
     assert_eq!(r, ((5, 0)..(5, 0)).into());
     assert_eq!(b, 5..6);
-    let (r, b) = s.clone().insert_char((0, 1).into(), '\n').expect("valid");
+    let (r, _, b) = s.clone().insert_char((0, 1).into(), '\n').expect("valid");
     assert_eq!(r, ((9, 0)..(10, 0)).into());
     assert_eq!(b, 9..10);
     assert!(matches!(s.clone().insert_char((0, 2).into(), '\n'), Err(_)));
@@ -482,13 +482,13 @@ fn test_insert_char_2() {
 #[test]
 fn test_insert_char_3() {
     let s = TextString::new_text("1234");
-    let (r, b) = s.clone().insert_char((0, 0).into(), '\r').expect("valid");
+    let (r, _, b) = s.clone().insert_char((0, 0).into(), '\r').expect("valid");
     assert_eq!(r, ((0, 0)..(1, 0)).into());
     assert_eq!(b, 0..1);
-    let (r, b) = s.clone().insert_char((4, 0).into(), '\r').expect("valid");
+    let (r, _, b) = s.clone().insert_char((4, 0).into(), '\r').expect("valid");
     assert_eq!(r, ((4, 0)..(5, 0)).into());
     assert_eq!(b, 4..5);
-    let (r, b) = s.clone().insert_char((0, 1).into(), '\r').expect("valid");
+    let (r, _, b) = s.clone().insert_char((0, 1).into(), '\r').expect("valid");
     assert_eq!(r, ((4, 0)..(5, 0)).into());
     assert_eq!(b, 4..5);
 }
@@ -497,37 +497,37 @@ fn test_insert_char_3() {
 fn test_insert_str_2() {
     // lf
     let s = TextString::new_text("1234");
-    let (r, b) = s.clone().insert_str((0, 0).into(), "\n").expect("valid");
+    let (r, _, b) = s.clone().insert_str((0, 0).into(), "\n").expect("valid");
     assert_eq!(r, ((0, 0)..(1, 0)).into());
     assert_eq!(b, 0..1);
-    let (r, b) = s.clone().insert_str((4, 0).into(), "\n").expect("valid");
+    let (r, _, b) = s.clone().insert_str((4, 0).into(), "\n").expect("valid");
     assert_eq!(r, ((4, 0)..(5, 0)).into());
     assert_eq!(b, 4..5);
-    let (r, b) = s.clone().insert_str((0, 1).into(), "\n").expect("valid");
+    let (r, _, b) = s.clone().insert_str((0, 1).into(), "\n").expect("valid");
     assert_eq!(r, ((4, 0)..(5, 0)).into());
     assert_eq!(b, 4..5);
-    let (r, b) = s.clone().insert_str((0, 0).into(), "\r").expect("valid");
+    let (r, _, b) = s.clone().insert_str((0, 0).into(), "\r").expect("valid");
     assert_eq!(r, ((0, 0)..(1, 0)).into());
     assert_eq!(b, 0..1);
-    let (r, b) = s.clone().insert_str((4, 0).into(), "\r").expect("valid");
+    let (r, _, b) = s.clone().insert_str((4, 0).into(), "\r").expect("valid");
     assert_eq!(r, ((4, 0)..(5, 0)).into());
     assert_eq!(b, 4..5);
-    let (r, b) = s.clone().insert_str((0, 1).into(), "\r").expect("valid");
+    let (r, _, b) = s.clone().insert_str((0, 1).into(), "\r").expect("valid");
     assert_eq!(r, ((4, 0)..(5, 0)).into());
     assert_eq!(b, 4..5);
 
     let s = TextString::new_text("1234\r");
 
-    let (r, b) = s.clone().insert_str((0, 0).into(), "\n").expect("valid");
+    let (r, _, b) = s.clone().insert_str((0, 0).into(), "\n").expect("valid");
     assert_eq!(r, ((0, 0)..(1, 0)).into());
     assert_eq!(b, 0..1);
-    let (r, b) = s.clone().insert_str((4, 0).into(), "\n").expect("valid");
+    let (r, _, b) = s.clone().insert_str((4, 0).into(), "\n").expect("valid");
     assert_eq!(r, ((4, 0)..(5, 0)).into());
     assert_eq!(b, 4..5);
-    let (r, b) = s.clone().insert_str((5, 0).into(), "\n").expect("valid");
+    let (r, _, b) = s.clone().insert_str((5, 0).into(), "\n").expect("valid");
     assert_eq!(r, ((5, 0)..(5, 0)).into());
     assert_eq!(b, 5..6);
-    let (r, b) = s.clone().insert_str((0, 1).into(), "\n").expect("valid");
+    let (r, _, b) = s.clone().insert_str((0, 1).into(), "\n").expect("valid");
     assert_eq!(r, ((5, 0)..(5, 0)).into());
     assert_eq!(b, 5..6);
     assert!(matches!(s.clone().insert_str((0, 2).into(), "\n"), Err(_)));

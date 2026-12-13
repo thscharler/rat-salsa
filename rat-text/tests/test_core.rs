@@ -1,6 +1,6 @@
 use rat_text::clipboard::LocalClipboard;
 use rat_text::core::core_op::{insert_tab, remove_next_char, remove_prev_char};
-use rat_text::core::{TextCore, TextRope, TextStore};
+use rat_text::core::{TextCore, TextRope, TextStore, TextString};
 use rat_text::undo_buffer::UndoVec;
 use rat_text::{TextPosition, TextRange};
 
@@ -199,8 +199,17 @@ fn test_cursor() {
 }
 
 #[test]
-fn insert_char() {
-    let mut s = TextCore::<TextRope>::new(
+fn insert_char1() {
+    insert_char::<TextString>()
+}
+
+#[test]
+fn insert_char2() {
+    insert_char::<TextRope>()
+}
+
+fn insert_char<T: TextStore + Default>() {
+    let mut s = TextCore::<T>::new(
         Some(Box::new(UndoVec::new(40))),
         Some(Box::new(LocalClipboard::new())),
     );
@@ -236,4 +245,502 @@ fn insert_char() {
     assert_eq!(s.cursor(), TextPosition::new(1, 0));
     assert_eq!(s.anchor(), TextPosition::new(4, 0));
     assert_eq!(s.text().string(), "cb!a");
+}
+
+#[test]
+fn test_zwj1() {
+    let mut s = TextCore::<TextString>::new(
+        Some(Box::new(UndoVec::new(40))),
+        Some(Box::new(LocalClipboard::new())),
+    );
+
+    // join at 0
+    s.insert_str(TextPosition::new(0, 0), "\u{200d}\u{1f680}")
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(2, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 2);
+    s.insert_str(TextPosition::new(0, 0), "\u{1f469}")
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(1, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 1);
+    assert_eq!(s.line_graphemes(0).expect("fine").count(), 1);
+    s.clear();
+
+    // join at 0
+    s.insert_str(
+        TextPosition::new(0, 0),
+        "\u{200d}\u{1f468}\u{200d}\u{1f469}",
+    )
+    .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(2, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 2);
+    s.insert_str(TextPosition::new(0, 0), "\u{1f467}")
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(1, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 1);
+    assert_eq!(s.line_graphemes(0).expect("fine").count(), 1);
+    s.clear();
+
+    // non-join at 0
+    s.insert_str(
+        TextPosition::new(0, 0),
+        "\u{200c}\u{1f468}\u{200d}\u{1f469}",
+    )
+    .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(2, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 2);
+    s.insert_str(TextPosition::new(0, 0), "\u{1f467}")
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(2, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 2);
+    assert_eq!(s.line_graphemes(0).expect("fine").count(), 2);
+    s.clear();
+
+    // acute
+    s.insert_str(TextPosition::new(0, 0), "\u{301}bbb")
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(4, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 4);
+    s.insert_str(TextPosition::new(0, 0), "e").expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(4, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 4);
+    assert_eq!(s.line_graphemes(0).expect("fine").count(), 4);
+    s.clear();
+
+    // other path
+    s.insert_str(TextPosition::new(0, 0), "\u{1f468}\u{200d}\u{1f469}")
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(1, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 1);
+    s.insert_str(TextPosition::new(0, 0), "\u{1f467}\u{200d}")
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(1, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 1);
+    assert_eq!(s.line_graphemes(0).expect("fine").count(), 1);
+    s.clear();
+
+    // other path
+    s.insert_str(
+        TextPosition::new(0, 0),
+        "\u{200d}\u{1f468}\u{200d}\u{1f469}",
+    )
+    .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(2, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 2);
+    s.insert_str(TextPosition::new(0, 0), "\u{1f467}")
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(1, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 1);
+    assert_eq!(s.line_graphemes(0).expect("fine").count(), 1);
+    s.clear();
+
+    // longer sequence, join after
+    s.insert_str(
+        TextPosition::new(0, 0),
+        "\u{1f468}\u{200d}\u{1f469}\u{200d}",
+    )
+    .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(1, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 1);
+    s.insert_str(TextPosition::new(1, 0), "\u{1f467}")
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(1, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 1);
+    assert_eq!(s.line_graphemes(0).expect("fine").count(), 1);
+    s.clear();
+
+    // not a join
+    s.insert_str(TextPosition::new(0, 0), "\u{200d}")
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(1, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 1);
+    s.insert_str(TextPosition::new(1, 0), "\u{1f467}")
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(2, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 2);
+    assert_eq!(s.line_graphemes(0).expect("fine").count(), 2);
+    s.clear();
+
+    s.insert_str(TextPosition::new(0, 0), "\u{200d}")
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(1, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 1);
+    s.insert_str(TextPosition::new(0, 0), "\u{1f467}")
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(0, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 1);
+    assert_eq!(s.line_graphemes(0).expect("fine").count(), 1);
+    s.clear();
+}
+
+#[test]
+fn test_zwj2() {
+    let mut s = TextCore::<TextRope>::new(
+        Some(Box::new(UndoVec::new(40))),
+        Some(Box::new(LocalClipboard::new())),
+    );
+
+    // join at 0
+    s.insert_str(TextPosition::new(0, 0), "\u{200d}\u{1f680}")
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(2, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 2);
+    s.insert_str(TextPosition::new(0, 0), "\u{1f469}")
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(1, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 1);
+    assert_eq!(s.line_graphemes(0).expect("fine").count(), 1);
+    s.clear();
+
+    // join at 0
+    s.insert_str(
+        TextPosition::new(0, 0),
+        "\u{200d}\u{1f468}\u{200d}\u{1f469}",
+    )
+    .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(2, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 2);
+    s.insert_str(TextPosition::new(0, 0), "\u{1f467}")
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(1, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 1);
+    assert_eq!(s.line_graphemes(0).expect("fine").count(), 1);
+    s.clear();
+
+    // non-join at 0
+    s.insert_str(
+        TextPosition::new(0, 0),
+        "\u{200c}\u{1f468}\u{200d}\u{1f469}",
+    )
+    .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(2, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 2);
+    s.insert_str(TextPosition::new(0, 0), "\u{1f467}")
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(2, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 2);
+    assert_eq!(s.line_graphemes(0).expect("fine").count(), 2);
+    s.clear();
+
+    // acute
+    s.insert_str(TextPosition::new(0, 0), "\u{301}bbb")
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(4, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 4);
+    s.insert_str(TextPosition::new(0, 0), "e").expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(4, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 4);
+    assert_eq!(s.line_graphemes(0).expect("fine").count(), 4);
+    s.clear();
+
+    // other path
+    s.insert_str(TextPosition::new(0, 0), "\u{1f468}\u{200d}\u{1f469}")
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(1, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 1);
+    s.insert_str(TextPosition::new(0, 0), "XXX\n\u{1f467}\u{200d}")
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(1, 1));
+    assert_eq!(s.line_width(0).expect("fine"), 3);
+    assert_eq!(s.line_width(1).expect("fine"), 1);
+    assert_eq!(s.line_graphemes(0).expect("fine").count(), 4);
+    s.clear();
+
+    // other path
+    s.insert_str(
+        TextPosition::new(0, 0),
+        "\u{200d}\u{1f468}\u{200d}\u{1f469}",
+    )
+    .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(2, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 2);
+    s.insert_str(TextPosition::new(0, 0), "XXX\n\u{1f467}")
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(1, 1));
+    assert_eq!(s.line_width(0).expect("fine"), 3);
+    assert_eq!(s.line_width(1).expect("fine"), 1);
+    assert_eq!(s.line_graphemes(0).expect("fine").count(), 4);
+    s.clear();
+
+    // longer sequence, join after
+    s.insert_str(
+        TextPosition::new(0, 0),
+        "\u{1f468}\u{200d}\u{1f469}\u{200d}",
+    )
+    .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(1, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 1);
+    s.insert_str(TextPosition::new(1, 0), "\u{1f467}")
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(1, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 1);
+    assert_eq!(s.line_graphemes(0).expect("fine").count(), 1);
+    s.clear();
+
+    // not a join
+    s.insert_str(TextPosition::new(0, 0), "\u{200d}")
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(1, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 1);
+    s.insert_str(TextPosition::new(1, 0), "\u{1f467}")
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(2, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 2);
+    assert_eq!(s.line_graphemes(0).expect("fine").count(), 2);
+    s.clear();
+
+    s.insert_str(TextPosition::new(0, 0), "\u{200d}")
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(1, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 1);
+    s.insert_str(TextPosition::new(0, 0), "\u{1f467}")
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(0, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 1);
+    assert_eq!(s.line_graphemes(0).expect("fine").count(), 1);
+    s.clear();
+}
+
+#[test]
+fn test_zwj3() {
+    let mut s = TextCore::<TextString>::new(
+        Some(Box::new(UndoVec::new(40))),
+        Some(Box::new(LocalClipboard::new())),
+    );
+
+    // join at 0
+    s.insert_str(TextPosition::new(0, 0), "\u{200d}\u{1f680}")
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(2, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 2);
+    s.insert_char(TextPosition::new(0, 0), '\u{1f469}')
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(1, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 1);
+    assert_eq!(s.line_graphemes(0).expect("fine").count(), 1);
+    s.clear();
+
+    // non-join at 0
+    s.insert_str(
+        TextPosition::new(0, 0),
+        "\u{200c}\u{1f468}\u{200d}\u{1f469}",
+    )
+    .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(2, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 2);
+    s.insert_char(TextPosition::new(0, 0), '\u{1f467}')
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(2, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 2);
+    assert_eq!(s.line_graphemes(0).expect("fine").count(), 2);
+    s.clear();
+
+    // acute
+    s.insert_str(TextPosition::new(0, 0), "\u{301}bbb")
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(4, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 4);
+    s.insert_char(TextPosition::new(0, 0), 'e').expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(4, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 4);
+    assert_eq!(s.line_graphemes(0).expect("fine").count(), 4);
+    s.clear();
+
+    // other path
+    s.insert_str(TextPosition::new(0, 0), "\u{1f468}\u{200d}\u{1f469}")
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(1, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 1);
+    s.insert_char(TextPosition::new(0, 0), '\u{200d}')
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(2, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 2);
+    assert_eq!(s.line_graphemes(0).expect("fine").count(), 2);
+    s.insert_char(TextPosition::new(0, 0), '\u{1f467}')
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(1, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 1);
+    assert_eq!(s.line_graphemes(0).expect("fine").count(), 1);
+    s.clear();
+
+    // other path
+    s.insert_str(
+        TextPosition::new(0, 0),
+        "\u{200d}\u{1f468}\u{200d}\u{1f469}",
+    )
+    .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(2, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 2);
+    s.insert_char(TextPosition::new(0, 0), '\u{1f467}')
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(1, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 1);
+    assert_eq!(s.line_graphemes(0).expect("fine").count(), 1);
+    s.clear();
+
+    // longer sequence, join after
+    s.insert_str(
+        TextPosition::new(0, 0),
+        "\u{1f468}\u{200d}\u{1f469}\u{200d}",
+    )
+    .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(1, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 1);
+    s.insert_char(TextPosition::new(1, 0), '\u{1f467}')
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(1, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 1);
+    assert_eq!(s.line_graphemes(0).expect("fine").count(), 1);
+    s.clear();
+
+    // not a join
+    s.insert_str(TextPosition::new(0, 0), "\u{200d}")
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(1, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 1);
+    s.insert_char(TextPosition::new(1, 0), '\u{1f467}')
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(2, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 2);
+    assert_eq!(s.line_graphemes(0).expect("fine").count(), 2);
+    s.clear();
+
+    s.insert_str(TextPosition::new(0, 0), "\u{200d}")
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(1, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 1);
+    s.insert_char(TextPosition::new(0, 0), '\u{1f467}')
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(0, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 1);
+    assert_eq!(s.line_graphemes(0).expect("fine").count(), 1);
+    s.clear();
+}
+
+#[test]
+fn test_zwj4() {
+    let mut s = TextCore::<TextRope>::new(
+        Some(Box::new(UndoVec::new(40))),
+        Some(Box::new(LocalClipboard::new())),
+    );
+
+    // join at 0
+    s.insert_str(TextPosition::new(0, 0), "\u{200d}\u{1f680}")
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(2, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 2);
+    s.insert_char(TextPosition::new(0, 0), '\u{1f469}')
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(1, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 1);
+    assert_eq!(s.line_graphemes(0).expect("fine").count(), 1);
+    s.clear();
+
+    // non-join at 0
+    s.insert_str(
+        TextPosition::new(0, 0),
+        "\u{200c}\u{1f468}\u{200d}\u{1f469}",
+    )
+    .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(2, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 2);
+    s.insert_char(TextPosition::new(0, 0), '\u{1f467}')
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(2, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 2);
+    assert_eq!(s.line_graphemes(0).expect("fine").count(), 2);
+    s.clear();
+
+    // acute
+    s.insert_str(TextPosition::new(0, 0), "\u{301}bbb")
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(4, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 4);
+    s.insert_char(TextPosition::new(0, 0), 'e').expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(4, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 4);
+    assert_eq!(s.line_graphemes(0).expect("fine").count(), 4);
+    s.clear();
+
+    // other path
+    s.insert_str(TextPosition::new(0, 0), "\u{1f468}\u{200d}\u{1f469}")
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(1, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 1);
+    s.insert_char(TextPosition::new(0, 0), '\u{200d}')
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(2, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 2);
+    assert_eq!(s.line_graphemes(0).expect("fine").count(), 2);
+    s.insert_char(TextPosition::new(0, 0), '\u{1f467}')
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(1, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 1);
+    assert_eq!(s.line_graphemes(0).expect("fine").count(), 1);
+    s.clear();
+
+    // other path
+    s.insert_str(
+        TextPosition::new(0, 0),
+        "\u{200d}\u{1f468}\u{200d}\u{1f469}",
+    )
+    .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(2, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 2);
+    s.insert_char(TextPosition::new(0, 0), '\u{1f467}')
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(1, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 1);
+    assert_eq!(s.line_graphemes(0).expect("fine").count(), 1);
+    s.clear();
+
+    // longer sequence, join after
+    s.insert_str(
+        TextPosition::new(0, 0),
+        "\u{1f468}\u{200d}\u{1f469}\u{200d}",
+    )
+    .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(1, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 1);
+    s.insert_char(TextPosition::new(1, 0), '\u{1f467}')
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(1, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 1);
+    assert_eq!(s.line_graphemes(0).expect("fine").count(), 1);
+    s.clear();
+
+    // not a join
+    s.insert_str(TextPosition::new(0, 0), "\u{200d}")
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(1, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 1);
+    s.insert_char(TextPosition::new(1, 0), '\u{1f467}')
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(2, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 2);
+    assert_eq!(s.line_graphemes(0).expect("fine").count(), 2);
+    s.clear();
+
+    s.insert_str(TextPosition::new(0, 0), "\u{200d}")
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(1, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 1);
+    s.insert_char(TextPosition::new(0, 0), '\u{1f467}')
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(0, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 1);
+    assert_eq!(s.line_graphemes(0).expect("fine").count(), 1);
+    s.clear();
+
+    // more
+    // X  \u0301  \u0301  \u200D  \u1F468
+    s.insert_str(TextPosition::new(0, 0), "\u{301}\u{200d}\u{1f468}")
+        .expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(2, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 2);
+    s.insert_char(TextPosition::new(0, 0), 'X').expect("fine");
+    assert_eq!(s.cursor(), TextPosition::new(2, 0));
+    assert_eq!(s.line_width(0).expect("fine"), 2);
+    assert_eq!(s.line_graphemes(0).expect("fine").count(), 2);
+    s.clear();
 }
