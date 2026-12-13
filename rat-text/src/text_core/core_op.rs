@@ -80,17 +80,22 @@ pub fn insert_tab<Store: TextStore + Default>(
     expand_tabs: bool,
     tab_width: u32,
 ) -> Result<bool, TextError> {
+    let mut r = false;
     if expand_tabs {
-        let n = tab_width - (pos.x % tab_width);
-        for _ in 0..n {
-            core.insert_char(pos, ' ')?;
-            pos.x += 1;
+        if tab_width > 0 {
+            let n = tab_width - (pos.x % tab_width);
+            for _ in 0..n {
+                r = core.insert_char(pos, ' ')?;
+                pos.x += 1;
+            }
+        } else {
+            // noop
         }
     } else {
-        core.insert_char(pos, '\t')?;
+        r = core.insert_char(pos, '\t')?;
     }
 
-    Ok(true)
+    Ok(r)
 }
 
 /// Remove the previous character

@@ -128,3 +128,32 @@ fn test_undo2() {
     s.redo();
     assert_eq!(s.text().string(), "asdf\nxjklö\n");
 }
+
+#[test]
+fn test_tab() {
+    let mut s = TextCore::<TextRope>::new(
+        Some(Box::new(UndoVec::new(40))),
+        Some(Box::new(LocalClipboard::new())),
+    );
+
+    assert_eq!(
+        insert_tab(&mut s, TextPosition::new(0, 0), false, 0),
+        Ok(true)
+    );
+    assert_eq!(s.text().string(), "\t");
+    s.clear();
+
+    assert_eq!(
+        insert_tab(&mut s, TextPosition::new(0, 0), true, 4),
+        Ok(true)
+    );
+    assert_eq!(s.text().string(), "    ");
+    s.clear();
+
+    assert_eq!(
+        insert_tab(&mut s, TextPosition::new(0, 0), true, 0),
+        Ok(false)
+    );
+    assert_eq!(s.text().string(), "");
+    s.clear();
+}
