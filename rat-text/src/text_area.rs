@@ -838,10 +838,8 @@ impl TextAreaState {
         let selected = self.selected_text();
         if !selected.is_empty() {
             _ = clip.set_string(selected.as_ref());
-            true
-        } else {
-            false
         }
+        false
     }
 
     /// Cut selection to clipboard.

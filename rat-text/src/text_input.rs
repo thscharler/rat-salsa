@@ -723,10 +723,8 @@ impl TextInputState {
         let selected = self.selected_text();
         if !selected.is_empty() {
             _ = clip.set_string(selected);
-            true
-        } else {
-            false
         }
+        false
     }
 
     /// Cut to internal buffer
@@ -1643,11 +1641,15 @@ impl HandleEvent<Event, Regular, TextOutcome> for TextInputState {
                     self.cut_to_clip().into_text_changed()
                 }
                 ct_event!(key press CONTROL-'v') => {
-                    self.overwrite_text();
+                    if !self.clipboard().is_empty() {
+                        self.overwrite_text();
+                    }
                     self.paste_from_clip().into_text_changed()
                 }
                 ct_event!(paste v) => {
-                    self.overwrite_text();
+                    if !v.is_empty() {
+                        self.overwrite_text();
+                    }
                     self.insert_str(v).into_text_changed()
                 }
                 ct_event!(key press CONTROL-'d') => {

@@ -38,6 +38,36 @@ pub trait Clipboard: DynClone + Debug {
 
     /// Set text to the clipboard.
     fn set_string(&self, s: &str) -> Result<(), ClipboardError>;
+
+    /// Is there any clipboard data.
+    ///
+    /// __Note__
+    ///
+    /// Any clipboard error is mapped to **false**.
+    fn is_empty(&self) -> bool {
+        match self.get_string() {
+            Ok(v) => v.is_empty(),
+            Err(_) => true,
+        }
+    }
+}
+
+impl Clipboard for Option<&dyn Clipboard> {
+    fn get_string(&self) -> Result<String, ClipboardError> {
+        if let Some(c) = self {
+            c.get_string()
+        } else {
+            Ok(String::default())
+        }
+    }
+
+    fn set_string(&self, s: &str) -> Result<(), ClipboardError> {
+        if let Some(c) = self {
+            self.set_string(s)
+        } else {
+            Ok(())
+        }
+    }
 }
 
 static GLOBAL_CLIPBOARD: OnceLock<StaticClipboard> = OnceLock::new();
