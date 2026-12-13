@@ -476,7 +476,7 @@ impl TextStore for TextString {
     /// Remove a range.
     fn remove(
         &mut self,
-        mut range: TextRange,
+        range: TextRange,
     ) -> Result<(String, (TextRange, Range<usize>)), TextError> {
         if range.start == TextPosition::new(0, 1) {
             range.start = TextPosition::new(self.len, 0);

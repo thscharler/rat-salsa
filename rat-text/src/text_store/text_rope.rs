@@ -632,13 +632,10 @@ impl TextStore for TextRope {
     /// * range must be a valid range. row <= len_lines, col <= line_width of the row.
     fn remove(
         &mut self,
-        mut range: TextRange,
+        range: TextRange,
     ) -> Result<(String, (TextRange, Range<usize>)), TextError> {
-        let start_byte_pos;
-        let end_byte_pos;
-
-        (range.start, start_byte_pos) = self.normalize(range.start)?;
-        (range.end, end_byte_pos) = self.normalize(range.end)?;
+        let (_, start_byte_pos) = self.normalize(range.start)?;
+        let (_, end_byte_pos) = self.normalize(range.end)?;
 
         self.invalidate(start_byte_pos);
 
