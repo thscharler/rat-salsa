@@ -568,20 +568,24 @@ impl<Store: TextStore + Default> TextCore<Store> {
         };
         self.cursor.set(new_cursor);
 
-        if let Some(undo) = self.undo.as_mut() {
-            undo.append(UndoOp::Cursor {
-                cursor: TextPositionChange {
-                    before: old_cursor.cursor,
-                    after: new_cursor.cursor,
-                },
-                anchor: TextPositionChange {
-                    before: old_cursor.anchor,
-                    after: new_cursor.anchor,
-                },
-            });
+        let changed = old_cursor != self.cursor.get();
+
+        if changed {
+            if let Some(undo) = self.undo.as_mut() {
+                undo.append(UndoOp::Cursor {
+                    cursor: TextPositionChange {
+                        before: old_cursor.cursor,
+                        after: new_cursor.cursor,
+                    },
+                    anchor: TextPositionChange {
+                        before: old_cursor.anchor,
+                        after: new_cursor.anchor,
+                    },
+                });
+            }
         }
 
-        old_cursor != self.cursor.get()
+        changed
     }
 
     /// Cursor position as grapheme-idx.

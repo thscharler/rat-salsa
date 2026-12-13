@@ -1192,36 +1192,38 @@ impl TextInputState {
     /// Insert a char at the current position.
     #[inline]
     pub fn insert_char(&mut self, c: char) -> bool {
+        let mut r = false;
         if self.has_selection() {
-            self.value
+            r = self
+                .value
                 .remove_str_range(self.value.selection())
                 .expect("valid_selection");
         }
-        if c == '\n' {
-            return false;
-        } else {
-            self.value
-                .insert_char(self.value.cursor(), c)
-                .expect("valid_cursor");
-        }
+        r = r | self
+            .value
+            .insert_char(self.value.cursor(), c)
+            .expect("valid_cursor");
         self.scroll_cursor_to_visible();
-        true
+        r
     }
 
     /// Insert a str at the current position.
     #[inline]
     pub fn insert_str(&mut self, t: impl AsRef<str>) -> bool {
         let t = t.as_ref();
+        let mut r = false;
         if self.has_selection() {
-            self.value
+            r = self
+                .value
                 .remove_str_range(self.value.selection())
                 .expect("valid_selection");
         }
-        self.value
+        r = r | self
+            .value
             .insert_str(self.value.cursor(), t)
             .expect("valid_cursor");
         self.scroll_cursor_to_visible();
-        true
+        r
     }
 
     /// Deletes the given range.
