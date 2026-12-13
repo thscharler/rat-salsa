@@ -109,14 +109,7 @@ pub fn remove_prev_char<Store: TextStore + Default>(
         return Err(TextError::LineIndexOutOfBounds(pos.y, len));
     } else if pos.y == len {
         let prev_width = core.line_width(pos.y - 1)?;
-        if core.text.has_final_newline() {
-            TextRange::new((prev_width, pos.y - 1), pos)
-        } else if prev_width > 0 {
-            // always exists except for empty.
-            TextRange::new((prev_width - 1, pos.y - 1), pos)
-        } else {
-            return Ok(false);
-        }
+        TextRange::new((prev_width, pos.y - 1), pos)
     } else if pos.x > 0 {
         TextRange::new((pos.x - 1, pos.y), pos)
     } else {
@@ -124,7 +117,7 @@ pub fn remove_prev_char<Store: TextStore + Default>(
             return Ok(false);
         } else {
             let prev_width = core.line_width(pos.y - 1)?;
-            TextRange::new((prev_width - 1, pos.y - 1), pos)
+            TextRange::new((prev_width, pos.y - 1), pos)
         }
     };
 
