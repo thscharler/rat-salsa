@@ -972,8 +972,8 @@ impl<Store: TextStore + Default> TextCore<Store> {
         }
 
         let new_cursor = TextCursor {
-            anchor: inserted_range.expand_pos(old_cursor.cursor),
-            cursor: inserted_range.expand_pos(old_cursor.anchor),
+            anchor: inserted_range.expand_pos(old_cursor.anchor),
+            cursor: inserted_range.expand_pos(old_cursor.cursor),
         };
         self.cursor.set(new_cursor);
 

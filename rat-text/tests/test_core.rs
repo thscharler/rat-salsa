@@ -197,3 +197,43 @@ fn test_cursor() {
     assert_eq!(s.set_cursor(TextPosition::new(192912, 299291), false), true);
     assert_eq!(s.cursor(), TextPosition::new(0, 3));
 }
+
+#[test]
+fn insert_char() {
+    let mut s = TextCore::<TextRope>::new(
+        Some(Box::new(UndoVec::new(40))),
+        Some(Box::new(LocalClipboard::new())),
+    );
+
+    assert_eq!(
+        s.insert_char(TextPosition::new(0, 0), 'a').expect("fine"),
+        true
+    );
+    assert_eq!(s.cursor(), TextPosition::new(1, 0));
+
+    assert_eq!(
+        s.insert_char(TextPosition::new(0, 0), 'b').expect("fine"),
+        true
+    );
+    assert_eq!(s.cursor(), TextPosition::new(2, 0));
+    assert_eq!(s.text().string(), "ba");
+
+    assert_eq!(s.set_cursor(TextPosition::new(0, 0), true), true);
+    assert_eq!(s.cursor(), TextPosition::new(0, 0));
+    assert_eq!(s.anchor(), TextPosition::new(2, 0));
+
+    assert_eq!(
+        s.insert_char(TextPosition::new(0, 0), 'c').expect("fine"),
+        true
+    );
+    assert_eq!(s.cursor(), TextPosition::new(1, 0));
+    assert_eq!(s.anchor(), TextPosition::new(3, 0));
+
+    assert_eq!(
+        s.insert_char(TextPosition::new(2, 0), '!').expect("fine"),
+        true
+    );
+    assert_eq!(s.cursor(), TextPosition::new(1, 0));
+    assert_eq!(s.anchor(), TextPosition::new(4, 0));
+    assert_eq!(s.text().string(), "cb!a");
+}
