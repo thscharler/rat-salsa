@@ -829,19 +829,29 @@ impl From<ropey::Error> for TextError {
 mod test {
     use super::TextRope;
 
+    fn newline() -> &'static str {
+        "\n"
+    }
+
     #[test]
     fn test_final_newline() {
-        let s = TextRope::new_text("", "\n".into());
+        let s = TextRope::new_text("", newline());
         assert!(!s.has_final_newline());
 
-        let s = TextRope::new_text("abcd", "\n".into());
+        let s = TextRope::new_text("abcd", newline());
         assert!(!s.has_final_newline());
 
-        let s = TextRope::new_text("abcd\n", "\n".into());
+        let s = TextRope::new_text("abcd\n", newline());
         assert!(s.has_final_newline());
-        let s = TextRope::new_text("abcd\r", "\n".into());
-        assert!(s.has_final_newline());
-        let s = TextRope::new_text("abcd\r\n", "\n".into());
+        if cfg!(feature = "cr_lines") {
+            let s = TextRope::new_text("abcd\r", newline());
+            assert!(s.has_final_newline());
+        }
+        if cfg!(not(feature = "cr_lines")) {
+            let s = TextRope::new_text("abcd\r", newline());
+            assert!(!s.has_final_newline());
+        }
+        let s = TextRope::new_text("abcd\r\n", newline());
         assert!(s.has_final_newline());
     }
 }
