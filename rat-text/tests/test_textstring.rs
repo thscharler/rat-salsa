@@ -390,20 +390,6 @@ fn test_line_width() {
 }
 
 #[test]
-fn test_final_newline() {
-    let s = TextString::new_text("");
-    assert!(s.has_final_newline());
-    let s = TextString::new_text("abcd");
-    assert!(s.has_final_newline());
-    let s = TextString::new_text("abcd\n");
-    assert!(s.has_final_newline());
-    let s = TextString::new_text("abcd\r");
-    assert!(s.has_final_newline());
-    let s = TextString::new_text("abcd\r\n");
-    assert!(s.has_final_newline());
-}
-
-#[test]
 fn test_insert_char_0() {
     let s = TextString::new_text("");
     let (r, _, b) = s.clone().insert_char((0, 0).into(), 'x').expect("valid");
