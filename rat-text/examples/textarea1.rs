@@ -4,7 +4,7 @@ use crate::text_samples::{
 };
 use rat_event::{Outcome, ct_event, try_flow};
 use rat_scrolled::Scroll;
-use rat_text::text_area::{TextArea, TextAreaState};
+use rat_text::text_area::{TextArea, TextAreaState, TextWrap};
 use rat_text::{HasScreenCursor, text_area};
 use rat_theme4::StyleName;
 use ratatui_core::buffer::Buffer;
@@ -27,6 +27,8 @@ fn main() -> Result<(), anyhow::Error> {
         textarea: Default::default(),
     };
     state.textarea.set_auto_indent(false);
+    state.textarea.set_wrap_ctrl(true);
+    state.textarea.set_text_wrap(TextWrap::Word(8));
 
     run_ui("textarea1", mock_init, event, render, &mut state)
 }
@@ -85,47 +87,20 @@ fn render(
         let mut stats = String::new();
         _ = writeln!(&mut stats);
         _ = writeln!(&mut stats, "cursor: {:?}", state.textarea.cursor(),);
-        _ = writeln!(&mut stats, "anchor: {:?}", state.textarea.anchor());
         if let Some((scx, scy)) = state.textarea.screen_cursor() {
             _ = writeln!(&mut stats, "screen: {}:{}", scx, scy);
         } else {
             _ = writeln!(&mut stats, "screen: None",);
         }
+        _ = writeln!(&mut stats, "anchor: {:?}", state.textarea.anchor());
+        _ = writeln!(&mut stats, "wrap: {:?}", state.textarea.text_wrap());
+        _ = writeln!(&mut stats, "off: {:?}", state.textarea.offset());
+        _ = writeln!(&mut stats, "sub-off: {:?}", state.textarea.sub_row_offset());
         _ = writeln!(
             &mut stats,
             "width: {:?} ",
             state.textarea.line_width(state.textarea.cursor().y)
         );
-        _ = writeln!(
-            &mut stats,
-            "next word: {:?} {:?}",
-            state.textarea.next_word_start(state.textarea.cursor()),
-            state.textarea.next_word_end(state.textarea.cursor())
-        );
-        _ = writeln!(
-            &mut stats,
-            "prev word: {:?} {:?}",
-            state.textarea.prev_word_start(state.textarea.cursor()),
-            state.textarea.prev_word_end(state.textarea.cursor())
-        );
-
-        _ = write!(&mut stats, "cursor-styles: ",);
-        let mut styles = Vec::new();
-        let cursor_byte = state.textarea.byte_at(state.textarea.cursor());
-        state.textarea.styles_at(cursor_byte.start, &mut styles);
-        for (_, s) in styles {
-            _ = write!(&mut stats, "{}, ", s);
-        }
-        _ = writeln!(&mut stats);
-
-        if let Some(st) = state.textarea.value.styles() {
-            _ = writeln!(&mut stats, "text-styles: {}", st.count());
-        }
-        if let Some(st) = state.textarea.value.styles() {
-            for r in st.take(20) {
-                _ = writeln!(&mut stats, "    {:?}", r);
-            }
-        }
         Paragraph::new(stats).render(l2[3], buf);
     }
 
@@ -176,6 +151,16 @@ fn event(
             let (text, styles) = sample_lorem_rustum();
             state.textarea.set_rope(text);
             state.textarea.set_styles(styles);
+            Outcome::Changed
+        }
+        ct_event!(keycode press F(1)) => {
+            let w = match state.textarea.text_wrap() {
+                TextWrap::Shift => TextWrap::Hard,
+                TextWrap::Hard => TextWrap::Word(8),
+                TextWrap::Word(_) => TextWrap::Shift,
+                _ => TextWrap::Shift,
+            };
+            state.textarea.set_text_wrap(w);
             Outcome::Changed
         }
         _ => Outcome::Continue,
