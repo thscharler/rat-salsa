@@ -335,6 +335,13 @@ impl TextStore for TextString {
         if range.start > range.end {
             return Err(TextError::ByteRangeInvalid(range.start, range.end));
         }
+        if range.start > self.text.len() || range.end > self.text.len() {
+            return Err(TextError::ByteRangeOutOfBounds(
+                Some(range.start),
+                Some(range.end),
+                self.text.len(),
+            ));
+        }
         if !range.contains(&pos) && range.end != pos {
             return Err(TextError::ByteIndexOutOfBounds(pos, range.end));
         }
