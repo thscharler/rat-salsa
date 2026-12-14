@@ -533,7 +533,7 @@ fn render_text_area(
         );
     let page_bytes = state
         .try_bytes_at_range(TextRange::new(
-            (offset.sub_row, page_rows.start),
+            (offset.sub_x, page_rows.start),
             (0, page_rows.end),
         ))
         .expect("valid_rows");
@@ -543,7 +543,7 @@ fn render_text_area(
 
     let mut screen_pos = (0, 0);
     for g in state
-        .glyphs2(offset.x, offset.sub_row, page_rows)
+        .glyphs2(offset.x, offset.sub_x, page_rows)
         .expect("valid_offset")
     {
         // relative screen-pos of the glyph
@@ -1073,10 +1073,15 @@ impl TextAreaState {
     }
 }
 
+// mark: internals
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct TextOffset {
+    /// x offset from scroll
     x: upos_type,
-    sub_row: upos_type,
+    /// start x for wrap
+    sub_x: upos_type,
+    /// y offset from scroll
     y: upos_type,
 }
 
@@ -1135,7 +1140,7 @@ impl TextAreaState {
     fn clean_offset(&self) -> TextOffset {
         let mut offset = TextOffset {
             x: 0,
-            sub_row: 0,
+            sub_x: 0,
             y: 0,
         };
 
@@ -1150,7 +1155,7 @@ impl TextAreaState {
         match self.text_wrap {
             TextWrap::Shift => TextOffset {
                 x: offset.x,
-                sub_row: 0,
+                sub_x: 0,
                 y: offset.y,
             },
             TextWrap::Hard | TextWrap::Word(_) => {
@@ -1159,13 +1164,13 @@ impl TextAreaState {
                     TextOffset {
                         x: 0,
                         y: offset.y,
-                        sub_row: min(self.sub_row_offset, max_col),
+                        sub_x: min(self.sub_row_offset, max_col),
                     }
                 } else {
                     TextOffset {
                         x: 0,
                         y: offset.y,
-                        sub_row: 0,
+                        sub_x: 0,
                     }
                 }
             }
@@ -2136,7 +2141,7 @@ impl TextAreaState {
                     let n_start_pos = 'f: {
                         let line_break = self.value.cache().line_break.borrow();
                         let start_range = TextPosition::new(0, ry);
-                        let end_range = TextPosition::new(offset.sub_row, offset.y);
+                        let end_range = TextPosition::new(offset.sub_x, offset.y);
 
                         let mut nrows = scr_pos.1.unsigned_abs();
                         for (_break_pos, cache) in line_break.range(start_range..end_range).rev() {
@@ -2171,23 +2176,23 @@ impl TextAreaState {
 
                     // row-0 equals the current offset. done.
                     let n_start_pos = if scr_pos.1 == 0 {
-                        TextPosition::new(offset.sub_row, offset.y)
+                        TextPosition::new(offset.sub_x, offset.y)
                     } else {
                         // start at the offset and find the screen-position.
                         self.fill_cache(
                             0,
-                            offset.sub_row,
+                            offset.sub_x,
                             offset.y..min(offset.y + scr_pos.1 as upos_type, self.len_lines()),
                         )
                         .expect("valid-rows");
 
                         'f: {
                             let text_range = self.value.cache().line_break.borrow();
-                            let start_range = TextPosition::new(offset.sub_row, offset.y);
+                            let start_range = TextPosition::new(offset.sub_x, offset.y);
                             let end_range = TextPosition::new(0, self.len_lines());
 
                             let mut nrows = scr_pos.1 - 1;
-                            let mut start_pos = TextPosition::new(offset.sub_row, offset.y);
+                            let mut start_pos = TextPosition::new(offset.sub_x, offset.y);
                             for (_break_pos, cache) in text_range.range(start_range..end_range) {
                                 if nrows == 0 {
                                     break 'f cache.start_pos;
@@ -2292,7 +2297,7 @@ impl TextAreaState {
                 }
 
                 let page = self.rendered.height as upos_type;
-                let scr = (offset.sub_row, offset.y, page);
+                let scr = (offset.sub_x, offset.y, page);
                 self.stc_fill_screen_cache(scr);
                 let (screen_y, start_pos) = if let Some(pos_row) = self.stc_screen_row(scr, pos) {
                     if pos_row >= page {
@@ -2590,7 +2595,7 @@ impl TextAreaState {
                     self.stc_fill_screen_cache(scr);
 
                     if let Some(off_row) =
-                        self.stc_screen_row(scr, TextPosition::new(offset.sub_row, offset.y))
+                        self.stc_screen_row(scr, TextPosition::new(offset.sub_x, offset.y))
                     {
                         if let Some(goto_pos_row) = self.stc_screen_row(scr, goto_pos) {
                             if goto_pos_row < off_row
