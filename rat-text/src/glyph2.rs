@@ -1023,8 +1023,9 @@ fn remap_glyph(
 mod test_glyph {
     use crate::TextPosition;
     use crate::cache::{Cache, LineBreakCache};
-    use crate::glyph2::{Glyph2, GlyphIter2, TextWrap2};
+    use crate::glyph2::{Glyph2, GlyphIter2};
     use crate::grapheme::RopeGraphemes;
+    use crate::text_area::TextWrap;
     use ropey::Rope;
     use std::borrow::Cow;
 
@@ -1036,7 +1037,7 @@ mod test_glyph {
 
         let mut glyphs = GlyphIter2::new(TextPosition::new(0, 0), 0, r, cc.clone());
         glyphs.set_lf_breaks(true);
-        glyphs.set_text_wrap(TextWrap2::Word);
+        glyphs.set_text_wrap(TextWrap::Word(0));
         glyphs.set_left_margin(0);
         glyphs.set_right_margin(70);
         glyphs.set_word_margin(68);
@@ -1054,7 +1055,7 @@ mod test_glyph {
 
         let mut glyphs = GlyphIter2::new(TextPosition::new(0, 0), 0, r, cc.clone());
         glyphs.set_lf_breaks(true);
-        glyphs.set_text_wrap(TextWrap2::Word);
+        glyphs.set_text_wrap(TextWrap::Word(0));
         glyphs.set_left_margin(0);
         glyphs.set_right_margin(70);
         glyphs.set_word_margin(68);
@@ -1106,7 +1107,7 @@ mod test_glyph {
 
         let mut glyphs = GlyphIter2::new(TextPosition::new(0, 0), 0, r, cc.clone());
         glyphs.set_lf_breaks(true);
-        glyphs.set_text_wrap(TextWrap2::Word);
+        glyphs.set_text_wrap(TextWrap::Word(0));
         glyphs.set_left_margin(0);
         glyphs.set_right_margin(70);
         glyphs.set_word_margin(68);
@@ -1158,7 +1159,7 @@ mod test_glyph {
 
         let mut glyphs = GlyphIter2::new(TextPosition::new(0, 0), 0, r, cc.clone());
         glyphs.set_lf_breaks(true);
-        glyphs.set_text_wrap(TextWrap2::Word);
+        glyphs.set_text_wrap(TextWrap::Word(0));
         glyphs.set_left_margin(0);
         glyphs.set_right_margin(70);
         glyphs.set_word_margin(68);
@@ -1246,7 +1247,7 @@ mod test_glyph {
 
         let mut glyphs = GlyphIter2::new(TextPosition::new(0, 0), 0, r, cc.clone());
         glyphs.set_lf_breaks(true);
-        glyphs.set_text_wrap(TextWrap2::Word);
+        glyphs.set_text_wrap(TextWrap::Word(0));
         glyphs.set_left_margin(0);
         glyphs.set_right_margin(70);
         glyphs.set_word_margin(68);
@@ -1334,7 +1335,7 @@ mod test_glyph {
 
         let mut glyphs = GlyphIter2::new(TextPosition::new(0, 0), 0, r, cc.clone());
         glyphs.set_lf_breaks(true);
-        glyphs.set_text_wrap(TextWrap2::Hard);
+        glyphs.set_text_wrap(TextWrap::Hard);
         glyphs.set_left_margin(0);
         glyphs.set_right_margin(70);
         glyphs.set_word_margin(68);
@@ -1352,7 +1353,7 @@ mod test_glyph {
 
         let mut glyphs = GlyphIter2::new(TextPosition::new(0, 0), 0, r, cc.clone());
         glyphs.set_lf_breaks(true);
-        glyphs.set_text_wrap(TextWrap2::Word);
+        glyphs.set_text_wrap(TextWrap::Word(0));
         glyphs.set_left_margin(0);
         glyphs.set_right_margin(70);
         glyphs.set_word_margin(68);
@@ -1404,7 +1405,7 @@ mod test_glyph {
 
         let mut glyphs = GlyphIter2::new(TextPosition::new(0, 0), 0, r, cc.clone());
         glyphs.set_lf_breaks(true);
-        glyphs.set_text_wrap(TextWrap2::Word);
+        glyphs.set_text_wrap(TextWrap::Word(0));
         glyphs.set_left_margin(0);
         glyphs.set_right_margin(70);
         glyphs.set_word_margin(68);
@@ -1456,7 +1457,7 @@ mod test_glyph {
 
         let mut glyphs = GlyphIter2::new(TextPosition::new(0, 0), 0, r, cc.clone());
         glyphs.set_lf_breaks(true);
-        glyphs.set_text_wrap(TextWrap2::Hard);
+        glyphs.set_text_wrap(TextWrap::Hard);
         glyphs.set_left_margin(0);
         glyphs.set_right_margin(70);
         glyphs.set_word_margin(68);
@@ -1544,7 +1545,7 @@ mod test_glyph {
 
         let mut glyphs = GlyphIter2::new(TextPosition::new(0, 0), 0, r, cc.clone());
         glyphs.set_lf_breaks(true);
-        glyphs.set_text_wrap(TextWrap2::Hard);
+        glyphs.set_text_wrap(TextWrap::Hard);
         glyphs.set_left_margin(0);
         glyphs.set_right_margin(70);
         glyphs.set_word_margin(68);
@@ -1632,7 +1633,7 @@ mod test_glyph {
 
         let mut glyphs = GlyphIter2::new(TextPosition::new(0, 0), 0, r, cc.clone());
         glyphs.set_lf_breaks(true);
-        glyphs.set_text_wrap(TextWrap2::Shift);
+        glyphs.set_text_wrap(TextWrap::Shift);
         glyphs.set_left_margin(0);
         glyphs.set_right_margin(70);
         glyphs.set_word_margin(68);
@@ -1650,7 +1651,7 @@ mod test_glyph {
 
         let mut glyphs = GlyphIter2::new(TextPosition::new(0, 0), 0, r, cc.clone());
         glyphs.set_lf_breaks(true);
-        glyphs.set_text_wrap(TextWrap2::Shift);
+        glyphs.set_text_wrap(TextWrap::Shift);
         glyphs.set_left_margin(0);
         glyphs.set_right_margin(70);
         glyphs.set_word_margin(68);
@@ -1702,7 +1703,7 @@ mod test_glyph {
 
         let mut glyphs = GlyphIter2::new(TextPosition::new(0, 0), 0, r, cc.clone());
         glyphs.set_lf_breaks(true);
-        glyphs.set_text_wrap(TextWrap2::Shift);
+        glyphs.set_text_wrap(TextWrap::Shift);
         glyphs.set_left_margin(0);
         glyphs.set_right_margin(70);
         glyphs.set_word_margin(68);
@@ -1754,7 +1755,7 @@ mod test_glyph {
 
         let mut glyphs = GlyphIter2::new(TextPosition::new(0, 0), 0, r, cc.clone());
         glyphs.set_lf_breaks(true);
-        glyphs.set_text_wrap(TextWrap2::Shift);
+        glyphs.set_text_wrap(TextWrap::Shift);
         glyphs.set_left_margin(0);
         glyphs.set_right_margin(70);
         glyphs.set_word_margin(68);
@@ -1842,7 +1843,7 @@ mod test_glyph {
 
         let mut glyphs = GlyphIter2::new(TextPosition::new(0, 0), 0, r, cc.clone());
         glyphs.set_lf_breaks(true);
-        glyphs.set_text_wrap(TextWrap2::Shift);
+        glyphs.set_text_wrap(TextWrap::Shift);
         glyphs.set_left_margin(0);
         glyphs.set_right_margin(70);
         glyphs.set_word_margin(68);
