@@ -1,7 +1,6 @@
 use crate::grapheme::{RopeGraphemes, StrGraphemes};
 use crate::text_store::{Cursor, TextStore};
 use crate::{TextError, TextPosition, TextRange, upos_type};
-use log::debug;
 use ropey::{Rope, RopeSlice};
 use std::borrow::Cow;
 use std::cell::Cell;
@@ -485,23 +484,15 @@ impl TextStore for TextRope {
         pos: TextPosition,
         ch: char,
     ) -> Result<(TextRange, bool, Range<usize>), TextError> {
-        // quirk: normalization is necessary in insert_str and insert_char
-        // to get correct cursor changes.
-        // otoh remove must not normalize for the same reason.
-
         let (_, start_byte) = self.normalize(pos)?;
 
         let mut pos_byte = start_byte;
         let mut pos_char = self.text.try_byte_to_char(start_byte).expect("valid_bytes");
 
-        debug!("insert_char ch {:?} pos {:?}", ch, pos);
-
         let len = self.len_lines();
         if pos.x == 0 && (pos.y == len || pos.y == len - 1) {
             let normal = self.byte_to_pos(pos_byte).expect("valid-byte");
             if pos != normal {
-                debug!("autonewline pos {:?} vs normal {:?}", pos, normal);
-
                 self.text
                     .try_insert(pos_char, &self.newline)
                     .expect("valid_chars");
@@ -582,13 +573,6 @@ impl TextStore for TextRope {
             }
         };
 
-        debug!(
-            "  -> range {:?} zwj {} bytes {:?}",
-            insert_range,
-            zwj,
-            start_byte..pos_byte + ch.len_utf8()
-        );
-
         Ok((insert_range, zwj, start_byte..pos_byte + ch.len_utf8()))
     }
 
@@ -600,9 +584,6 @@ impl TextStore for TextRope {
         pos: TextPosition,
         txt: &str,
     ) -> Result<(TextRange, bool, Range<usize>), TextError> {
-        // quirk: normalization is necessary in insert_str and insert_char
-        // to get correct cursor changes.
-        // otoh remove must not normalize for the same reason.
         let (_, start_byte) = self.normalize(pos)?;
 
         let mut pos_byte = start_byte;
@@ -614,8 +595,6 @@ impl TextStore for TextRope {
         if pos.x == 0 && (pos.y == len || pos.y == len - 1) {
             let normal = self.byte_to_pos(pos_byte).expect("valid-byte");
             if pos != normal {
-                debug!("autonewline pos {:?} vs normal {:?}", pos, normal);
-
                 self.text
                     .try_insert(pos_char, &self.newline)
                     .expect("valid_chars");
@@ -697,13 +676,6 @@ impl TextStore for TextRope {
             }
         };
 
-        debug!(
-            "  -> range {:?} zwj {} bytes {:?}",
-            insert_range,
-            zwj,
-            start_byte..pos_byte + txt.len()
-        );
-
         Ok((insert_range, zwj, start_byte..pos_byte + txt.len()))
     }
 
@@ -714,10 +686,6 @@ impl TextStore for TextRope {
         &mut self,
         range: TextRange,
     ) -> Result<(String, (TextRange, Range<usize>)), TextError> {
-        // quirk: normalization is necessary in insert_str and insert_char
-        // to get correct cursor changes.
-        // otoh remove must not normalize for the same reason.
-
         let (_, start_byte_pos) = self.normalize(range.start)?;
         let (_, end_byte_pos) = self.normalize(range.end)?;
 
