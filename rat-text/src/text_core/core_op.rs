@@ -136,11 +136,7 @@ pub fn remove_next_char<Store: TextStore + Default>(
     } else if pos.y == len {
         return Ok(false);
     } else if pos.y == len - 1 && pos.x == core.line_width(pos.y)? {
-        if core.text.has_final_newline() {
-            TextRange::new(pos, (0, len))
-        } else {
-            return Ok(false);
-        }
+        TextRange::new(pos, (0, len))
     } else if pos.x == core.line_width(pos.y)? {
         TextRange::new(pos, (0, pos.y + 1))
     } else {
