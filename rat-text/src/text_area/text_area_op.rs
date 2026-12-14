@@ -15,37 +15,20 @@ pub fn insert_char(state: &mut TextAreaState, c: char) -> bool {
         && state.auto_quote
         && (c == '\'' || c == '"' || c == '`' || c == '<' || c == '[' || c == '(' || c == '{')
     {
-        let sel = state.selection();
-        insert_quotes(&mut state.value, sel, c).expect("valid_selection");
+        let selection = state.selection();
+        insert_quotes(&mut state.value, selection, c).expect("valid_selection");
         state.scroll_cursor_to_visible();
-        return true;
-    }
-
-    state
-        .value
-        .remove_str_range(state.selection())
-        .expect("valid_selection");
-
-    let pos = state.cursor();
-
-    // insert missing newline
-    if pos.x == 0
-        && pos.y != 0
-        && (pos.y == state.len_lines() || pos.y == state.len_lines().saturating_sub(1))
-        && !state.value.text().has_final_newline()
-    {
-        let anchor = state.value.anchor();
-        let cursor = state.value.cursor();
+    } else {
         state
             .value
-            .insert_str(pos, &state.newline)
+            .remove_str_range(state.selection())
+            .expect("valid_selection");
+        state
+            .value
+            .insert_char(state.cursor(), c)
             .expect("valid_cursor");
-        state.value.set_selection(anchor, cursor);
+        state.scroll_cursor_to_visible();
     }
-
-    state.value.insert_char(pos, c).expect("valid_cursor");
-    state.scroll_cursor_to_visible();
-
     true
 }
 
@@ -67,7 +50,6 @@ pub fn insert_tab(state: &mut TextAreaState) -> bool {
         core_op::insert_tab(&mut state.value, pos, state.expand_tabs, state.tab_width)
             .expect("valid_cursor");
         state.scroll_cursor_to_visible();
-
         true
     }
 }
@@ -99,7 +81,6 @@ pub fn insert_str(state: &mut TextAreaState, t: &str) -> bool {
         .insert_str(state.cursor(), t)
         .expect("valid_cursor");
     state.scroll_cursor_to_visible();
-
     true
 }
 
@@ -114,17 +95,14 @@ pub fn insert_newline(state: &mut TextAreaState) -> bool {
             .remove_str_range(state.selection())
             .expect("valid_selection");
     }
-
     state
         .value
         .insert_str(state.cursor(), &state.newline)
         .expect("valid_cursor");
-    // insert leading spaces
     if state.auto_indent {
         auto_indent(state);
     }
     state.scroll_cursor_to_visible();
-
     true
 }
 
