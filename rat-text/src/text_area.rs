@@ -1905,7 +1905,6 @@ impl TextAreaState {
 
 impl HasScreenCursor for TextAreaState {
     /// Cursor position on the screen.
-    #[allow(clippy::question_mark)]
     fn screen_cursor(&self) -> Option<(u16, u16)> {
         if self.is_focused() {
             if self.has_selection() {
@@ -2068,7 +2067,6 @@ impl TextAreaState {
 
 impl TextAreaState {
     /// Find the text-position for the widget-relative screen-position.
-    #[allow(clippy::needless_return)]
     pub fn relative_screen_to_pos(&self, scr_pos: (i16, i16)) -> Option<TextPosition> {
         let scr_pos = (
             scr_pos.0 + self.dark_offset.0 as i16,
@@ -2239,7 +2237,6 @@ impl TextAreaState {
     ///
     /// If the text-position is outside the rendered area,
     /// this will return None.
-    #[allow(clippy::explicit_counter_loop)]
     pub fn pos_to_relative_screen(&self, pos: impl Into<TextPosition>) -> Option<(i16, i16)> {
         let pos = pos.into();
         match self.text_wrap {
