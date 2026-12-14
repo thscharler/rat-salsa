@@ -1,3 +1,69 @@
+# 3.3.0
+
+## Highlights
+
+Several fixes when inserting suddenly joins a grapheme-cluster.
+This may actually shorten the resulting string and needs some
+minor breaking changes to handle correctly.
+
+The odd behavior in text-wrapping mode when inserting on the
+very last line is fixed. Inserting text on the very last line
+works nicely now.
+
+* break: TextStore::insert_char() and TextStore::insert_str() need
+  extra output for a ZWJ flag.
+* break: TextRange::expand() takes the same ZWJ flag as a new extra.
+* break: TextStore::has_final_newline() no longer necessary and
+  removed.
+
+* test: add more
+
+* feat: add is_empty() to Clipboard and impl for Option<&dyn Clipboard>.
+* feat: Glyph2 gets the desired end position and fills in the cache with
+  line-breaks up to the end-position. Solves the broken last line when
+  text-wrapping.
+
+* fix: move to format_num_pattern 1.0
+* fix: tab_width 0
+* fix: oob check fails in set_cursor()
+* fix: insert_char reverts cursor and anchor.
+* fix: better assertion text for TextRange.
+* fix: some composite operations didn't track change exactly.
+* fix: backspacing from virtual positions didn't work correctly.
+* fix: don't copy empty selections to clipboard.
+* fix: empty paste really should do nothing.
+
+## TextStore
+
+* feat/*break*: forward the newline convention to TextStore.
+  Let the TextStore handle any automatic inserts.
+* feat/fix: Make both TextStores comply fully and exactly to the
+  model `rows <= len_lines` & `cols <= line_width(r)`. Handle
+  all the edge cases and don't let implementation details bleed out.
+
+* fix: wrong comparison in TextRope::insert_str()
+* fix: don't add extra line if the text is empty.
+* fix: make normalize_row() and normalize() less of a hazard.
+* fix: line_graphemes() must not fail for rows == len
+* fix: TextRope: some codepoints can combine indefinitely, so
+  our tmp buffer is worthless. the line boundary should work though.
+* fix: TextStore::remove shouldn't change the given TextRange. Messes with Cursor.
+
+## TextCore
+
+* fix: TextCore::insert_str() adds fast path for empty strings.
+* fix: remove_next_char() at the very end panicked.
+* refactor: reformulate remove_next_char() and remove_prev_char()
+* fix: _remove_range() add fast path for empty removal.
+
+## TextInputMask
+
+* internal workings of text_input_mask public: Mask, MaskToken, EditDirection.
+* fix: match documentation and allow unicode above 255 unescaped.
+* fix: set_format_loc() now sets the locale correctly.
+* fix: format_num_pattern patterns can not be reused for MaskedInput. Add a translation layer.
+* fix: format() should return the format not the mask pattern.
+
 # 3.2.1
 
 * doc: fix
