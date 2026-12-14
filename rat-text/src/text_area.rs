@@ -1085,6 +1085,27 @@ struct TextOffset {
     y: upos_type,
 }
 
+// Screen definition.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct ScreenBounds {
+    /// start x for wrap
+    sub_x: upos_type,
+    /// row range
+    y: upos_type,
+    /// page def
+    page_height: upos_type,
+}
+
+impl ScreenBounds {
+    fn start_pos(&self) -> TextPosition {
+        TextPosition::new(self.sub_x, self.y)
+    }
+
+    fn end_pos(&self) -> TextPosition {
+        TextPosition::new(0, self.y + self.page_height)
+    }
+}
+
 impl TextAreaState {
     /// Current offset for scrolling.
     #[inline]
@@ -1990,21 +2011,16 @@ impl TextAreaState {
     // requires: stc_fill_screen_cache for this `scr` value.
     //
     // * scr: (sub_row_offset, offset_row, page_len)
-    fn stc_screen_row(
-        &self,
-        scr: (upos_type, upos_type, upos_type),
-        pos: TextPosition,
-    ) -> Option<upos_type> {
-        if pos < TextPosition::new(scr.0, scr.1) {
+    fn stc_screen_row(&self, scr: ScreenBounds, pos: TextPosition) -> Option<upos_type> {
+        if pos < scr.start_pos() {
             return None;
         }
 
         let line_breaks = self.value.cache().line_break.borrow();
-        let range_start = TextPosition::new(scr.0, scr.1);
-        let y2 = scr.1 + scr.2;
-        let range_end = TextPosition::new(0, min(y2, self.len_lines()));
+        let range_start = scr.start_pos();
+        let range_end = scr.end_pos();
 
-        let mut start_pos = TextPosition::new(scr.0, scr.1);
+        let mut start_pos = TextPosition::new(scr.sub_x, scr.y);
         let mut scr_row = 0;
         for (_key, cache) in line_breaks.range(range_start..range_end) {
             if pos < cache.start_pos {
@@ -2030,15 +2046,14 @@ impl TextAreaState {
     // * scr: (sub_row_offset, offset_row, page_len)
     fn stc_sub_row_offset(
         &self,
-        scr: (upos_type, upos_type, upos_type),
+        scr: ScreenBounds,
         mut scr_row: upos_type,
     ) -> (upos_type, upos_type) {
         let line_breaks = self.value.cache().line_break.borrow();
-        let range_start = TextPosition::new(scr.0, scr.1);
-        let y2 = scr.1 + scr.2;
-        let range_end = TextPosition::new(0, min(y2, self.len_lines()));
+        let range_start = scr.start_pos();
+        let range_end = scr.end_pos();
 
-        let mut start_pos = (scr.0, scr.1);
+        let mut start_pos = (scr.sub_x, scr.y);
         for (_key, cache) in line_breaks.range(range_start..range_end) {
             if scr_row == 0 {
                 return start_pos;
@@ -2283,13 +2298,18 @@ impl TextAreaState {
                     return None;
                 }
 
-                let page = self.rendered.height as upos_type;
-                let scr = (offset.sub_x, offset.y, page);
-                let y2 = scr.1 + scr.2;
-                self.fill_cache(0, scr.0, scr.1..min(y2, self.len_lines()));
+                let page_height = self.rendered.height as upos_type;
+                let scr = ScreenBounds {
+                    sub_x: offset.sub_x,
+                    y: offset.y,
+                    page_height,
+                };
+                let y2 = scr.y + scr.page_height;
+
+                self.fill_cache(0, scr.sub_x, scr.y..min(y2, self.len_lines()));
 
                 let (screen_y, start_pos) = if let Some(pos_row) = self.stc_screen_row(scr, pos) {
-                    if pos_row >= page {
+                    if pos_row >= page_height {
                         // beyond page
                         return None;
                     }
@@ -2578,9 +2598,14 @@ impl TextAreaState {
                     let page = self.rendered.height as upos_type;
 
                     // on visible or close by
-                    let scr = (0, offset.y.saturating_sub(page), 3 * page);
-                    let y2 = scr.1 + scr.2;
-                    self.fill_cache(0, scr.0, scr.1..min(y2, self.len_lines()));
+                    let scr = ScreenBounds {
+                        sub_x: 0,
+                        y: offset.y.saturating_sub(page),
+                        page_height: 3 * page,
+                    };
+
+                    let y2 = scr.y + scr.page_height;
+                    self.fill_cache(0, scr.sub_x, scr.y..min(y2, self.len_lines()));
 
                     if let Some(off_row) =
                         self.stc_screen_row(scr, TextPosition::new(offset.sub_x, offset.y))
@@ -2609,9 +2634,14 @@ impl TextAreaState {
                     }
 
                     // long jump. center position.
-                    let alt_scr = (0, goto_pos.y.saturating_sub(page), 3 * page);
-                    let y2 = alt_scr.1 + alt_scr.2;
-                    self.fill_cache(0, alt_scr.0, alt_scr.1..min(y2, self.len_lines()));
+                    let alt_scr = ScreenBounds {
+                        sub_x: 0,
+                        y: goto_pos.y.saturating_sub(page),
+                        page_height: 3 * page,
+                    };
+                    let y2 = alt_scr.y + alt_scr.page_height;
+                    self.fill_cache(0, alt_scr.sub_x, alt_scr.y..min(y2, self.len_lines()));
+
                     if let Some(alt_scr_row) = self.stc_screen_row(alt_scr, goto_pos) {
                         let noff_row = alt_scr_row.saturating_sub(page * 5 / 10);
                         let (nsub_row_offset, noy) = self.stc_sub_row_offset(alt_scr, noff_row);
