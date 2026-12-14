@@ -2634,8 +2634,8 @@ impl TextAreaState {
 
                     self.fill_cache(alt_scr.sub_x, alt_scr.y..alt_scr.y2(self.len_lines()));
 
-                    if let Some(alt_scr_row) = self.stc_screen_row(alt_scr, goto_pos) {
-                        let noff_row = alt_scr_row.saturating_sub(page * 5 / 10);
+                    if let Some(alt_goto_pos_row) = self.stc_screen_row(alt_scr, goto_pos) {
+                        let noff_row = alt_goto_pos_row.saturating_sub(page * 5 / 10);
                         let (nsub_row_offset, noy) = self.stc_sub_row_offset(alt_scr, noff_row);
                         self.set_offset((0, noy));
                         self.set_sub_row_offset(nsub_row_offset);
