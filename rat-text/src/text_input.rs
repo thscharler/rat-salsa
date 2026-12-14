@@ -19,7 +19,8 @@ use crate::core::core_op::*;
 use crate::core::{TextCore, TextString};
 use crate::cursor::{CursorType, cursor_type};
 use crate::event::{ReadOnly, TextBool, TextOutcome};
-use crate::glyph2::{Glyph2, TextWrap2};
+use crate::glyph2::Glyph2;
+use crate::text_area::TextWrap;
 use crate::text_store::TextStore;
 use crate::undo_buffer::{UndoBuffer, UndoEntry, UndoVec};
 use crate::{
@@ -1480,7 +1481,7 @@ impl RelocatableState for TextInputState {
 impl TextInputState {
     fn glyphs2(&self) -> impl Iterator<Item = Glyph2<'_>> {
         let (text_wrap, left_margin, right_margin, word_margin) = (
-            TextWrap2::Shift,
+            TextWrap::Shift,
             self.offset() as upos_type,
             self.offset() as upos_type + self.rendered.width as upos_type,
             self.offset() as upos_type + self.rendered.width as upos_type,

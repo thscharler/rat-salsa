@@ -1,4 +1,4 @@
-use crate::glyph2::TextWrap2;
+use crate::text_area::TextWrap;
 use crate::{TextPosition, TextRange, upos_type};
 #[cfg(not(debug_assertions))]
 use rustc_hash::FxBuildHasher;
@@ -19,7 +19,7 @@ type Map<K, V> = BTreeMap<K, V>;
 #[derive(Debug, Clone, Default)]
 pub struct Cache {
     /// Cache validity: wrapping mode
-    pub(crate) text_wrap: Cell<TextWrap2>,
+    pub(crate) text_wrap: Cell<TextWrap>,
     /// Cache validity: left shift
     pub(crate) shift_left: Cell<upos_type>,
     /// Cache validity: rendered text-width.
@@ -125,7 +125,7 @@ impl Cache {
     /// Remove stuff from the cache, that doesn't match the parameters.
     pub(crate) fn validate(
         &self,
-        text_wrap: TextWrap2,
+        text_wrap: TextWrap,
         shift_left: upos_type,
         screen_width: upos_type,
         screen_height: upos_type,
@@ -139,12 +139,12 @@ impl Cache {
         }
 
         match text_wrap {
-            TextWrap2::Shift => {
+            TextWrap::Shift => {
                 if self.shift_left.get() != shift_left {
                     self.line_start.borrow_mut().clear();
                 }
             }
-            TextWrap2::Hard | TextWrap2::Word => {
+            TextWrap::Hard | TextWrap::Word(_) => {
                 self.line_start.borrow_mut().clear();
                 if self.screen_width.get() != screen_width
                     || self.screen_height.get() != screen_height

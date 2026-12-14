@@ -1,8 +1,9 @@
 use crate::cache::{Cache, LineWidthCache};
 use crate::clipboard::Clipboard;
-use crate::glyph2::{GlyphIter2, TextWrap2};
+use crate::glyph2::GlyphIter2;
 use crate::grapheme::Grapheme;
 use crate::range_map::{RangeMap, expand_range_by, ranges_intersect, shrink_range_by};
+use crate::text_area::TextWrap;
 use crate::text_store::TextStore;
 use crate::undo_buffer::{StyleChange, TextPositionChange, UndoBuffer, UndoEntry, UndoOp};
 use crate::{TextError, TextPosition, TextRange, upos_type};
@@ -731,7 +732,7 @@ impl<Store: TextStore + Default> TextCore<Store> {
         sub_row_offset: upos_type,
         rows: Range<upos_type>,
         tab_width: u32,
-        text_wrap: TextWrap2,
+        text_wrap: TextWrap,
         ctrl_char: bool,
         left_margin: upos_type,
         right_margin: upos_type,
@@ -761,7 +762,7 @@ impl<Store: TextStore + Default> TextCore<Store> {
         sub_row_offset: upos_type,
         rows: Range<upos_type>,
         tab_width: u32,
-        text_wrap: TextWrap2,
+        text_wrap: TextWrap,
         ctrl_char: bool,
         left_margin: upos_type,
         right_margin: upos_type,

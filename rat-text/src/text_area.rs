@@ -7,7 +7,7 @@ use crate::_private::NonExhaustive;
 use crate::clipboard::{Clipboard, global_clipboard};
 use crate::cursor::{CursorType, cursor_type};
 use crate::event::{ReadOnly, TextBool, TextOutcome};
-use crate::glyph2::{GlyphIter2, TextWrap2};
+use crate::glyph2::GlyphIter2;
 use crate::text_core::TextCore;
 use crate::text_core::core_op;
 use crate::text_store::TextStore;
@@ -202,7 +202,7 @@ impl Clone for TextAreaState {
 }
 
 /// Text breaking.
-#[derive(Debug, Default, Clone, Copy)]
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum TextWrap {
     /// Don't break, shift text to the left.
@@ -1916,22 +1916,22 @@ impl RelocatableState for TextAreaState {
 
 impl TextAreaState {
     // validated text-wrap parameters.
-    fn text_wrap_2(&self, shift_left: upos_type) -> (TextWrap2, upos_type, upos_type, upos_type) {
+    fn text_wrap_2(&self, shift_left: upos_type) -> (TextWrap, upos_type, upos_type, upos_type) {
         match self.text_wrap {
             TextWrap::Shift => (
-                TextWrap2::Shift,
+                TextWrap::Shift,
                 shift_left,
                 shift_left + self.rendered.width as upos_type,
                 shift_left + self.rendered.width as upos_type,
             ),
             TextWrap::Hard => (
-                TextWrap2::Hard,
+                TextWrap::Hard,
                 0,
                 self.rendered.width as upos_type,
                 self.rendered.width as upos_type,
             ),
             TextWrap::Word(margin) => (
-                TextWrap2::Word,
+                TextWrap::Word(0),
                 0,
                 self.rendered.width as upos_type,
                 self.rendered.width.saturating_sub(margin) as upos_type,

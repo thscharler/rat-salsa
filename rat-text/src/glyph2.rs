@@ -1,4 +1,5 @@
 use crate::cache::{Cache, LineBreakCache, LineOffsetCache};
+use crate::text_area::TextWrap;
 use crate::text_store::SkipLine;
 use crate::{Grapheme, TextError, TextPosition, upos_type};
 use std::borrow::Cow;
@@ -95,18 +96,6 @@ impl<'a> Glyph2<'a> {
     }
 }
 
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
-pub(crate) enum TextWrap2 {
-    /// shift glyphs to the left and clip at right margin.
-    #[default]
-    Shift,
-    /// hard break text at right margin.
-    Hard,
-    /// word break the text.
-    Word,
-}
-
 pub(crate) struct GlyphIter2<'a, Graphemes> {
     iter: Graphemes,
     /// Sometimes one grapheme creates two glyphs.
@@ -136,7 +125,7 @@ pub(crate) struct GlyphIter2<'a, Graphemes> {
     /// Line-break enabled?
     lf_breaks: bool,
     /// Text-break enabled?
-    text_wrap: TextWrap2,
+    text_wrap: TextWrap,
     /// Left margin
     left_margin: upos_type,
     /// Right margin
@@ -220,7 +209,7 @@ where
 
     /// Handle text-breaks. Breaks the line and continues on the
     /// next screen line.
-    pub(crate) fn set_text_wrap(&mut self, text_wrap: TextWrap2) {
+    pub(crate) fn set_text_wrap(&mut self, text_wrap: TextWrap) {
         self.text_wrap = text_wrap;
     }
 
@@ -248,9 +237,9 @@ where
     /// Build cache before running the iterator.
     pub(crate) fn prepare(&mut self) -> Result<(), TextError> {
         match self.text_wrap {
-            TextWrap2::Shift => prepare_shift_clip(self),
-            TextWrap2::Hard => prepare_hard_wrap(self),
-            TextWrap2::Word => prepare_word_wrap(self),
+            TextWrap::Shift => prepare_shift_clip(self),
+            TextWrap::Hard => prepare_hard_wrap(self),
+            TextWrap::Word(_) => prepare_word_wrap(self),
         }
     }
 }
@@ -302,9 +291,9 @@ where
 
             // next glyph positioning
             let r = match self.text_wrap {
-                TextWrap2::Shift => shift_clip_next(self, glyph),
-                TextWrap2::Hard => wrap_next(self, glyph),
-                TextWrap2::Word => wrap_next(self, glyph),
+                TextWrap::Shift => shift_clip_next(self, glyph),
+                TextWrap::Hard => wrap_next(self, glyph),
+                TextWrap::Word(_) => wrap_next(self, glyph),
             };
 
             match r {

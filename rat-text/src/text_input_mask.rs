@@ -78,7 +78,8 @@ use crate::clipboard::{Clipboard, global_clipboard};
 use crate::core::{TextCore, TextString};
 use crate::cursor::{CursorType, cursor_type};
 use crate::event::{ReadOnly, TextBool, TextOutcome};
-use crate::glyph2::{Glyph2, GlyphIter2, TextWrap2};
+use crate::glyph2::{Glyph2, GlyphIter2};
+use crate::text_area::TextWrap;
 use crate::text_input::TextInputState;
 use crate::text_input_mask::mask_token::{EditDirection, Mask, MaskToken};
 use crate::text_input_mask::masked_graphemes::MaskedGraphemes;
@@ -2067,7 +2068,7 @@ impl MaskedInputState {
         it.set_tabs(0 /* no tabs */);
         it.set_show_ctrl(self.value.glyph_ctrl());
         it.set_lf_breaks(false);
-        it.set_text_wrap(TextWrap2::Shift);
+        it.set_text_wrap(TextWrap::Shift);
         it.set_left_margin(left_margin);
         it.set_right_margin(right_margin);
         it.set_word_margin(right_margin);
