@@ -428,6 +428,11 @@ impl TextStore for TextRope {
             return Err(TextError::ByteRangeInvalid(range.start, range.end));
         };
 
+        let test_pos = self.text.char_to_byte(self.text.byte_to_char(pos));
+        if pos != test_pos {
+            return Err(TextError::ByteIndexNotCharBoundary(pos));
+        }
+
         let r = RopeGraphemes::new_offset(range.start, s, pos - range.start)?;
 
         Ok(r)
