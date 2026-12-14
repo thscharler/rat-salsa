@@ -11,7 +11,7 @@ fn test_undo() {
         Some(Box::new(LocalClipboard::new())),
     );
 
-    s.set_text(TextRope::new_text("asdf\njklö\nqwer\nuiop\n"));
+    s.set_text(TextRope::new_text("asdf\njklö\nqwer\nuiop\n", "\n".into()));
     assert_eq!(s.text().string(), "asdf\njklö\nqwer\nuiop\n");
 
     s.insert_char(TextPosition::new(0, 1), 'x').unwrap();
@@ -72,7 +72,7 @@ fn test_undo2() {
         Some(Box::new(LocalClipboard::new())),
     );
 
-    s.set_text(TextRope::new_text("asdf\njklö\nqwer\nuiop\n"));
+    s.set_text(TextRope::new_text("asdf\njklö\nqwer\nuiop\n", "\n".into()));
     assert_eq!(s.text().string(), "asdf\njklö\nqwer\nuiop\n");
 
     s.insert_char(TextPosition::new(0, 1), 'x').unwrap();

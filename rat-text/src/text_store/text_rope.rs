@@ -8,31 +8,55 @@ use std::cmp::min;
 use std::ops::Range;
 
 /// Text store with a rope.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone)]
 pub struct TextRope {
     text: Rope,
+    // newline
+    newline: String,
     // minimum byte position changed since last reset.
     min_changed: Cell<Option<usize>>,
 }
 
+impl Default for TextRope {
+    fn default() -> Self {
+        #[cfg(windows)]
+        const LINE_ENDING: &str = "\r\n";
+
+        #[cfg(not(windows))]
+        const LINE_ENDING: &str = "\n";
+
+        Self {
+            text: Default::default(),
+            newline: LINE_ENDING.to_string(),
+            min_changed: Default::default(),
+        }
+    }
+}
+
 impl TextRope {
     /// New empty.
-    pub fn new() -> Self {
-        Self::default()
+    pub fn new(newline: &str) -> Self {
+        Self {
+            text: Default::default(),
+            newline: newline.to_string(),
+            min_changed: Default::default(),
+        }
     }
 
     /// New from string.
-    pub fn new_text(t: &str) -> Self {
+    pub fn new_text(t: &str, newline: &str) -> Self {
         Self {
             text: Rope::from_str(t),
+            newline: newline.into(),
             min_changed: Default::default(),
         }
     }
 
     /// New from rope.
-    pub fn new_rope(r: Rope) -> Self {
+    pub fn new_rope(r: Rope, newline: &str) -> Self {
         Self {
             text: r,
+            newline: newline.into(),
             min_changed: Default::default(),
         }
     }
@@ -89,6 +113,11 @@ impl TextStore for TextRope {
     /// a row other than `0`.
     fn is_multi_line(&self) -> bool {
         true
+    }
+
+    /// Line ending.
+    fn set_newline(&mut self, newline: &str) {
+        self.newline = newline.into();
     }
 
     /// Minimum byte position that has been changed

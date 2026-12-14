@@ -110,6 +110,19 @@ impl<Store: TextStore + Default> TextCore<Store> {
     pub fn wrap_ctrl(&self) -> bool {
         self.wrap_ctrl
     }
+
+    /// Set the newline convention.
+    ///
+    /// There is no auto-detection or conversion done for set_value().
+    ///
+    /// __Caution__
+    ///
+    /// If this doesn't match the line ending used in the text, you
+    /// may get text with mixed line endings.
+    #[inline]
+    pub fn set_newline(&mut self, newline: &str) {
+        self.text.set_newline(newline);
+    }
 }
 
 impl<Store: TextStore + Default> TextCore<Store> {

@@ -33,6 +33,9 @@ pub trait TextStore {
     /// Can store multi-line content?
     fn is_multi_line(&self) -> bool;
 
+    /// Set the standard line ending.
+    fn set_newline(&mut self, newline: &str);
+
     /// Is there a line-break at the end of the text?
     fn has_final_newline(&self) -> bool;
 

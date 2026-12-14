@@ -84,6 +84,9 @@ impl TextStore for TextString {
         false
     }
 
+    /// Line ending.
+    fn set_newline(&mut self, _newline: &str) {}
+
     fn has_final_newline(&self) -> bool {
         true
     }

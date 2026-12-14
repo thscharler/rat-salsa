@@ -700,6 +700,7 @@ impl TextAreaState {
     #[inline]
     pub fn set_newline(&mut self, br: impl Into<String>) {
         self.newline = br.into();
+        self.value.set_newline(&self.newline);
     }
 
     /// Line ending used for insert.
@@ -1285,7 +1286,8 @@ impl TextAreaState {
         self.set_sub_row_offset(0);
         self.set_move_col(None);
 
-        self.value.set_text(TextRope::new_text(s.as_ref()));
+        self.value
+            .set_text(TextRope::new_text(s.as_ref(), &self.newline));
     }
 
     /// Copy of the text-value.
@@ -1304,7 +1306,7 @@ impl TextAreaState {
         self.set_sub_row_offset(0);
         self.set_move_col(None);
 
-        self.value.set_text(TextRope::new_rope(r));
+        self.value.set_text(TextRope::new_rope(r, &self.newline));
     }
 
     /// Access the underlying rope.
