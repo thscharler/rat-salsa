@@ -120,7 +120,7 @@ impl TextRope {
     fn has_final_newline(&self) -> bool {
         if cfg!(feature = "unicode_lines") {
             let len = self.text.len_bytes();
-            if len > 3 {
+            if len >= 3 {
                 match (
                     self.text.get_byte(len - 3).expect("valid_pos"),
                     self.text.get_byte(len - 2).expect("valid_pos"),
@@ -130,14 +130,32 @@ impl TextRope {
                     | (_, _, b'\r')
                     | (_, _, 0x0c)
                     | (_, _, 0x0b)
-                    | (_, _, 0x85)
+                    | (_, 0xC2, 0x85)
                     | (0xE2, 0x80, 0xA8)
                     | (0xE2, 0x80, 0xA9) => true,
                     _ => false,
                 }
-            } else if len > 0 {
+            } else if len >= 2 {
+                match (
+                    self.text.get_byte(len - 2).expect("valid_pos"),
+                    self.text.get_byte(len - 1).expect("valid_pos"),
+                ) {
+                    (_, b'\n') | (_, b'\r') | (_, 0x0c) | (_, 0x0b) | (0xC2, 0x85) => true,
+                    _ => false,
+                }
+            } else if len >= 1 {
                 match self.text.get_byte(len - 1).expect("valid_pos") {
-                    b'\n' | b'\r' | 0x0c | 0x0b | 0x85 => true,
+                    b'\n' | b'\r' | 0x0c | 0x0b => true,
+                    _ => false,
+                }
+            } else {
+                false
+            }
+        } else if cfg!(feature = "cr_lines") {
+            let len = self.text.len_bytes();
+            if len >= 1 {
+                match self.text.get_byte(len - 1).expect("valid_pos") {
+                    b'\n' | b'\r' => true,
                     _ => false,
                 }
             } else {
@@ -145,9 +163,9 @@ impl TextRope {
             }
         } else {
             let len = self.text.len_bytes();
-            if len > 0 {
+            if len >= 1 {
                 match self.text.get_byte(len - 1).expect("valid_pos") {
-                    b'\n' | b'\r' => true,
+                    b'\n' => true,
                     _ => false,
                 }
             } else {
@@ -547,7 +565,11 @@ impl TextStore for TextRope {
 
             if let Some(prev_ch) = prev_ch {
                 if prev_ch == '\r' {
-                    TextRange::new(pos, pos)
+                    if cfg!(feature = "cr_lines") || cfg!(feature = "unicode_lines") {
+                        TextRange::new(pos, pos)
+                    } else {
+                        TextRange::new(pos, (0, pos.y + 1))
+                    }
                 } else {
                     TextRange::new(pos, (0, pos.y + 1))
                 }
@@ -563,10 +585,18 @@ impl TextStore for TextRope {
                 if next_ch == '\n' {
                     TextRange::new(pos, pos)
                 } else {
-                    TextRange::new(pos, (0, pos.y + 1))
+                    if cfg!(feature = "cr_lines") || cfg!(feature = "unicode_lines") {
+                        TextRange::new(pos, (0, pos.y + 1))
+                    } else {
+                        TextRange::new(pos, (pos.x + 1, pos.y))
+                    }
                 }
             } else {
-                TextRange::new(pos, (0, pos.y + 1))
+                if cfg!(feature = "cr_lines") || cfg!(feature = "unicode_lines") {
+                    TextRange::new(pos, (0, pos.y + 1))
+                } else {
+                    TextRange::new(pos, (pos.x + 1, pos.y))
+                }
             }
         } else if cfg!(feature = "unicode_lines")
             && (ch == '\u{000C}'
@@ -634,9 +664,7 @@ impl TextStore for TextRope {
         let mut line_count = 0;
         let mut last_linebreak_idx = 0;
         for c in StrGraphemes::new(0, txt) {
-            let test = if cfg!(feature = "cr_lines") {
-                c == "\r" || c == "\n" || c == "\r\n"
-            } else if cfg!(feature = "unicode_lines") {
+            let test = if cfg!(feature = "unicode_lines") {
                 c == "\r"
                     || c == "\n"
                     || c == "\r\n"
@@ -645,6 +673,8 @@ impl TextStore for TextRope {
                     || c == "\u{0085}"
                     || c == "\u{2028}"
                     || c == "\u{2029}"
+            } else if cfg!(feature = "cr_lines") {
+                c == "\r" || c == "\n" || c == "\r\n"
             } else {
                 c == "\n" || c == "\r\n"
             };

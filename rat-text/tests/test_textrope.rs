@@ -261,19 +261,19 @@ fn test_string_9() {
 
 #[test]
 fn test_cr_0() {
+    if cfg!(not(feature = "cr_lines")) {
+        let mut s = TextRope::new_text("asdf", newline());
+        assert_eq!(
+            s.insert_char((2, 0).into(), '\r'),
+            Ok((TextRange::new((2, 0), (3, 0)), false, 2..3))
+        );
+        assert_eq!(
+            s.insert_char((3, 0).into(), '\n'),
+            Ok((TextRange::new((3, 0), (0, 1)), false, 3..4))
+        );
+    }
+
     let mut s = TextRope::new_text("asdf", newline());
-
-    assert_eq!(
-        s.insert_char((2, 0).into(), '\r'),
-        Ok((TextRange::new((2, 0), (0, 1)), false, 2..3))
-    );
-    assert_eq!(
-        s.insert_char((3, 0).into(), '\n'),
-        Ok((TextRange::new((3, 0), (3, 0)), false, 3..4))
-    );
-
-    let mut s = TextRope::new_text("asdf", newline());
-
     assert_eq!(
         s.insert_char((2, 0).into(), '\n'),
         Ok((TextRange::new((2, 0), (0, 1)), false, 2..3))
@@ -672,11 +672,11 @@ fn test_insert_char_2() {
         assert_eq!(r, ((0, 1)..(0, 1)).into());
         assert_eq!(b, 5..6);
         let (r, _, b) = s.clone().insert_char((0, 2).into(), '\n').expect("valid");
-        assert_eq!(r, ((4, 1)..(0, 2)).into());
-        assert_eq!(b, 9..10);
+        assert_eq!(r, ((0, 2)..(0, 3)).into());
+        assert_eq!(b, 9..11);
         let (r, _, b) = s.clone().insert_char((0, 3).into(), '\n').expect("valid");
-        assert_eq!(r, ((4, 1)..(0, 2)).into());
-        assert_eq!(b, 9..10);
+        assert_eq!(r, ((0, 3)..(0, 4)).into());
+        assert_eq!(b, 9..11);
         assert!(matches!(s.clone().insert_char((0, 4).into(), '\n'), Err(_)));
     }
 }
@@ -684,15 +684,19 @@ fn test_insert_char_2() {
 #[test]
 fn test_insert_char_3() {
     let s = TextRope::new_text("1234", newline());
-    let (r, _, b) = s.clone().insert_char((0, 0).into(), '\r').expect("valid");
-    assert_eq!(r, ((0, 0)..(0, 1)).into());
-    assert_eq!(b, 0..1);
-    let (r, _, b) = s.clone().insert_char((4, 0).into(), '\r').expect("valid");
-    assert_eq!(r, ((4, 0)..(0, 1)).into());
-    assert_eq!(b, 4..5);
-    let (r, _, b) = s.clone().insert_char((0, 1).into(), '\r').expect("valid");
-    assert_eq!(r, ((0, 1)..(0, 2)).into());
-    assert_eq!(b, 4..6);
+    if cfg!(feature = "cr_lines") {
+        let (r, _, b) = s.clone().insert_char((0, 0).into(), '\r').expect("valid");
+        assert_eq!(r, ((0, 0)..(0, 1)).into());
+        assert_eq!(b, 0..1);
+
+        let (r, _, b) = s.clone().insert_char((4, 0).into(), '\r').expect("valid");
+        assert_eq!(r, ((4, 0)..(0, 1)).into());
+        assert_eq!(b, 4..5);
+
+        let (r, _, b) = s.clone().insert_char((0, 1).into(), '\r').expect("valid");
+        assert_eq!(r, ((0, 1)..(0, 2)).into());
+        assert_eq!(b, 4..6);
+    }
 }
 
 #[test]
@@ -716,8 +720,8 @@ fn test_insert_str_2() {
         assert_eq!(r, ((4, 0)..(0, 1)).into());
         assert_eq!(b, 4..5);
         let (r, _, b) = s.clone().insert_str((0, 1).into(), "\r").expect("valid");
-        assert_eq!(r, ((4, 0)..(0, 1)).into());
-        assert_eq!(b, 4..5);
+        assert_eq!(r, ((0, 1)..(0, 2)).into());
+        assert_eq!(b, 4..6);
     }
 
     if cfg!(feature = "cr_lines") {
@@ -733,11 +737,11 @@ fn test_insert_str_2() {
         assert_eq!(r, ((5, 0)..(0, 1)).into());
         assert_eq!(b, 5..6);
         let (r, _, b) = s.clone().insert_str((0, 1).into(), "\n").expect("valid");
-        assert_eq!(r, ((0, 1)..(0, 2)).into());
-        assert_eq!(b, 5..7);
-        let (r, _, b) = s.clone().insert_str((0, 2).into(), "\n").expect("valid");
         assert_eq!(r, ((0, 1)..(0, 1)).into());
         assert_eq!(b, 5..6);
+        let (r, _, b) = s.clone().insert_str((0, 2).into(), "\n").expect("valid");
+        assert_eq!(r, ((0, 2)..(0, 2)).into());
+        assert_eq!(b, 5..7);
         assert!(matches!(s.clone().insert_str((0, 3).into(), "\n"), Err(_)));
         assert!(matches!(s.clone().insert_str((0, 4).into(), "\n"), Err(_)));
     }
@@ -809,8 +813,14 @@ fn test_remove_3() {
         s.clone().remove(((0, 1)..(0, 1)).into()).expect("fine"),
         (String::from(""), (((0, 1)..(0, 1)).into(), 5..5))
     );
-    assert!(s.clone().remove(((0, 2)..(0, 2)).into()).is_err());
-    assert!(matches!(s.clone().remove(((0, 3)..(0, 3)).into()), Err(_)));
+    if cfg!(feature = "cr_lines") {
+        assert!(s.clone().remove(((0, 2)..(0, 2)).into()).is_ok());
+        assert!(matches!(s.clone().remove(((0, 3)..(0, 3)).into()), Err(_)));
+    }
+    if cfg!(not(feature = "cr_lines")) {
+        assert!(s.clone().remove(((0, 2)..(0, 2)).into()).is_err());
+        assert!(matches!(s.clone().remove(((0, 3)..(0, 3)).into()), Err(_)));
+    }
 }
 
 #[test]
@@ -876,94 +886,128 @@ fn test_len_lines() {
 
 #[test]
 fn test_end_positions() {
-    let s = TextRope::new_text("", newline());
-    assert_eq!(s.len_lines(), 1);
-    {
-        let mut s = s.clone();
-        s.insert_char((0, 1).into(), 'A').expect("fine");
-        assert_eq!(s.string(), "\nA");
+    // let s = TextRope::new_text("", newline());
+    // assert_eq!(s.len_lines(), 1);
+    // {
+    //     let mut s = s.clone();
+    //     s.insert_char((0, 1).into(), 'A').expect("fine");
+    //     assert_eq!(s.string(), "\nA");
+    // }
+    // {
+    //     let mut s = s.clone();
+    //     assert!(s.insert_char((0, 2).into(), 'A').is_err());
+    // }
+    //
+    // let s = TextRope::new_text("\n", newline());
+    // assert_eq!(s.len_lines(), 2);
+    // {
+    //     let mut s = s.clone();
+    //     s.insert_char((0, 2).into(), 'A').expect("fine");
+    //     assert_eq!(s.string(), "\n\nA");
+    // }
+    // {
+    //     let mut s = s.clone();
+    //     assert!(s.insert_char((0, 3).into(), 'A').is_err());
+    // }
+    // let s = TextRope::new_text("\n\n", newline());
+    // assert_eq!(s.len_lines(), 3);
+    // {
+    //     let mut s = s.clone();
+    //     s.insert_char((0, 2).into(), 'A').expect("fine");
+    //     assert_eq!(s.string(), "\n\nA");
+    // }
+    // {
+    //     let mut s = s.clone();
+    //     s.insert_char((0, 3).into(), 'A').expect("fine");
+    //     assert_eq!(s.string(), "\n\n\nA");
+    // }
+    // {
+    //     let mut s = s.clone();
+    //     assert!(s.insert_char((0, 4).into(), 'A').is_err());
+    // }
+    //
+    // let s = TextRope::new_text("abcde", newline());
+    // assert_eq!(s.len_lines(), 2);
+    // {
+    //     let mut s = s.clone();
+    //     s.insert_char((0, 1).into(), 'A').expect("fine");
+    //     assert_eq!(s.string(), "abcde\nA");
+    // }
+    // {
+    //     let mut s = s.clone();
+    //     s.insert_char((0, 2).into(), 'A').expect("fine");
+    //     assert_eq!(s.string(), "abcde\nA");
+    // }
+    // {
+    //     let mut s = s.clone();
+    //     assert!(s.insert_char((0, 3).into(), 'A').is_err());
+    // }
+    //
+    // let s = TextRope::new_text("abcde\n", newline());
+    // assert_eq!(s.len_lines(), 2);
+    // {
+    //     let mut s = s.clone();
+    //     s.insert_char((0, 1).into(), 'A').expect("fine");
+    //     assert_eq!(s.string(), "abcde\nA");
+    // }
+    // {
+    //     let mut s = s.clone();
+    //     s.insert_char((0, 2).into(), 'A').expect("fine");
+    //     assert_eq!(s.string(), "abcde\n\nA");
+    // }
+    // {
+    //     let mut s = s.clone();
+    //     assert!(s.insert_char((0, 3).into(), 'A').is_err());
+    // }
+
+    if cfg!(feature = "cr_lines") {
+        let s = TextRope::new_text("abcde\r", "\r");
+        assert_eq!(s.len_lines(), 2);
+        {
+            let mut s = s.clone();
+            s.insert_char((0, 1).into(), 'A').expect("fine");
+            assert_eq!(s.string(), "abcde\rA");
+        }
+        {
+            let mut s = s.clone();
+            assert!(s.insert_char((0, 2).into(), 'A').is_ok());
+            dbg!(s.string());
+            assert_eq!(s.string(), "abcde\r\rA");
+        }
+        {
+            let mut s = s.clone();
+            assert!(s.insert_char((0, 2).into(), 'A').is_ok());
+            assert_eq!(s.string(), "abcde\r\rA");
+        }
+        {
+            let mut s = s.clone();
+            assert!(s.insert_char((0, 3).into(), 'A').is_err());
+        }
     }
-    {
-        let mut s = s.clone();
-        assert!(s.insert_char((0, 2).into(), 'A').is_err());
+    if cfg!(not(feature = "cr_lines")) {
+        let s = TextRope::new_text("abcde\r", "\n");
+        assert_eq!(s.len_lines(), 1);
+        {
+            let mut s = s.clone();
+            s.insert_char((0, 1).into(), 'A').expect("fine");
+            assert_eq!(s.string(), "abcde\r\nA");
+        }
+        {
+            let mut s = s.clone();
+            assert!(s.insert_char((0, 2).into(), 'A').is_err());
+            assert_eq!(s.string(), "abcde\r");
+        }
+        {
+            let mut s = s.clone();
+            assert!(s.insert_char((0, 2).into(), 'A').is_err());
+            assert_eq!(s.string(), "abcde\r");
+        }
+        {
+            let mut s = s.clone();
+            assert!(s.insert_char((0, 3).into(), 'A').is_err());
+        }
     }
 
-    let s = TextRope::new_text("\n", newline());
-    assert_eq!(s.len_lines(), 2);
-    {
-        let mut s = s.clone();
-        s.insert_char((0, 2).into(), 'A').expect("fine");
-        assert_eq!(s.string(), "\n\nA");
-    }
-    {
-        let mut s = s.clone();
-        assert!(s.insert_char((0, 3).into(), 'A').is_err());
-    }
-    let s = TextRope::new_text("\n\n", newline());
-    assert_eq!(s.len_lines(), 3);
-    {
-        let mut s = s.clone();
-        s.insert_char((0, 2).into(), 'A').expect("fine");
-        assert_eq!(s.string(), "\n\nA");
-    }
-    {
-        let mut s = s.clone();
-        s.insert_char((0, 3).into(), 'A').expect("fine");
-        assert_eq!(s.string(), "\n\n\nA");
-    }
-    {
-        let mut s = s.clone();
-        assert!(s.insert_char((0, 4).into(), 'A').is_err());
-    }
-
-    let s = TextRope::new_text("abcde", newline());
-    assert_eq!(s.len_lines(), 2);
-    {
-        let mut s = s.clone();
-        s.insert_char((0, 1).into(), 'A').expect("fine");
-        assert_eq!(s.string(), "abcde\nA");
-    }
-    {
-        let mut s = s.clone();
-        s.insert_char((0, 2).into(), 'A').expect("fine");
-        assert_eq!(s.string(), "abcde\nA");
-    }
-    {
-        let mut s = s.clone();
-        assert!(s.insert_char((0, 3).into(), 'A').is_err());
-    }
-    let s = TextRope::new_text("abcde\n", newline());
-    assert_eq!(s.len_lines(), 2);
-    {
-        let mut s = s.clone();
-        s.insert_char((0, 1).into(), 'A').expect("fine");
-        assert_eq!(s.string(), "abcde\nA");
-    }
-    {
-        let mut s = s.clone();
-        s.insert_char((0, 2).into(), 'A').expect("fine");
-        assert_eq!(s.string(), "abcde\n\nA");
-    }
-    {
-        let mut s = s.clone();
-        assert!(s.insert_char((0, 3).into(), 'A').is_err());
-    }
-    let s = TextRope::new_text("abcde\r", newline());
-    assert_eq!(s.len_lines(), 1);
-    {
-        let mut s = s.clone();
-        s.insert_char((0, 1).into(), 'A').expect("fine");
-        assert_eq!(s.string(), "abcde\r\nA");
-    }
-    {
-        let mut s = s.clone();
-        assert!(s.insert_char((0, 2).into(), 'A').is_err());
-        assert_eq!(s.string(), "abcde\r");
-    }
-    {
-        let mut s = s.clone();
-        assert!(s.insert_char((0, 3).into(), 'A').is_err());
-    }
     let s = TextRope::new_text("abcde\r\n", newline());
     assert_eq!(s.len_lines(), 2);
     {

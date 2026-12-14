@@ -80,9 +80,7 @@ impl<'a> Grapheme<'a> {
     #[inline]
     #[allow(clippy::nonminimal_bool)]
     pub fn is_line_break(&self) -> bool {
-        if cfg!(feature = "cr_lines") {
-            self.grapheme == "\r" || self.grapheme == "\n" || self.grapheme == "\r\n"
-        } else if cfg!(feature = "unicode_lines") {
+        if cfg!(feature = "unicode_lines") {
             self.grapheme == "\r"
                 || self.grapheme == "\n"
                 || self.grapheme == "\r\n"
@@ -92,6 +90,8 @@ impl<'a> Grapheme<'a> {
                 || self.grapheme == "\u{0085}"
                 || self.grapheme == "\u{2028}"
                 || self.grapheme == "\u{2029}"
+        } else if cfg!(feature = "cr_lines") {
+            self.grapheme == "\r" || self.grapheme == "\n" || self.grapheme == "\r\n"
         } else {
             self.grapheme == "\n" || self.grapheme == "\r\n"
         }
