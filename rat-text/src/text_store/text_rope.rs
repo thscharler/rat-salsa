@@ -484,10 +484,10 @@ impl TextStore for TextRope {
         pos: TextPosition,
         ch: char,
     ) -> Result<(TextRange, bool, Range<usize>), TextError> {
-        let (_, start_byte) = self.normalize(pos)?;
+        let (start_char_pos, start_byte_pos) = self.validate_pos(pos)?;
 
-        let mut pos_byte = start_byte;
-        let mut pos_char = self.text.try_byte_to_char(start_byte).expect("valid_bytes");
+        let mut byte_pos = start_byte_pos;
+        let mut char_pos = start_char_pos;
 
         let len = self.len_lines();
         if pos.x == 0 && (pos.y == len || pos.y == len - 1) {
@@ -573,7 +573,7 @@ impl TextStore for TextRope {
             }
         };
 
-        Ok((insert_range, zwj, start_byte..pos_byte + ch.len_utf8()))
+        Ok((insert_range, zwj, start_byte_pos..byte_pos + ch.len_utf8()))
     }
 
     /// Insert a text str at the given position.
@@ -584,7 +584,7 @@ impl TextStore for TextRope {
         pos: TextPosition,
         txt: &str,
     ) -> Result<(TextRange, bool, Range<usize>), TextError> {
-        let (_, start_byte) = self.normalize(pos)?;
+        let (start_char_pos, start_byte_pos) = self.validate_pos(pos)?;
 
         let mut pos_byte = start_byte;
         let mut pos_char = self.text.try_byte_to_char(start_byte).expect("valid_bytes");
@@ -676,7 +676,7 @@ impl TextStore for TextRope {
             }
         };
 
-        Ok((insert_range, zwj, start_byte..pos_byte + txt.len()))
+        Ok((insert_range, zwj, start_byte_pos..byte_pos + txt.len()))
     }
 
     /// Remove the given text range.
@@ -686,8 +686,8 @@ impl TextStore for TextRope {
         &mut self,
         range: TextRange,
     ) -> Result<(String, (TextRange, Range<usize>)), TextError> {
-        let (_, start_byte_pos) = self.normalize(range.start)?;
-        let (_, end_byte_pos) = self.normalize(range.end)?;
+        let (start_char_pos, start_byte_pos) = self.validate_pos(range.start)?;
+        let (end_char_pos, end_byte_pos) = self.validate_pos(range.end)?;
 
         self.invalidate(start_byte_pos);
 
