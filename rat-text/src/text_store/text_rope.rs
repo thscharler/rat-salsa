@@ -108,6 +108,34 @@ impl TextRope {
             Ok((char_pos, pos_byte.start))
         }
     }
+
+    #[inline]
+    fn has_final_newline(&self) -> bool {
+        let len = self.text.len_bytes();
+        if len > 3 {
+            match (
+                self.text.get_byte(len - 3).expect("valid_pos"),
+                self.text.get_byte(len - 2).expect("valid_pos"),
+                self.text.get_byte(len - 1).expect("valid_pos"),
+            ) {
+                (_, _, b'\n')
+                | (_, _, b'\r')
+                | (_, _, 0x0c)
+                | (_, _, 0x0b)
+                | (_, _, 0x85)
+                | (0xE2, 0x80, 0xA8)
+                | (0xE2, 0x80, 0xA9) => true,
+                _ => false,
+            }
+        } else if len > 0 {
+            match self.text.get_byte(len - 1).expect("valid_pos") {
+                b'\n' | b'\r' | 0x0c | 0x0b | 0x85 => true,
+                _ => false,
+            }
+        } else {
+            false
+        }
+    }
 }
 
 impl TextStore for TextRope {
@@ -435,34 +463,6 @@ impl TextStore for TextRope {
             Ok(len)
         } else {
             Ok(0)
-        }
-    }
-
-    #[inline]
-    fn has_final_newline(&self) -> bool {
-        let len = self.text.len_bytes();
-        if len > 3 {
-            match (
-                self.text.get_byte(len - 3).expect("valid_pos"),
-                self.text.get_byte(len - 2).expect("valid_pos"),
-                self.text.get_byte(len - 1).expect("valid_pos"),
-            ) {
-                (_, _, b'\n')
-                | (_, _, b'\r')
-                | (_, _, 0x0c)
-                | (_, _, 0x0b)
-                | (_, _, 0x85)
-                | (0xE2, 0x80, 0xA8)
-                | (0xE2, 0x80, 0xA9) => true,
-                _ => false,
-            }
-        } else if len > 0 {
-            match self.text.get_byte(len - 1).expect("valid_pos") {
-                b'\n' | b'\r' | 0x0c | 0x0b | 0x85 => true,
-                _ => false,
-            }
-        } else {
-            false
         }
     }
 

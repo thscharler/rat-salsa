@@ -87,10 +87,6 @@ impl TextStore for TextString {
     /// Line ending.
     fn set_newline(&mut self, _newline: &str) {}
 
-    fn has_final_newline(&self) -> bool {
-        true
-    }
-
     /// Number of lines.
     #[inline]
     fn len_lines(&self) -> upos_type {

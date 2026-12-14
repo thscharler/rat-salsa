@@ -36,9 +36,6 @@ pub trait TextStore {
     /// Set the standard line ending.
     fn set_newline(&mut self, newline: &str);
 
-    /// Is there a line-break at the end of the text?
-    fn has_final_newline(&self) -> bool;
-
     /// Number of lines.
     ///
     /// This counts the number of newline '\n' and adds one
