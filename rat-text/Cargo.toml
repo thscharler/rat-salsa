@@ -16,14 +16,13 @@ workspace = true
 
 [features]
 default = []
-cr_lines = ["ropey/cr_lines"]
-unicode_lines = ["ropey/unicode_lines"]
-# setup cli-clipboard.
+cr_lines = ["ropey/cr_lines", "ropey/simd"]
+unicode_lines = ["ropey/unicode_lines", "ropey/simd"]
 cli-clipboard = ["dep:cli-clipboard"]
 
 [dependencies]
 log = "0.4"
-ropey = "1.6.1"
+ropey = { version = "1.6.1", default-features = false, features = ["simd"] }
 iset = "0.3"
 pure-rust-locales = "0.8"
 unicode-segmentation = "1.11"
