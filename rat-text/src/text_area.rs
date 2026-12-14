@@ -525,15 +525,15 @@ fn render_text_area(
         return;
     }
 
-    let (shift_left, sub_row_offset, start_row) = state.clean_offset();
-    let page_rows = start_row
+    let offset = state.clean_offset();
+    let page_rows = offset.y
         ..min(
-            start_row + state.inner.height as upos_type,
+            offset.y + state.inner.height as upos_type,
             state.value.len_lines(),
         );
     let page_bytes = state
         .try_bytes_at_range(TextRange::new(
-            (sub_row_offset, page_rows.start),
+            (offset.sub_row, page_rows.start),
             (0, page_rows.end),
         ))
         .expect("valid_rows");
@@ -543,7 +543,7 @@ fn render_text_area(
 
     let mut screen_pos = (0, 0);
     for g in state
-        .glyphs2(shift_left, sub_row_offset, page_rows)
+        .glyphs2(offset.x, offset.sub_row, page_rows)
         .expect("valid_offset")
     {
         // relative screen-pos of the glyph
@@ -1073,6 +1073,13 @@ impl TextAreaState {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct TextOffset {
+    x: upos_type,
+    sub_row: upos_type,
+    y: upos_type,
+}
+
 impl TextAreaState {
     /// Current offset for scrolling.
     #[inline]
@@ -1125,23 +1132,41 @@ impl TextAreaState {
     /// all trimmed to upos_type. sub_row_offset will only have a value if
     /// there is some text-wrapping active. hscroll.offset will only have
     /// an offset if there is *no* text-wrapping active.
-    fn clean_offset(&self) -> (upos_type, upos_type, upos_type) {
-        let ox = self.hscroll.offset as upos_type;
-        let mut oy = self.vscroll.offset as upos_type;
+    fn clean_offset(&self) -> TextOffset {
+        let mut offset = TextOffset {
+            x: 0,
+            sub_row: 0,
+            y: 0,
+        };
+
+        offset.x = self.hscroll.offset as upos_type;
+        offset.y = self.vscroll.offset as upos_type;
 
         // reset invalid offset
-        if oy >= self.len_lines() {
-            oy = 0;
+        if offset.y >= self.len_lines() {
+            offset.y = 0;
         }
 
         match self.text_wrap {
-            TextWrap::Shift => (ox, 0, oy),
+            TextWrap::Shift => TextOffset {
+                x: offset.x,
+                sub_row: 0,
+                y: offset.y,
+            },
             TextWrap::Hard | TextWrap::Word(_) => {
                 // sub_row_offset can be any value. limit somewhat.
-                if let Ok(max_col) = self.try_line_width(oy) {
-                    (0, min(self.sub_row_offset, max_col), oy)
+                if let Ok(max_col) = self.try_line_width(offset.y) {
+                    TextOffset {
+                        x: 0,
+                        y: offset.y,
+                        sub_row: min(self.sub_row_offset, max_col),
+                    }
                 } else {
-                    (0, 0, oy)
+                    TextOffset {
+                        x: 0,
+                        y: offset.y,
+                        sub_row: 0,
+                    }
                 }
             }
         }
@@ -2045,9 +2070,9 @@ impl TextAreaState {
 
         match self.text_wrap {
             TextWrap::Shift => {
-                let (ox, _, oy) = self.clean_offset();
+                let offset = self.clean_offset();
 
-                if oy >= self.len_lines() {
+                if offset.y >= self.len_lines() {
                     return None;
                 }
 
@@ -2055,29 +2080,29 @@ impl TextAreaState {
                     // before the first visible line. fall back to col 0.
                     return Some(TextPosition::new(
                         0,
-                        oy.saturating_add_signed(scr_pos.1 as ipos_type),
+                        offset.y.saturating_add_signed(scr_pos.1 as ipos_type),
                     ));
-                } else if (oy + scr_pos.1 as upos_type) >= self.len_lines() {
+                } else if (offset.y + scr_pos.1 as upos_type) >= self.len_lines() {
                     // after the last visible line. fall back to col 0.
                     return Some(TextPosition::new(0, self.len_lines().saturating_sub(1)));
                 }
 
-                let pos_y = oy + scr_pos.1 as upos_type;
+                let pos_y = offset.y + scr_pos.1 as upos_type;
 
                 if scr_pos.0 < 0 {
                     return Some(TextPosition::new(
-                        ox.saturating_add_signed(scr_pos.0 as ipos_type),
+                        offset.x.saturating_add_signed(scr_pos.0 as ipos_type),
                         pos_y,
                     ));
                 } else if scr_pos.0 as u16 >= self.rendered.width {
                     return Some(TextPosition::new(
-                        min(ox + scr_pos.0 as upos_type, self.line_width(pos_y)),
+                        min(offset.x + scr_pos.0 as upos_type, self.line_width(pos_y)),
                         pos_y,
                     ));
                 } else {
                     let mut start_pos = TextPosition::new(0, pos_y);
                     for g in self
-                        .glyphs2(ox, 0, pos_y..min(pos_y + 1, self.len_lines()))
+                        .glyphs2(offset.x, 0, pos_y..min(pos_y + 1, self.len_lines()))
                         .expect("valid-position")
                     {
                         if g.contains_screen_x(scr_pos.0 as u16) {
@@ -2089,9 +2114,9 @@ impl TextAreaState {
                 }
             }
             TextWrap::Hard | TextWrap::Word(_) => {
-                let (_, sub_row_offset, oy) = self.clean_offset();
+                let offset = self.clean_offset();
 
-                if oy >= self.len_lines() {
+                if offset.y >= self.len_lines() {
                     return None;
                 }
 
@@ -2104,14 +2129,14 @@ impl TextAreaState {
                     // that again.
 
                     // estimate start row
-                    let ry = oy.saturating_add_signed(scr_pos.1 as ipos_type - 1);
+                    let ry = offset.y.saturating_add_signed(scr_pos.1 as ipos_type - 1);
 
-                    self.fill_cache(0, 0, ry..oy).expect("valid-rows");
+                    self.fill_cache(0, 0, ry..offset.y).expect("valid-rows");
 
                     let n_start_pos = 'f: {
                         let line_break = self.value.cache().line_break.borrow();
                         let start_range = TextPosition::new(0, ry);
-                        let end_range = TextPosition::new(sub_row_offset, oy);
+                        let end_range = TextPosition::new(offset.sub_row, offset.y);
 
                         let mut nrows = scr_pos.1.unsigned_abs();
                         for (_break_pos, cache) in line_break.range(start_range..end_range).rev() {
@@ -2146,23 +2171,23 @@ impl TextAreaState {
 
                     // row-0 equals the current offset. done.
                     let n_start_pos = if scr_pos.1 == 0 {
-                        TextPosition::new(sub_row_offset, oy)
+                        TextPosition::new(offset.sub_row, offset.y)
                     } else {
                         // start at the offset and find the screen-position.
                         self.fill_cache(
                             0,
-                            sub_row_offset,
-                            oy..min(oy + scr_pos.1 as upos_type, self.len_lines()),
+                            offset.sub_row,
+                            offset.y..min(offset.y + scr_pos.1 as upos_type, self.len_lines()),
                         )
                         .expect("valid-rows");
 
                         'f: {
                             let text_range = self.value.cache().line_break.borrow();
-                            let start_range = TextPosition::new(sub_row_offset, oy);
+                            let start_range = TextPosition::new(offset.sub_row, offset.y);
                             let end_range = TextPosition::new(0, self.len_lines());
 
                             let mut nrows = scr_pos.1 - 1;
-                            let mut start_pos = TextPosition::new(sub_row_offset, oy);
+                            let mut start_pos = TextPosition::new(offset.sub_row, offset.y);
                             for (_break_pos, cache) in text_range.range(start_range..end_range) {
                                 if nrows == 0 {
                                     break 'f cache.start_pos;
@@ -2215,26 +2240,26 @@ impl TextAreaState {
         let pos = pos.into();
         match self.text_wrap {
             TextWrap::Shift => {
-                let (ox, _, oy) = self.clean_offset();
+                let offset = self.clean_offset();
 
-                if oy > self.len_lines() {
+                if offset.y > self.len_lines() {
                     return None;
                 }
-                if pos.y < oy {
+                if pos.y < offset.y {
                     return None;
                 }
                 if pos.y > self.len_lines() {
                     return None;
                 }
-                if pos.y - oy >= self.rendered.height as u32 {
+                if pos.y - offset.y >= self.rendered.height as u32 {
                     return None;
                 }
 
-                let screen_y = (pos.y - oy) as u16;
+                let screen_y = (pos.y - offset.y) as u16;
 
                 let screen_x = 'f: {
                     for g in self
-                        .glyphs2(ox, 0, pos.y..min(pos.y + 1, self.len_lines()))
+                        .glyphs2(offset.x, 0, pos.y..min(pos.y + 1, self.len_lines()))
                         .expect("valid-row")
                     {
                         if g.pos().x == pos.x {
@@ -2254,12 +2279,12 @@ impl TextAreaState {
                 ))
             }
             TextWrap::Hard | TextWrap::Word(_) => {
-                let (_, sub_row_offset, oy) = self.clean_offset();
+                let offset = self.clean_offset();
 
-                if oy > self.len_lines() {
+                if offset.y > self.len_lines() {
                     return None;
                 }
-                if pos.y < oy {
+                if pos.y < offset.y {
                     return None;
                 }
                 if pos.y > self.len_lines() {
@@ -2267,7 +2292,7 @@ impl TextAreaState {
                 }
 
                 let page = self.rendered.height as upos_type;
-                let scr = (sub_row_offset, oy, page);
+                let scr = (offset.sub_row, offset.y, page);
                 self.stc_fill_screen_cache(scr);
                 let (screen_y, start_pos) = if let Some(pos_row) = self.stc_screen_row(scr, pos) {
                     if pos_row >= page {
@@ -2518,12 +2543,12 @@ impl TextAreaState {
     pub fn scroll_to_pos(&mut self, pos: impl Into<TextPosition>) -> bool {
         let old_offset = self.clean_offset();
 
-        let pos = pos.into();
+        let goto_pos = pos.into();
 
         'f: {
             match self.text_wrap {
                 TextWrap::Shift => {
-                    let (ox, _, oy) = old_offset;
+                    let offset = old_offset;
 
                     let height = self.rendered.height as upos_type;
                     let width = self.rendered.width as upos_type;
@@ -2533,68 +2558,73 @@ impl TextAreaState {
                         width
                     };
 
-                    let noy = if pos.y < oy.saturating_sub(height) {
-                        pos.y.saturating_sub(height * 4 / 10)
-                    } else if pos.y < oy {
-                        pos.y
-                    } else if pos.y >= oy + 2 * height {
-                        pos.y.saturating_sub(height * 6 / 10)
-                    } else if pos.y >= oy + height {
-                        pos.y.saturating_sub(height.saturating_sub(1))
+                    let noy = if goto_pos.y < offset.y.saturating_sub(height) {
+                        goto_pos.y.saturating_sub(height * 4 / 10)
+                    } else if goto_pos.y < offset.y {
+                        goto_pos.y
+                    } else if goto_pos.y >= offset.y + 2 * height {
+                        goto_pos.y.saturating_sub(height * 6 / 10)
+                    } else if goto_pos.y >= offset.y + height {
+                        goto_pos.y.saturating_sub(height.saturating_sub(1))
                     } else {
-                        oy
+                        offset.y
                     };
 
-                    let nox = if pos.x < ox {
-                        pos.x
-                    } else if pos.x >= ox + width {
-                        pos.x.saturating_sub(width) + 1
+                    let nox = if goto_pos.x < offset.x {
+                        goto_pos.x
+                    } else if goto_pos.x >= offset.x + width {
+                        goto_pos.x.saturating_sub(width) + 1
                     } else {
-                        ox
+                        offset.x
                     };
 
                     self.set_offset((nox, noy));
                     self.set_sub_row_offset(0);
                 }
                 TextWrap::Hard | TextWrap::Word(_) => {
-                    let (_ox, sub_row_offset, oy) = old_offset;
+                    let offset = old_offset;
                     let page = self.rendered.height as upos_type;
 
                     // on visible or close by
-                    let scr = (0, oy.saturating_sub(page), 3 * page);
+                    let scr = (0, offset.y.saturating_sub(page), 3 * page);
                     self.stc_fill_screen_cache(scr);
+
                     if let Some(off_row) =
-                        self.stc_screen_row(scr, TextPosition::new(sub_row_offset, oy))
+                        self.stc_screen_row(scr, TextPosition::new(offset.sub_row, offset.y))
                     {
-                        if let Some(pos_row) = self.stc_screen_row(scr, pos) {
-                            if pos_row < off_row && pos_row >= off_row.saturating_sub(page) {
-                                let noff_row = pos_row;
+                        if let Some(goto_pos_row) = self.stc_screen_row(scr, goto_pos) {
+                            if goto_pos_row < off_row
+                                && goto_pos_row >= off_row.saturating_sub(page)
+                            {
+                                let noff_row = goto_pos_row;
                                 let (nsub_row_offset, noy) = self.stc_sub_row_offset(scr, noff_row);
                                 self.set_offset((0, noy));
                                 self.set_sub_row_offset(nsub_row_offset);
                                 break 'f;
-                            } else if pos_row >= off_row + page && pos_row < off_row + 2 * page {
-                                let noff_row = pos_row.saturating_sub(page.saturating_sub(1));
+                            } else if goto_pos_row >= off_row + page
+                                && goto_pos_row < off_row + 2 * page
+                            {
+                                let noff_row = goto_pos_row.saturating_sub(page.saturating_sub(1));
                                 let (nsub_row_offset, noy) = self.stc_sub_row_offset(scr, noff_row);
                                 self.set_offset((0, noy));
                                 self.set_sub_row_offset(nsub_row_offset);
                                 break 'f;
-                            } else if pos_row >= off_row && pos_row < off_row + page {
+                            } else if goto_pos_row >= off_row && goto_pos_row < off_row + page {
                                 break 'f;
                             }
                         }
                     }
 
                     // long jump. center position.
-                    let alt_scr = (0, pos.y.saturating_sub(page), 3 * page);
+                    let alt_scr = (0, goto_pos.y.saturating_sub(page), 3 * page);
                     self.stc_fill_screen_cache(alt_scr);
-                    if let Some(alt_scr_row) = self.stc_screen_row(alt_scr, pos) {
+                    if let Some(alt_scr_row) = self.stc_screen_row(alt_scr, goto_pos) {
                         let noff_row = alt_scr_row.saturating_sub(page * 5 / 10);
                         let (nsub_row_offset, noy) = self.stc_sub_row_offset(alt_scr, noff_row);
                         self.set_offset((0, noy));
                         self.set_sub_row_offset(nsub_row_offset);
                     } else {
-                        self.set_offset((0, pos.y));
+                        self.set_offset((0, goto_pos.y));
                         self.set_sub_row_offset(0);
                     }
                 }
