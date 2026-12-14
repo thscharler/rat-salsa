@@ -109,6 +109,8 @@ pub(crate) struct GlyphIter2<'a, Graphemes> {
     next_screen_pos: (upos_type, upos_type),
     /// Next glyph start byte position.
     next_byte: usize,
+    /// End
+    end_pos: TextPosition,
 
     /// Last glyph was a line-break.
     was_lf: bool,
@@ -162,7 +164,13 @@ where
     Graphemes: SkipLine + Iterator<Item = Grapheme<'a>> + Clone,
 {
     /// New iterator.
-    pub(crate) fn new(pos: TextPosition, byte: usize, iter: Graphemes, cache: Cache) -> Self {
+    pub(crate) fn new(
+        pos: TextPosition,
+        end: TextPosition,
+        byte: usize,
+        iter: Graphemes,
+        cache: Cache,
+    ) -> Self {
         Self {
             iter,
             done: Default::default(),
@@ -172,6 +180,7 @@ where
             next_screen_pos: (0, 0),
             next_byte: byte,
             was_lf: true,
+            end_pos: end,
 
             cache,
 
@@ -304,6 +313,20 @@ where
     }
 }
 
+fn synthetic(next_pos: TextPosition, next_byte: usize) -> Glyph2<'static> {
+    Glyph2 {
+        glyph: Cow::Borrowed(""),
+        text_bytes: next_byte..next_byte,
+        screen_pos: (0, 0),
+        screen_width: 0,
+        pos: next_pos,
+        line_break: true,
+        soft_break: true,
+        hidden_break: false,
+        hidden_glyph: Default::default(),
+    }
+}
+
 fn prepare_word_wrap<'a, Graphemes>(glyphs: &mut GlyphIter2<'a, Graphemes>) -> Result<(), TextError>
 where
     Graphemes: Iterator<Item = Grapheme<'a>> + SkipLine + Clone,
@@ -316,6 +339,7 @@ where
     let mut next_screen_x = glyphs.next_screen_pos.0;
     let mut next_byte = glyphs.next_byte;
     let mut was_lf = true;
+    let end_pos = glyphs.end_pos;
 
     // Last space seen.
     let mut space_pos: Option<TextPosition> = None;
@@ -332,11 +356,39 @@ where
         } else {
             if glyphs.lf_breaks {
                 if was_lf {
+                    // fill in synthetic line-breaks up to end_pos
+                    next_pos.y += 1;
+                    while next_pos <= end_pos {
+                        let glyph = synthetic(next_pos, next_byte);
+                        cache.line_break.borrow_mut().insert(
+                            glyph.pos,
+                            LineBreakCache {
+                                origin: 99,
+                                start_pos: next_pos,
+                                byte_pos: glyph.text_bytes.end,
+                            },
+                        );
+                        next_pos.y += 1;
+                    }
                     break;
                 } else {
                     Grapheme::new(Cow::Borrowed("\n"), next_byte..next_byte)
                 }
             } else {
+                // fill in synthetic line-breaks up to end_pos
+                next_pos.y += 1;
+                while next_pos <= end_pos {
+                    let glyph = synthetic(next_pos, next_byte);
+                    cache.line_break.borrow_mut().insert(
+                        glyph.pos,
+                        LineBreakCache {
+                            origin: 99,
+                            start_pos: next_pos,
+                            byte_pos: glyph.text_bytes.end,
+                        },
+                    );
+                    next_pos.y += 1;
+                }
                 break;
             }
         };
@@ -382,6 +434,7 @@ where
             cache.line_break.borrow_mut().insert(
                 glyph.pos,
                 LineBreakCache {
+                    origin: 0,
                     start_pos: next_pos,
                     byte_pos: glyph.text_bytes.end,
                 },
@@ -390,6 +443,7 @@ where
                 cache.full_line_break.borrow_mut().insert(
                     glyph.pos.y,
                     LineBreakCache {
+                        origin: 1,
                         start_pos: next_pos,
                         byte_pos: glyph.text_bytes.end,
                     },
@@ -414,6 +468,7 @@ where
             cache.line_break.borrow_mut().insert(
                 glyph.pos,
                 LineBreakCache {
+                    origin: 2,
                     start_pos: next_pos,
                     byte_pos: glyph.text_bytes.end,
                 },
@@ -436,6 +491,7 @@ where
                 cache.line_break.borrow_mut().insert(
                     space_pos,
                     LineBreakCache {
+                        origin: 3,
                         start_pos: TextPosition::new(space_pos.x + 1, space_pos.y),
                         byte_pos: space_byte,
                     },
@@ -454,6 +510,7 @@ where
                 cache.line_break.borrow_mut().insert(
                     glyph.pos,
                     LineBreakCache {
+                        origin: 4,
                         start_pos: next_pos,
                         byte_pos: glyph.text_bytes.start,
                     },
@@ -565,6 +622,7 @@ where
     let mut next_screen_x = glyphs.next_screen_pos.0;
     let mut next_byte = glyphs.next_byte;
     let mut was_lf = true;
+    let end_pos = glyphs.end_pos;
 
     // Col 0 has been seen.
     let mut see_zero_col = None;
@@ -576,11 +634,39 @@ where
         } else {
             if glyphs.lf_breaks {
                 if was_lf {
+                    // fill in synthetic line-breaks up to end_pos
+                    next_pos.y += 1;
+                    while next_pos <= end_pos {
+                        let glyph = synthetic(next_pos, next_byte);
+                        cache.line_break.borrow_mut().insert(
+                            glyph.pos,
+                            LineBreakCache {
+                                origin: 99,
+                                start_pos: next_pos,
+                                byte_pos: glyph.text_bytes.end,
+                            },
+                        );
+                        next_pos.y += 1;
+                    }
                     break;
                 } else {
                     Grapheme::new(Cow::Borrowed("\n"), next_byte..next_byte)
                 }
             } else {
+                // fill in synthetic line-breaks up to end_pos
+                next_pos.y += 1;
+                while next_pos <= end_pos {
+                    let glyph = synthetic(next_pos, next_byte);
+                    cache.line_break.borrow_mut().insert(
+                        glyph.pos,
+                        LineBreakCache {
+                            origin: 99,
+                            start_pos: next_pos,
+                            byte_pos: glyph.text_bytes.end,
+                        },
+                    );
+                    next_pos.y += 1;
+                }
                 break;
             }
         };
@@ -625,6 +711,7 @@ where
             cache.line_break.borrow_mut().insert(
                 glyph.pos,
                 LineBreakCache {
+                    origin: 5,
                     start_pos: next_pos,
                     byte_pos: glyph.text_bytes.end,
                 },
@@ -633,6 +720,7 @@ where
                 cache.full_line_break.borrow_mut().insert(
                     glyph.pos.y,
                     LineBreakCache {
+                        origin: 6,
                         start_pos: next_pos,
                         byte_pos: glyph.text_bytes.end,
                     },
@@ -654,6 +742,7 @@ where
             cache.line_break.borrow_mut().insert(
                 glyph.pos,
                 LineBreakCache {
+                    origin: 7,
                     start_pos: next_pos,
                     byte_pos: glyph.text_bytes.start,
                 },
@@ -684,6 +773,7 @@ where
     let mut next_pos = glyphs.next_pos;
     let mut next_byte = glyphs.next_byte;
     let mut was_lf = true;
+    let end_pos = glyphs.end_pos;
 
     // fill in missing line-break data.
     loop {
@@ -693,11 +783,39 @@ where
         } else {
             if glyphs.lf_breaks {
                 if was_lf {
+                    // fill in synthetic line-breaks up to end_pos
+                    next_pos.y += 1;
+                    while next_pos <= end_pos {
+                        let glyph = synthetic(next_pos, next_byte);
+                        cache.line_break.borrow_mut().insert(
+                            glyph.pos,
+                            LineBreakCache {
+                                origin: 99,
+                                start_pos: next_pos,
+                                byte_pos: glyph.text_bytes.end,
+                            },
+                        );
+                        next_pos.y += 1;
+                    }
                     break;
                 } else {
                     Grapheme::new(Cow::Borrowed("\n"), next_byte..next_byte)
                 }
             } else {
+                // fill in synthetic line-breaks up to end_pos
+                next_pos.y += 1;
+                while next_pos <= end_pos {
+                    let glyph = synthetic(next_pos, next_byte);
+                    cache.line_break.borrow_mut().insert(
+                        glyph.pos,
+                        LineBreakCache {
+                            origin: 99,
+                            start_pos: next_pos,
+                            byte_pos: glyph.text_bytes.end,
+                        },
+                    );
+                    next_pos.y += 1;
+                }
                 break;
             }
         };
@@ -731,6 +849,7 @@ where
             cache.line_break.borrow_mut().insert(
                 glyph.pos,
                 LineBreakCache {
+                    origin: 8,
                     start_pos: next_pos,
                     byte_pos: glyph.text_bytes.end,
                 },
@@ -738,6 +857,7 @@ where
             cache.full_line_break.borrow_mut().insert(
                 glyph.pos.y,
                 LineBreakCache {
+                    origin: 9,
                     start_pos: next_pos,
                     byte_pos: glyph.text_bytes.end,
                 },
@@ -1035,7 +1155,13 @@ mod test_glyph {
         let r = RopeGraphemes::new(0, s.byte_slice(..));
         let cc = Cache::default();
 
-        let mut glyphs = GlyphIter2::new(TextPosition::new(0, 0), 0, r, cc.clone());
+        let mut glyphs = GlyphIter2::new(
+            TextPosition::new(0, 0),
+            TextPosition::new(0, 0),
+            0,
+            r,
+            cc.clone(),
+        );
         glyphs.set_lf_breaks(true);
         glyphs.set_text_wrap(TextWrap::Word(0));
         glyphs.set_left_margin(0);
@@ -1053,7 +1179,13 @@ mod test_glyph {
         let r = RopeGraphemes::new(0, s.byte_slice(..));
         let cc = Cache::default();
 
-        let mut glyphs = GlyphIter2::new(TextPosition::new(0, 0), 0, r, cc.clone());
+        let mut glyphs = GlyphIter2::new(
+            TextPosition::new(0, 0),
+            TextPosition::new(0, 0),
+            0,
+            r,
+            cc.clone(),
+        );
         glyphs.set_lf_breaks(true);
         glyphs.set_text_wrap(TextWrap::Word(0));
         glyphs.set_left_margin(0);
@@ -1063,6 +1195,7 @@ mod test_glyph {
         assert_eq!(
             cc.line_break.borrow().get(&TextPosition::new(1, 0)),
             Some(LineBreakCache {
+                origin: 10,
                 start_pos: TextPosition::new(0, 1),
                 byte_pos: 1
             })
@@ -1105,7 +1238,13 @@ mod test_glyph {
         let r = RopeGraphemes::new(0, s.byte_slice(..));
         let cc = Cache::default();
 
-        let mut glyphs = GlyphIter2::new(TextPosition::new(0, 0), 0, r, cc.clone());
+        let mut glyphs = GlyphIter2::new(
+            TextPosition::new(0, 0),
+            TextPosition::new(0, 0),
+            0,
+            r,
+            cc.clone(),
+        );
         glyphs.set_lf_breaks(true);
         glyphs.set_text_wrap(TextWrap::Word(0));
         glyphs.set_left_margin(0);
@@ -1115,6 +1254,7 @@ mod test_glyph {
         assert_eq!(
             cc.line_break.borrow().get(&TextPosition::new(1, 0)),
             Some(LineBreakCache {
+                origin: 11,
                 start_pos: TextPosition::new(0, 1),
                 byte_pos: 2
             })
@@ -1157,7 +1297,13 @@ mod test_glyph {
         let r = RopeGraphemes::new(0, s.byte_slice(..));
         let cc = Cache::default();
 
-        let mut glyphs = GlyphIter2::new(TextPosition::new(0, 0), 0, r, cc.clone());
+        let mut glyphs = GlyphIter2::new(
+            TextPosition::new(0, 0),
+            TextPosition::new(0, 0),
+            0,
+            r,
+            cc.clone(),
+        );
         glyphs.set_lf_breaks(true);
         glyphs.set_text_wrap(TextWrap::Word(0));
         glyphs.set_left_margin(0);
@@ -1167,6 +1313,7 @@ mod test_glyph {
         assert_eq!(
             cc.line_break.borrow().get(&TextPosition::new(1, 0)),
             Some(LineBreakCache {
+                origin: 12,
                 start_pos: TextPosition::new(0, 1),
                 byte_pos: 2
             })
@@ -1175,6 +1322,7 @@ mod test_glyph {
         assert_eq!(
             cc.line_break.borrow().get(&TextPosition::new(1, 1)),
             Some(LineBreakCache {
+                origin: 13,
                 start_pos: TextPosition::new(0, 2),
                 byte_pos: 3
             })
@@ -1245,7 +1393,13 @@ mod test_glyph {
         let r = RopeGraphemes::new(0, s.byte_slice(..));
         let cc = Cache::default();
 
-        let mut glyphs = GlyphIter2::new(TextPosition::new(0, 0), 0, r, cc.clone());
+        let mut glyphs = GlyphIter2::new(
+            TextPosition::new(0, 0),
+            TextPosition::new(0, 0),
+            0,
+            r,
+            cc.clone(),
+        );
         glyphs.set_lf_breaks(true);
         glyphs.set_text_wrap(TextWrap::Word(0));
         glyphs.set_left_margin(0);
@@ -1255,6 +1409,7 @@ mod test_glyph {
         assert_eq!(
             cc.line_break.borrow().get(&TextPosition::new(1, 0)),
             Some(LineBreakCache {
+                origin: 14,
                 start_pos: TextPosition::new(0, 1),
                 byte_pos: 2
             })
@@ -1263,6 +1418,7 @@ mod test_glyph {
         assert_eq!(
             cc.line_break.borrow().get(&TextPosition::new(1, 1)),
             Some(LineBreakCache {
+                origin: 15,
                 start_pos: TextPosition::new(0, 2),
                 byte_pos: 4
             })
@@ -1333,7 +1489,13 @@ mod test_glyph {
         let r = RopeGraphemes::new(0, s.byte_slice(..));
         let cc = Cache::default();
 
-        let mut glyphs = GlyphIter2::new(TextPosition::new(0, 0), 0, r, cc.clone());
+        let mut glyphs = GlyphIter2::new(
+            TextPosition::new(0, 0),
+            TextPosition::new(0, 0),
+            0,
+            r,
+            cc.clone(),
+        );
         glyphs.set_lf_breaks(true);
         glyphs.set_text_wrap(TextWrap::Hard);
         glyphs.set_left_margin(0);
@@ -1351,7 +1513,13 @@ mod test_glyph {
         let r = RopeGraphemes::new(0, s.byte_slice(..));
         let cc = Cache::default();
 
-        let mut glyphs = GlyphIter2::new(TextPosition::new(0, 0), 0, r, cc.clone());
+        let mut glyphs = GlyphIter2::new(
+            TextPosition::new(0, 0),
+            TextPosition::new(0, 0),
+            0,
+            r,
+            cc.clone(),
+        );
         glyphs.set_lf_breaks(true);
         glyphs.set_text_wrap(TextWrap::Word(0));
         glyphs.set_left_margin(0);
@@ -1361,6 +1529,7 @@ mod test_glyph {
         assert_eq!(
             cc.line_break.borrow().get(&TextPosition::new(1, 0)),
             Some(LineBreakCache {
+                origin: 16,
                 start_pos: TextPosition::new(0, 1),
                 byte_pos: 1
             })
@@ -1403,7 +1572,13 @@ mod test_glyph {
         let r = RopeGraphemes::new(0, s.byte_slice(..));
         let cc = Cache::default();
 
-        let mut glyphs = GlyphIter2::new(TextPosition::new(0, 0), 0, r, cc.clone());
+        let mut glyphs = GlyphIter2::new(
+            TextPosition::new(0, 0),
+            TextPosition::new(0, 0),
+            0,
+            r,
+            cc.clone(),
+        );
         glyphs.set_lf_breaks(true);
         glyphs.set_text_wrap(TextWrap::Word(0));
         glyphs.set_left_margin(0);
@@ -1413,6 +1588,7 @@ mod test_glyph {
         assert_eq!(
             cc.line_break.borrow().get(&TextPosition::new(1, 0)),
             Some(LineBreakCache {
+                origin: 17,
                 start_pos: TextPosition::new(0, 1),
                 byte_pos: 2
             })
@@ -1455,7 +1631,13 @@ mod test_glyph {
         let r = RopeGraphemes::new(0, s.byte_slice(..));
         let cc = Cache::default();
 
-        let mut glyphs = GlyphIter2::new(TextPosition::new(0, 0), 0, r, cc.clone());
+        let mut glyphs = GlyphIter2::new(
+            TextPosition::new(0, 0),
+            TextPosition::new(0, 0),
+            0,
+            r,
+            cc.clone(),
+        );
         glyphs.set_lf_breaks(true);
         glyphs.set_text_wrap(TextWrap::Hard);
         glyphs.set_left_margin(0);
@@ -1465,6 +1647,7 @@ mod test_glyph {
         assert_eq!(
             cc.line_break.borrow().get(&TextPosition::new(1, 0)),
             Some(LineBreakCache {
+                origin: 18,
                 start_pos: TextPosition::new(0, 1),
                 byte_pos: 2
             })
@@ -1473,6 +1656,7 @@ mod test_glyph {
         assert_eq!(
             cc.line_break.borrow().get(&TextPosition::new(1, 1)),
             Some(LineBreakCache {
+                origin: 19,
                 start_pos: TextPosition::new(0, 2),
                 byte_pos: 3
             })
@@ -1543,7 +1727,13 @@ mod test_glyph {
         let r = RopeGraphemes::new(0, s.byte_slice(..));
         let cc = Cache::default();
 
-        let mut glyphs = GlyphIter2::new(TextPosition::new(0, 0), 0, r, cc.clone());
+        let mut glyphs = GlyphIter2::new(
+            TextPosition::new(0, 0),
+            TextPosition::new(0, 0),
+            0,
+            r,
+            cc.clone(),
+        );
         glyphs.set_lf_breaks(true);
         glyphs.set_text_wrap(TextWrap::Hard);
         glyphs.set_left_margin(0);
@@ -1553,6 +1743,7 @@ mod test_glyph {
         assert_eq!(
             cc.line_break.borrow().get(&TextPosition::new(1, 0)),
             Some(LineBreakCache {
+                origin: 20,
                 start_pos: TextPosition::new(0, 1),
                 byte_pos: 2
             })
@@ -1561,6 +1752,7 @@ mod test_glyph {
         assert_eq!(
             cc.line_break.borrow().get(&TextPosition::new(1, 1)),
             Some(LineBreakCache {
+                origin: 21,
                 start_pos: TextPosition::new(0, 2),
                 byte_pos: 4
             })
@@ -1631,7 +1823,13 @@ mod test_glyph {
         let r = RopeGraphemes::new(0, s.byte_slice(..));
         let cc = Cache::default();
 
-        let mut glyphs = GlyphIter2::new(TextPosition::new(0, 0), 0, r, cc.clone());
+        let mut glyphs = GlyphIter2::new(
+            TextPosition::new(0, 0),
+            TextPosition::new(0, 0),
+            0,
+            r,
+            cc.clone(),
+        );
         glyphs.set_lf_breaks(true);
         glyphs.set_text_wrap(TextWrap::Shift);
         glyphs.set_left_margin(0);
@@ -1649,7 +1847,13 @@ mod test_glyph {
         let r = RopeGraphemes::new(0, s.byte_slice(..));
         let cc = Cache::default();
 
-        let mut glyphs = GlyphIter2::new(TextPosition::new(0, 0), 0, r, cc.clone());
+        let mut glyphs = GlyphIter2::new(
+            TextPosition::new(0, 0),
+            TextPosition::new(0, 0),
+            0,
+            r,
+            cc.clone(),
+        );
         glyphs.set_lf_breaks(true);
         glyphs.set_text_wrap(TextWrap::Shift);
         glyphs.set_left_margin(0);
@@ -1659,6 +1863,7 @@ mod test_glyph {
         assert_eq!(
             cc.line_break.borrow().get(&TextPosition::new(1, 0)),
             Some(LineBreakCache {
+                origin: 22,
                 start_pos: TextPosition::new(0, 1),
                 byte_pos: 1
             })
@@ -1701,7 +1906,13 @@ mod test_glyph {
         let r = RopeGraphemes::new(0, s.byte_slice(..));
         let cc = Cache::default();
 
-        let mut glyphs = GlyphIter2::new(TextPosition::new(0, 0), 0, r, cc.clone());
+        let mut glyphs = GlyphIter2::new(
+            TextPosition::new(0, 0),
+            TextPosition::new(0, 0),
+            0,
+            r,
+            cc.clone(),
+        );
         glyphs.set_lf_breaks(true);
         glyphs.set_text_wrap(TextWrap::Shift);
         glyphs.set_left_margin(0);
@@ -1711,6 +1922,7 @@ mod test_glyph {
         assert_eq!(
             cc.line_break.borrow().get(&TextPosition::new(1, 0)),
             Some(LineBreakCache {
+                origin: 27,
                 start_pos: TextPosition::new(0, 1),
                 byte_pos: 2
             })
@@ -1753,7 +1965,13 @@ mod test_glyph {
         let r = RopeGraphemes::new(0, s.byte_slice(..));
         let cc = Cache::default();
 
-        let mut glyphs = GlyphIter2::new(TextPosition::new(0, 0), 0, r, cc.clone());
+        let mut glyphs = GlyphIter2::new(
+            TextPosition::new(0, 0),
+            TextPosition::new(0, 0),
+            0,
+            r,
+            cc.clone(),
+        );
         glyphs.set_lf_breaks(true);
         glyphs.set_text_wrap(TextWrap::Shift);
         glyphs.set_left_margin(0);
@@ -1763,6 +1981,7 @@ mod test_glyph {
         assert_eq!(
             cc.line_break.borrow().get(&TextPosition::new(1, 0)),
             Some(LineBreakCache {
+                origin: 23,
                 start_pos: TextPosition::new(0, 1),
                 byte_pos: 2
             })
@@ -1771,6 +1990,7 @@ mod test_glyph {
         assert_eq!(
             cc.line_break.borrow().get(&TextPosition::new(1, 1)),
             Some(LineBreakCache {
+                origin: 24,
                 start_pos: TextPosition::new(0, 2),
                 byte_pos: 3
             })
@@ -1841,7 +2061,13 @@ mod test_glyph {
         let r = RopeGraphemes::new(0, s.byte_slice(..));
         let cc = Cache::default();
 
-        let mut glyphs = GlyphIter2::new(TextPosition::new(0, 0), 0, r, cc.clone());
+        let mut glyphs = GlyphIter2::new(
+            TextPosition::new(0, 0),
+            TextPosition::new(0, 0),
+            0,
+            r,
+            cc.clone(),
+        );
         glyphs.set_lf_breaks(true);
         glyphs.set_text_wrap(TextWrap::Shift);
         glyphs.set_left_margin(0);
@@ -1851,6 +2077,7 @@ mod test_glyph {
         assert_eq!(
             cc.line_break.borrow().get(&TextPosition::new(1, 0)),
             Some(LineBreakCache {
+                origin: 25,
                 start_pos: TextPosition::new(0, 1),
                 byte_pos: 2
             })
@@ -1859,6 +2086,7 @@ mod test_glyph {
         assert_eq!(
             cc.line_break.borrow().get(&TextPosition::new(1, 1)),
             Some(LineBreakCache {
+                origin: 26,
                 start_pos: TextPosition::new(0, 2),
                 byte_pos: 4
             })
