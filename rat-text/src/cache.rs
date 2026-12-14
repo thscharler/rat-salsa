@@ -6,7 +6,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
 #[cfg(not(debug_assertions))]
 use std::collections::HashMap;
-use std::fmt::Debug;
+use std::fmt::{Debug, Formatter};
 use std::ops::Range;
 use std::rc::Rc;
 
@@ -16,7 +16,7 @@ type Map<K, V> = HashMap<K, V, FxBuildHasher>;
 type Map<K, V> = BTreeMap<K, V>;
 
 /// Glyph cache.
-#[derive(Debug, Clone, Default)]
+#[derive(Clone, Default)]
 pub struct Cache {
     /// Cache validity: wrapping mode
     pub(crate) text_wrap: Cell<TextWrap>,
@@ -74,6 +74,84 @@ pub(crate) struct LineWidthCache {
     pub width: upos_type,
     // start byte pos of the line
     pub byte_pos: usize,
+}
+
+impl Debug for Cache {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        writeln!(
+            f,
+            "**Cache: {:?} shift {} scr {}x{} ctrl {}",
+            self.text_wrap.get(),
+            self.shift_left.get(),
+            self.screen_width.get(),
+            self.screen_height.get(),
+            self.screen_ctrl.get()
+        )?;
+
+        write!(f, "line-width: ")?;
+        for (n, (l, v)) in self.line_width.borrow().iter().enumerate() {
+            let ss = format!("{}:{}b{}, ", l, v.width, v.byte_pos);
+            write!(f, "{:12}", ss)?;
+            if n > 0 && n.is_multiple_of(5) {
+                writeln!(f)?;
+                write!(f, "        ")?;
+            }
+        }
+        writeln!(f)?;
+
+        write!(f, "known offset: ")?;
+        for (n, (p, r)) in self.pos_to_bytes.borrow().iter().enumerate() {
+            let ss = format!("{:?}b{:?}", p, r);
+            write!(f, "{:18}", ss)?;
+            if n > 0 && n.is_multiple_of(5) {
+                writeln!(f)?;
+                write!(f, "        ")?;
+            }
+        }
+        for (n, (p, r)) in self.range_to_bytes.borrow().iter().enumerate() {
+            let ss = format!("{:?}b{:?}", p, r);
+            write!(f, "{:18}", ss)?;
+            if n > 0 && n.is_multiple_of(5) {
+                writeln!(f)?;
+                write!(f, "        ")?;
+            }
+        }
+        writeln!(f)?;
+
+        write!(f, "line-start: ")?;
+        for (n, (l, v)) in self.line_start.borrow().iter().enumerate() {
+            let ss = format!("{}:{}b{}, ", l, v.screen_pos_x, v.byte_pos);
+            write!(f, "{:12}", ss)?;
+            if n > 0 && n.is_multiple_of(5) {
+                writeln!(f)?;
+                write!(f, "        ")?;
+            }
+        }
+        writeln!(f)?;
+
+        write!(f, "line-break(\\n): ")?;
+        for (n, (l, v)) in self.full_line_break.borrow().iter().enumerate() {
+            let ss = format!("{:?}:{:?}b{:?}o{}, ", l, v.start_pos, v.byte_pos, v.origin);
+            write!(f, "{:12}", ss)?;
+            if n > 0 && n.is_multiple_of(5) {
+                writeln!(f)?;
+                write!(f, "        ")?;
+            }
+        }
+        writeln!(f)?;
+
+        write!(f, "line-break(wr): ")?;
+        for (n, (l, v)) in self.line_break.borrow().iter().enumerate() {
+            let ss = format!("{:?}:{:?}b{:?}o{}, ", l, v.start_pos, v.byte_pos, v.origin);
+            write!(f, "{:12}", ss)?;
+            if n > 0 && n.is_multiple_of(5) {
+                writeln!(f)?;
+                write!(f, "        ")?;
+            }
+        }
+
+        Ok(())
+    }
 }
 
 impl Cache {
