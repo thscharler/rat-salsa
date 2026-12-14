@@ -575,22 +575,6 @@ fn test_line_width() {
 }
 
 #[test]
-fn test_final_newline() {
-    let s = TextRope::new_text("", "\n".into());
-    assert!(!s.has_final_newline());
-
-    let s = TextRope::new_text("abcd", "\n".into());
-    assert!(!s.has_final_newline());
-
-    let s = TextRope::new_text("abcd\n", "\n".into());
-    assert!(s.has_final_newline());
-    let s = TextRope::new_text("abcd\r", "\n".into());
-    assert!(s.has_final_newline());
-    let s = TextRope::new_text("abcd\r\n", "\n".into());
-    assert!(s.has_final_newline());
-}
-
-#[test]
 fn test_insert_char_0() {
     let s = TextRope::new_text("", "\n".into());
     let (r, _, b) = s.clone().insert_char((0, 0).into(), 'x').expect("valid");

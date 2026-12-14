@@ -18,6 +18,7 @@ pub struct TextRope {
 }
 
 impl Default for TextRope {
+    #[inline]
     fn default() -> Self {
         #[cfg(windows)]
         const LINE_ENDING: &str = "\r\n";
@@ -35,6 +36,7 @@ impl Default for TextRope {
 
 impl TextRope {
     /// New empty.
+    #[inline]
     pub fn new(newline: &str) -> Self {
         Self {
             text: Default::default(),
@@ -44,6 +46,7 @@ impl TextRope {
     }
 
     /// New from string.
+    #[inline]
     pub fn new_text(t: &str, newline: &str) -> Self {
         Self {
             text: Rope::from_str(t),
@@ -53,6 +56,7 @@ impl TextRope {
     }
 
     /// New from rope.
+    #[inline]
     pub fn new_rope(r: Rope, newline: &str) -> Self {
         Self {
             text: r,
@@ -62,19 +66,21 @@ impl TextRope {
     }
 
     /// Borrow the rope
+    #[inline]
     pub fn rope(&self) -> &Rope {
         &self.text
     }
 }
 
 impl TextRope {
-    fn invalidate(&self, byte_pos: usize) {
+    fn invalidate_cache(&self, byte_pos: usize) {
         self.min_changed.update(|v| match v {
             None => Some(byte_pos),
             Some(w) => Some(min(byte_pos, w)),
         });
     }
 
+    #[inline]
     fn validate_row(&self, pos_y: upos_type) -> Result<upos_type, TextError> {
         let len = self.len_lines();
         if pos_y > len {
@@ -84,6 +90,7 @@ impl TextRope {
         }
     }
 
+    #[inline]
     fn validate_pos(&self, pos: TextPosition) -> Result<(usize, usize), TextError> {
         let len = self.len_lines();
         if pos.y > len {
@@ -145,11 +152,13 @@ impl TextStore for TextRope {
     ///
     /// If this returns false it is an error to call any function with
     /// a row other than `0`.
+    #[inline]
     fn is_multi_line(&self) -> bool {
         true
     }
 
     /// Line ending.
+    #[inline]
     fn set_newline(&mut self, newline: &str) {
         self.newline = newline.into();
     }
@@ -158,18 +167,21 @@ impl TextStore for TextRope {
     /// since the last call of min_changed().
     ///
     /// Used to invalidate caches.
+    #[inline]
     fn cache_validity(&self) -> Option<usize> {
         self.min_changed.take()
     }
 
     /// Content as string.
+    #[inline]
     fn string(&self) -> String {
         self.text.to_string()
     }
 
     /// Set content.
+    #[inline]
     fn set_string(&mut self, t: &str) {
-        self.invalidate(0);
+        self.invalidate_cache(0);
         self.text = Rope::from_str(t);
     }
 
@@ -431,7 +443,6 @@ impl TextStore for TextRope {
     /// This contains the '\n' at the end.
     ///
     /// * row must be <= len_lines
-    #[inline]
     fn line_graphemes(&self, row: upos_type) -> Result<Self::GraphemeIter<'_>, TextError> {
         let row = self.validate_row(row)?;
         if row < self.text.len_lines() as upos_type {
@@ -451,7 +462,6 @@ impl TextStore for TextRope {
     /// Excludes the terminating '\n'.
     ///
     /// * row must be <= len_lines
-    #[inline]
     fn line_width(&self, row: upos_type) -> Result<upos_type, TextError> {
         let row = self.validate_row(row)?;
 
@@ -508,8 +518,7 @@ impl TextStore for TextRope {
             }
         }
 
-        // invalidate cache
-        self.invalidate(start_byte_pos);
+        self.invalidate_cache(start_byte_pos);
 
         let prev_ch = if char_pos > 0 {
             self.text.get_char(char_pos - 1)
@@ -608,7 +617,7 @@ impl TextStore for TextRope {
             }
         }
 
-        self.invalidate(start_byte_pos);
+        self.invalidate_cache(start_byte_pos);
 
         let mut line_count = 0;
         let mut last_linebreak_idx = 0;
@@ -693,7 +702,7 @@ impl TextStore for TextRope {
         let (start_char_pos, start_byte_pos) = self.validate_pos(range.start)?;
         let (end_char_pos, end_byte_pos) = self.validate_pos(range.end)?;
 
-        self.invalidate(start_byte_pos);
+        self.invalidate_cache(start_byte_pos);
 
         let old_text = self
             .text
@@ -715,7 +724,7 @@ impl TextStore for TextRope {
     fn insert_b(&mut self, byte_pos: usize, t: &str) -> Result<(), TextError> {
         let pos_char = self.text.try_byte_to_char(byte_pos)?;
 
-        self.invalidate(byte_pos);
+        self.invalidate_cache(byte_pos);
         self.text.try_insert(pos_char, t).expect("valid_pos");
         Ok(())
     }
@@ -728,7 +737,7 @@ impl TextStore for TextRope {
         let start_char = self.text.try_byte_to_char(byte_range.start)?;
         let end_char = self.text.try_byte_to_char(byte_range.end)?;
 
-        self.invalidate(byte_range.start);
+        self.invalidate_cache(byte_range.start);
         self.text
             .try_remove(start_char..end_char)
             .expect("valid_range");
@@ -758,5 +767,26 @@ impl From<ropey::Error> for TextError {
                 unreachable!("{:?}", err)
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod test {
+    use super::TextRope;
+
+    #[test]
+    fn test_final_newline() {
+        let s = TextRope::new_text("", "\n".into());
+        assert!(!s.has_final_newline());
+
+        let s = TextRope::new_text("abcd", "\n".into());
+        assert!(!s.has_final_newline());
+
+        let s = TextRope::new_text("abcd\n", "\n".into());
+        assert!(s.has_final_newline());
+        let s = TextRope::new_text("abcd\r", "\n".into());
+        assert!(s.has_final_newline());
+        let s = TextRope::new_text("abcd\r\n", "\n".into());
+        assert!(s.has_final_newline());
     }
 }

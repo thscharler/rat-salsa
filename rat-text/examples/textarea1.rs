@@ -86,7 +86,8 @@ fn render(
         use fmt::Write;
         let mut stats = String::new();
         _ = writeln!(&mut stats);
-        _ = writeln!(&mut stats, "cursor: {:?}", state.textarea.cursor(),);
+        _ = writeln!(&mut stats, "len: {:?}", state.textarea.len_lines());
+        _ = writeln!(&mut stats, "cursor: {:?}", state.textarea.cursor());
         if let Some((scx, scy)) = state.textarea.screen_cursor() {
             _ = writeln!(&mut stats, "screen: {}:{}", scx, scy);
         } else {
@@ -101,6 +102,7 @@ fn render(
             "width: {:?} ",
             state.textarea.line_width(state.textarea.cursor().y)
         );
+        _ = writeln!(&mut stats, "{:?}", state.textarea.text());
         Paragraph::new(stats).render(l2[3], buf);
     }
 

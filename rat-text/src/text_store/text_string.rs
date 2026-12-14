@@ -30,6 +30,7 @@ fn str_len(s: &str) -> upos_type {
 
 impl TextString {
     /// New empty.
+    #[inline]
     pub fn new() -> Self {
         Self {
             text: Default::default(),
@@ -40,6 +41,7 @@ impl TextString {
     }
 
     /// New from string.
+    #[inline]
     pub fn new_text(t: &str) -> Self {
         Self {
             text: t.into(),
@@ -50,6 +52,7 @@ impl TextString {
     }
 
     /// New from string.
+    #[inline]
     pub fn new_string(t: String) -> Self {
         let len = str_len(&t);
         Self {
@@ -61,12 +64,14 @@ impl TextString {
     }
 
     /// str
+    #[inline]
     pub fn as_str(&self) -> &str {
         self.text.as_str()
     }
 }
 
 impl TextString {
+    #[inline]
     fn invalidate_cache(&self, byte_pos: usize) {
         self.min_changed.update(|v| match v {
             None => Some(byte_pos),
@@ -85,6 +90,7 @@ impl TextStore for TextString {
     }
 
     /// Line ending.
+    #[inline]
     fn set_newline(&mut self, _newline: &str) {}
 
     /// Number of lines.
@@ -105,11 +111,13 @@ impl TextStore for TextString {
     }
 
     /// Get content as string.
+    #[inline]
     fn string(&self) -> String {
         self.text.to_string()
     }
 
     /// Set content as string.
+    #[inline]
     fn set_string(&mut self, t: &str) {
         self.invalidate_cache(0);
         self.text = t.to_string();
