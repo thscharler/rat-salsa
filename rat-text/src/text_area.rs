@@ -1984,14 +1984,6 @@ impl TextAreaState {
         )
     }
 
-    // ensure cache is up to date for n pages.
-    //
-    // * scr: (sub_row_offset, offset_row, page_len)
-    fn stc_fill_screen_cache(&self, scr: (upos_type, upos_type, upos_type)) {
-        let y2 = scr.1 + scr.2;
-        self.fill_cache(0, scr.0, scr.1..min(y2, self.len_lines()));
-    }
-
     // screen row for the given position.
     // only if within `scr.2` lines.
     //
@@ -2293,7 +2285,9 @@ impl TextAreaState {
 
                 let page = self.rendered.height as upos_type;
                 let scr = (offset.sub_x, offset.y, page);
-                self.stc_fill_screen_cache(scr);
+                let y2 = scr.1 + scr.2;
+                self.fill_cache(0, scr.0, scr.1..min(y2, self.len_lines()));
+
                 let (screen_y, start_pos) = if let Some(pos_row) = self.stc_screen_row(scr, pos) {
                     if pos_row >= page {
                         // beyond page
@@ -2585,7 +2579,8 @@ impl TextAreaState {
 
                     // on visible or close by
                     let scr = (0, offset.y.saturating_sub(page), 3 * page);
-                    self.stc_fill_screen_cache(scr);
+                    let y2 = scr.1 + scr.2;
+                    self.fill_cache(0, scr.0, scr.1..min(y2, self.len_lines()));
 
                     if let Some(off_row) =
                         self.stc_screen_row(scr, TextPosition::new(offset.sub_x, offset.y))
@@ -2615,7 +2610,8 @@ impl TextAreaState {
 
                     // long jump. center position.
                     let alt_scr = (0, goto_pos.y.saturating_sub(page), 3 * page);
-                    self.stc_fill_screen_cache(alt_scr);
+                    let y2 = alt_scr.1 + alt_scr.2;
+                    self.fill_cache(0, alt_scr.0, alt_scr.1..min(y2, self.len_lines()));
                     if let Some(alt_scr_row) = self.stc_screen_row(alt_scr, goto_pos) {
                         let noff_row = alt_scr_row.saturating_sub(page * 5 / 10);
                         let (nsub_row_offset, noy) = self.stc_sub_row_offset(alt_scr, noff_row);
