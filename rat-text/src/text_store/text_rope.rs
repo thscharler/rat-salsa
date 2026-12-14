@@ -243,6 +243,10 @@ impl TextStore for TextRope {
     ///
     /// * range must be a valid range. row <= len_lines, col <= line_width of the row.
     fn byte_range(&self, range: TextRange) -> Result<Range<usize>, TextError> {
+        if !range.is_valid() {
+            return Err(TextError::TextRangeInvalid(range));
+        }
+
         if range.start.y == range.end.y {
             let it_line = self.line_graphemes(range.start.y)?;
 
@@ -255,7 +259,7 @@ impl TextStore for TextRope {
                     range_start = Some(grapheme.text_bytes().start);
                 }
                 if col == range.end.x {
-                    range_end = Some(grapheme.text_bytes().end);
+                    range_end = Some(grapheme.text_bytes().start);
                 }
                 if range_start.is_some() && range_end.is_some() {
                     break;
@@ -316,6 +320,10 @@ impl TextStore for TextRope {
     ///
     /// * byte must <= byte-len.
     fn bytes_to_range(&self, bytes: Range<usize>) -> Result<TextRange, TextError> {
+        if bytes.start > bytes.end {
+            return Err(TextError::ByteRangeInvalid(bytes.start, bytes.end));
+        }
+
         let Ok(start_row) = self.text.try_byte_to_line(bytes.start) else {
             return Err(TextError::ByteIndexOutOfBounds(
                 bytes.start,
@@ -420,6 +428,10 @@ impl TextStore for TextRope {
         range: Range<usize>,
         pos: usize,
     ) -> Result<Self::GraphemeIter<'_>, TextError> {
+        if range.start > range.end {
+            return Err(TextError::ByteRangeInvalid(range.start, range.end));
+        }
+
         if !range.contains(&pos) && range.end != pos {
             return Err(TextError::ByteIndexOutOfBounds(pos, range.end));
         }
@@ -788,11 +800,15 @@ impl TextStore for TextRope {
     /// Call this only for undo.
     ///
     /// byte_pos must be <= len bytes.
-    fn remove_b(&mut self, byte_range: Range<usize>) -> Result<(), TextError> {
-        let start_char = self.text.try_byte_to_char(byte_range.start)?;
-        let end_char = self.text.try_byte_to_char(byte_range.end)?;
+    fn remove_b(&mut self, range: Range<usize>) -> Result<(), TextError> {
+        if range.start > range.end {
+            return Err(TextError::ByteRangeInvalid(range.start, range.end));
+        }
 
-        self.invalidate_cache(byte_range.start);
+        let start_char = self.text.try_byte_to_char(range.start)?;
+        let end_char = self.text.try_byte_to_char(range.end)?;
+
+        self.invalidate_cache(range.start);
         self.text
             .try_remove(start_char..end_char)
             .expect("valid_range");

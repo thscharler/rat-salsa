@@ -222,6 +222,7 @@ pub mod core {
 }
 
 #[derive(Debug, PartialEq)]
+#[non_exhaustive]
 pub enum TextError {
     /// Invalid text.
     InvalidText(String),
@@ -229,6 +230,8 @@ pub enum TextError {
     Clipboard,
     /// Indicates that the passed text-range was out of bounds.
     TextRangeOutOfBounds(TextRange),
+    /// Indicates that the passed text-range was invalid.
+    TextRangeInvalid(TextRange),
     /// Indicates that the passed text-position was out of bounds.
     TextPositionOutOfBounds(TextPosition),
     /// Indicates that the passed line index was out of bounds.
@@ -355,7 +358,6 @@ impl From<TextPosition> for (upos_type, upos_type) {
     }
 }
 
-// TODO: replace with standard Range.
 /// Exclusive range for text ranges.
 #[derive(Default, PartialEq, Eq, PartialOrd, Ord, Clone, Copy, Hash)]
 pub struct TextRange {
@@ -435,6 +437,18 @@ impl TextRange {
     #[inline]
     pub fn is_empty(&self) -> bool {
         self.start == self.end
+    }
+
+    /// Valid range with start <= end.
+    ///
+    /// __Note__
+    ///
+    /// TextRange::new() will panic! when creating such a
+    /// range, but the fields are intentionally pub and
+    /// struct init can't check.
+    #[inline]
+    pub fn is_valid(&self) -> bool {
+        self.start <= self.end
     }
 
     /// Range contains the given position.

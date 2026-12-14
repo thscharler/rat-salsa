@@ -167,6 +167,10 @@ impl TextStore for TextString {
     ///
     /// * range must be a valid range. row <= len_lines, col <= line_width of the row.
     fn byte_range(&self, range: TextRange) -> Result<Range<usize>, TextError> {
+        if !range.is_valid() {
+            return Err(TextError::TextRangeInvalid(range));
+        }
+
         if range.start.y != 0 && range.start != TextPosition::new(0, 1) {
             return Err(TextError::LineIndexOutOfBounds(range.start.y, 1));
         };
@@ -249,6 +253,10 @@ impl TextStore for TextString {
     ///
     /// * byte must <= byte-len.
     fn bytes_to_range(&self, bytes: Range<usize>) -> Result<TextRange, TextError> {
+        if bytes.start > bytes.end {
+            return Err(TextError::ByteRangeInvalid(bytes.start, bytes.end));
+        }
+
         let mut start = None;
         let mut end = None;
         for (cidx, (c_start, c)) in self
@@ -300,6 +308,22 @@ impl TextStore for TextString {
     /// * range must be valid
     #[inline]
     fn str_slice_byte(&self, range: Range<usize>) -> Result<Cow<'_, str>, TextError> {
+        if range.start > range.end {
+            return Err(TextError::ByteRangeInvalid(range.start, range.end));
+        }
+        if range.start > self.text.len() || range.end > self.text.len() {
+            return Err(TextError::ByteRangeOutOfBounds(
+                Some(range.start),
+                Some(range.end),
+                self.text.len(),
+            ));
+        }
+        if !self.text.is_char_boundary(range.start) || !self.text.is_char_boundary(range.end) {
+            return Err(TextError::ByteRangeNotCharBoundary(
+                Some(range.start),
+                Some(range.end),
+            ));
+        }
         Ok(Cow::Borrowed(&self.text[range.start..range.end]))
     }
 
@@ -308,6 +332,9 @@ impl TextStore for TextString {
         range: Range<usize>,
         pos: usize,
     ) -> Result<Self::GraphemeIter<'_>, TextError> {
+        if range.start > range.end {
+            return Err(TextError::ByteRangeInvalid(range.start, range.end));
+        }
         if !range.contains(&pos) && range.end != pos {
             return Err(TextError::ByteIndexOutOfBounds(pos, range.end));
         }
@@ -515,6 +542,9 @@ impl TextStore for TextString {
 
     /// Insert a string at the given byte index.
     fn insert_b(&mut self, byte_pos: usize, t: &str) -> Result<(), TextError> {
+        if byte_pos > self.text.len() {
+            return Err(TextError::ByteIndexOutOfBounds(byte_pos, self.text.len()));
+        }
         let Some((before, after)) = self.text.split_at_checked(byte_pos) else {
             return Err(TextError::ByteIndexNotCharBoundary(byte_pos));
         };
@@ -534,16 +564,26 @@ impl TextStore for TextString {
     }
 
     /// Remove the given byte-range.
-    fn remove_b(&mut self, byte_range: Range<usize>) -> Result<(), TextError> {
-        let Some((before, after)) = self.text.split_at_checked(byte_range.start) else {
-            return Err(TextError::ByteIndexNotCharBoundary(byte_range.start));
+    fn remove_b(&mut self, range: Range<usize>) -> Result<(), TextError> {
+        if range.start > range.end {
+            return Err(TextError::ByteRangeInvalid(range.start, range.end));
+        }
+        if range.start > self.text.len() || range.end > self.text.len() {
+            return Err(TextError::ByteRangeOutOfBounds(
+                Some(range.start),
+                Some(range.end),
+                self.text.len(),
+            ));
+        }
+
+        let Some((before, _)) = self.text.split_at_checked(range.start) else {
+            return Err(TextError::ByteIndexNotCharBoundary(range.start));
         };
-        let Some((_remove, after)) = after.split_at_checked(byte_range.end - byte_range.start)
-        else {
-            return Err(TextError::ByteIndexNotCharBoundary(byte_range.end));
+        let Some((_, after)) = self.text.split_at_checked(range.end) else {
+            return Err(TextError::ByteIndexNotCharBoundary(range.end));
         };
 
-        self.invalidate_cache(byte_range.start);
+        self.invalidate_cache(range.start);
 
         self.buf.clear();
         self.buf.push_str(before);
