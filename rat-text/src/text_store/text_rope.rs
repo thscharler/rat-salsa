@@ -75,7 +75,7 @@ impl TextRope {
         });
     }
 
-    fn normalize_row(&self, pos_y: upos_type) -> Result<upos_type, TextError> {
+    fn validate_row(&self, pos_y: upos_type) -> Result<upos_type, TextError> {
         let len = self.len_lines();
         if pos_y > len {
             Err(TextError::LineIndexOutOfBounds(pos_y, len))
@@ -84,7 +84,7 @@ impl TextRope {
         }
     }
 
-    fn normalize(&self, pos: TextPosition) -> Result<(TextPosition, usize), TextError> {
+    fn validate_pos(&self, pos: TextPosition) -> Result<(usize, usize), TextError> {
         let len = self.len_lines();
         if pos.y > len {
             Err(TextError::LineIndexOutOfBounds(pos.y, len))
@@ -94,12 +94,18 @@ impl TextRope {
             Err(TextError::ColumnIndexOutOfBounds(pos.x, 0))
         } else if pos.x == 0 && (pos.y == len || pos.y == len - 1) {
             let pos_byte = self.byte_range_at(pos)?;
-            // de-virtualize
-            let pos = self.byte_to_pos(pos_byte.start).expect("valid-byte");
-            Ok((pos, pos_byte.start))
+            let char_pos = self
+                .text
+                .try_byte_to_char(pos_byte.start)
+                .expect("valid-pos");
+            Ok((char_pos, pos_byte.start))
         } else {
             let pos_byte = self.byte_range_at(pos)?;
-            Ok((pos, pos_byte.start))
+            let char_pos = self
+                .text
+                .try_byte_to_char(pos_byte.start)
+                .expect("valid-pos");
+            Ok((char_pos, pos_byte.start))
         }
     }
 }
@@ -399,7 +405,7 @@ impl TextStore for TextRope {
     /// * row must be <= len_lines
     #[inline]
     fn line_graphemes(&self, row: upos_type) -> Result<Self::GraphemeIter<'_>, TextError> {
-        let row = self.normalize_row(row)?;
+        let row = self.validate_row(row)?;
         if row < self.text.len_lines() as upos_type {
             let line_byte = self.text.try_line_to_byte(row as usize)?;
             let line = self.text.get_line(row as usize).expect("valid_row");
@@ -419,7 +425,7 @@ impl TextStore for TextRope {
     /// * row must be <= len_lines
     #[inline]
     fn line_width(&self, row: upos_type) -> Result<upos_type, TextError> {
-        let row = self.normalize_row(row)?;
+        let row = self.validate_row(row)?;
 
         if row < self.text.len_lines() as upos_type {
             let r = self.text.get_line(row as usize).expect("valid_row");
@@ -491,31 +497,31 @@ impl TextStore for TextRope {
 
         let len = self.len_lines();
         if pos.x == 0 && (pos.y == len || pos.y == len - 1) {
-            let normal = self.byte_to_pos(pos_byte).expect("valid-byte");
+            let normal = self.byte_to_pos(byte_pos).expect("valid-byte");
             if pos != normal {
                 self.text
-                    .try_insert(pos_char, &self.newline)
+                    .try_insert(char_pos, &self.newline)
                     .expect("valid_chars");
 
-                pos_byte += self.newline.len();
-                pos_char = self.text.try_byte_to_char(pos_byte).expect("valid_bytes");
+                byte_pos += self.newline.len();
+                char_pos = self.text.try_byte_to_char(byte_pos).expect("valid_bytes");
             }
         }
 
         // invalidate cache
-        self.invalidate(start_byte);
+        self.invalidate(start_byte_pos);
 
-        let prev_ch = if pos_char > 0 {
-            self.text.get_char(pos_char - 1)
+        let prev_ch = if char_pos > 0 {
+            self.text.get_char(char_pos - 1)
         } else {
             None
         };
-        let next_ch = self.text.get_char(pos_char);
+        let next_ch = self.text.get_char(char_pos);
 
         let mut zwj = false;
         let insert_range = if ch == '\n' {
             self.text
-                .try_insert_char(pos_char, ch)
+                .try_insert_char(char_pos, ch)
                 .expect("valid_chars");
 
             if let Some(prev_ch) = prev_ch {
@@ -529,7 +535,7 @@ impl TextStore for TextRope {
             }
         } else if ch == '\r' {
             self.text
-                .try_insert_char(pos_char, ch)
+                .try_insert_char(char_pos, ch)
                 .expect("valid_chars");
 
             if let Some(next_ch) = next_ch {
@@ -549,7 +555,7 @@ impl TextStore for TextRope {
                 || ch == '\u{2029}')
         {
             self.text
-                .try_insert_char(pos_char, ch)
+                .try_insert_char(char_pos, ch)
                 .expect("valid_chars");
 
             TextRange::new(pos, (0, pos.y + 1))
@@ -559,7 +565,7 @@ impl TextStore for TextRope {
             // and one line is a sensible boundary.
             let old_len = self.line_width(pos.y).expect("valid_line");
             self.text
-                .try_insert_char(pos_char, ch)
+                .try_insert_char(char_pos, ch)
                 .expect("valid_chars");
             let new_len = self.line_width(pos.y).expect("valid_line");
 
@@ -586,25 +592,23 @@ impl TextStore for TextRope {
     ) -> Result<(TextRange, bool, Range<usize>), TextError> {
         let (start_char_pos, start_byte_pos) = self.validate_pos(pos)?;
 
-        let mut pos_byte = start_byte;
-        let mut pos_char = self.text.try_byte_to_char(start_byte).expect("valid_bytes");
-
-        debug!("insert_str ch {:?} pos {:?}", txt, pos);
+        let mut byte_pos = start_byte_pos;
+        let mut char_pos = start_char_pos;
 
         let len = self.len_lines();
         if pos.x == 0 && (pos.y == len || pos.y == len - 1) {
-            let normal = self.byte_to_pos(pos_byte).expect("valid-byte");
+            let normal = self.byte_to_pos(byte_pos).expect("valid-byte");
             if pos != normal {
                 self.text
-                    .try_insert(pos_char, &self.newline)
+                    .try_insert(char_pos, &self.newline)
                     .expect("valid_chars");
 
-                pos_byte += self.newline.len();
-                pos_char = self.text.try_byte_to_char(pos_byte).expect("valid_bytes");
+                byte_pos += self.newline.len();
+                char_pos = self.text.try_byte_to_char(byte_pos).expect("valid_bytes");
             }
         }
 
-        self.invalidate(start_byte);
+        self.invalidate(start_byte_pos);
 
         let mut line_count = 0;
         let mut last_linebreak_idx = 0;
@@ -634,14 +638,14 @@ impl TextStore for TextRope {
         let insert_range = if line_count > 0 {
             // text before the last line-break is not problematic.
             self.text
-                .try_insert(pos_char, &txt[..last_linebreak_idx])
+                .try_insert(char_pos, &txt[..last_linebreak_idx])
                 .expect("valid_pos");
             let pos_char = self
                 .text
-                .try_byte_to_char(pos_byte + last_linebreak_idx)
+                .try_byte_to_char(byte_pos + last_linebreak_idx)
                 .expect("valid_bytes");
 
-            let line_start_pos = self.byte_to_pos(pos_byte + last_linebreak_idx)?;
+            let line_start_pos = self.byte_to_pos(byte_pos + last_linebreak_idx)?;
 
             // no easy way to know if the insert text combines with a surrounding char.
             // the difference of the grapheme len seems safe though.
@@ -663,7 +667,7 @@ impl TextStore for TextRope {
             // no easy way to know if the insert text combines with a surrounding char.
             // the difference of the grapheme len seems safe though.
             let old_len = self.line_width(pos.y).expect("valid_line");
-            self.text.try_insert(pos_char, txt).expect("valid_pos");
+            self.text.try_insert(char_pos, txt).expect("valid_pos");
             let new_len = self.line_width(pos.y).expect("valid_line");
 
             if new_len >= old_len {
@@ -697,16 +701,9 @@ impl TextStore for TextRope {
             .expect("valid_bytes");
         let old_text = old_text.to_string();
 
-        let start_pos = self
-            .text
-            .try_byte_to_char(start_byte_pos)
-            .expect("valid_bytes");
-        let end_pos = self
-            .text
-            .try_byte_to_char(end_byte_pos)
-            .expect("valid_bytes");
-
-        self.text.try_remove(start_pos..end_pos).expect("valid_pos");
+        self.text
+            .try_remove(start_char_pos..end_char_pos)
+            .expect("valid_pos");
 
         Ok((old_text, (range, start_byte_pos..end_byte_pos)))
     }
