@@ -404,7 +404,6 @@ impl TextStore for TextRope {
     }
 
     #[inline]
-    #[allow(clippy::match_like_matches_macro)]
     fn has_final_newline(&self) -> bool {
         let len = self.text.len_bytes();
         if len > 3 {
