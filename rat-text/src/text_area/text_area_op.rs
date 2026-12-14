@@ -1,5 +1,4 @@
-use crate::core::core_op::*;
-use crate::core::{TextStore, core_op};
+use crate::core::core_op;
 use crate::text_area::TextAreaState;
 use crate::{Cursor, TextError, TextPosition, TextRange, upos_type};
 use regex_cursor::engines::dfa::{Regex, find_iter};
@@ -16,7 +15,7 @@ pub fn insert_char(state: &mut TextAreaState, c: char) -> bool {
         && (c == '\'' || c == '"' || c == '`' || c == '<' || c == '[' || c == '(' || c == '{')
     {
         let selection = state.selection();
-        insert_quotes(&mut state.value, selection, c).expect("valid_selection");
+        core_op::insert_quotes(&mut state.value, selection, c).expect("valid_selection");
         state.scroll_cursor_to_visible();
     } else {
         state
@@ -232,7 +231,7 @@ pub fn delete_next_char(state: &mut TextAreaState) -> bool {
             .expect("valid_selection")
     } else {
         let pos = state.cursor();
-        remove_next_char(&mut state.value, pos).expect("valid_cursor")
+        core_op::remove_next_char(&mut state.value, pos).expect("valid_cursor")
     }
 }
 
@@ -248,7 +247,7 @@ pub fn delete_prev_char(state: &mut TextAreaState) -> bool {
             .expect("valid_selection")
     } else {
         let pos = state.cursor();
-        remove_prev_char(&mut state.value, pos).expect("valid_cursor")
+        core_op::remove_prev_char(&mut state.value, pos).expect("valid_cursor")
     }
 }
 
@@ -265,14 +264,14 @@ pub fn delete_next_word(state: &mut TextAreaState) -> bool {
     } else {
         let cursor = state.cursor();
 
-        let start = next_word_start(&state.value, cursor).expect("valid_cursor");
+        let start = core_op::next_word_start(&state.value, cursor).expect("valid_cursor");
         if start > cursor {
             state
                 .value
                 .remove_str_range(TextRange::from(cursor..start))
                 .expect("valid_range")
         } else {
-            let end = next_word_end(&state.value, cursor).expect("valid_cursor");
+            let end = core_op::next_word_end(&state.value, cursor).expect("valid_cursor");
             if end > cursor {
                 state
                     .value
@@ -325,14 +324,14 @@ pub fn delete_prev_word(state: &mut TextAreaState) -> bool {
                 .remove_str_range(TextRange::new((0, cursor.y), cursor))
                 .expect("valid_range")
         } else {
-            let end = prev_word_end(&state.value, cursor).expect("valid_cursor");
+            let end = core_op::prev_word_end(&state.value, cursor).expect("valid_cursor");
             if end != cursor {
                 state
                     .value
                     .remove_str_range(TextRange::from(end..cursor))
                     .expect("valid_range")
             } else {
-                let start = prev_word_start(&state.value, cursor).expect("valid_cursor");
+                let start = core_op::prev_word_start(&state.value, cursor).expect("valid_cursor");
                 state
                     .value
                     .remove_str_range(TextRange::from(start..cursor))
