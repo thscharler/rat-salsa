@@ -1104,6 +1104,10 @@ impl ScreenBounds {
     fn end_pos(&self) -> TextPosition {
         TextPosition::new(0, self.y + self.page_height)
     }
+
+    fn y2(&self, max: upos_type) -> upos_type {
+        min(self.y + self.page_height, max)
+    }
 }
 
 impl TextAreaState {
@@ -2169,15 +2173,17 @@ impl TextAreaState {
                     // beyond the last line
                     return Some(n_start_pos);
                 } else {
-                    let scr_pos = (max(0, scr_pos.0) as u16, scr_pos.1 as u16);
+                    let scr_pos = (max(0, scr_pos.0) as upos_type, scr_pos.1 as upos_type);
 
                     // row-0 equals the current offset. done.
                     let n_start_pos = if scr_pos.1 == 0 {
                         TextPosition::new(offset.sub_x, offset.y)
                     } else {
                         // start at the offset and find the screen-position.
-                        let y2 = min(offset.y + scr_pos.1 as upos_type, self.len_lines());
-                        self.fill_cache(offset.sub_x, offset.y..y2);
+                        self.fill_cache(
+                            offset.sub_x,
+                            offset.y..min(offset.y + scr_pos.1, self.len_lines()),
+                        );
 
                         'f: {
                             let text_range = self.value.cache().line_break.borrow();
@@ -2203,7 +2209,7 @@ impl TextAreaState {
                         .glyphs2(0, n_start_pos.x, min_row..max_row)
                         .expect("valid-rows")
                     {
-                        if g.contains_screen_x(scr_pos.0) {
+                        if g.contains_screen_x(scr_pos.0 as u16) {
                             return Some(g.pos());
                         }
                     }
@@ -2296,8 +2302,7 @@ impl TextAreaState {
                     page_height,
                 };
 
-                let y2 = min(scr.y + scr.page_height, self.len_lines());
-                self.fill_cache(scr.sub_x, scr.y..y2);
+                self.fill_cache(scr.sub_x, scr.y..scr.y2(self.len_lines()));
 
                 let (screen_y, start_pos) = if let Some(pos_row) = self.stc_screen_row(scr, pos) {
                     if pos_row >= page_height {
@@ -2365,8 +2370,7 @@ impl TextAreaState {
                 TextPosition::new(0, pos.y)
             }
             TextWrap::Hard | TextWrap::Word(_) => {
-                let y2 = min(pos.y + 1, self.len_lines());
-                self.fill_cache(0, pos.y..y2);
+                self.fill_cache(0, pos.y..min(pos.y + 1, self.len_lines()));
 
                 let mut start_pos = TextPosition::new(0, pos.y);
                 for (break_pos, _) in self.value.cache().line_break.borrow().range(
@@ -2388,8 +2392,7 @@ impl TextAreaState {
     pub fn pos_to_line_end(&self, pos: impl Into<TextPosition>) -> TextPosition {
         let pos = pos.into();
 
-        let y2 = min(pos.y + 1, self.len_lines());
-        self.fill_cache(0, pos.y..y2);
+        self.fill_cache(0, pos.y..min(pos.y + 1, self.len_lines()));
 
         let mut end_pos = TextPosition::new(0, pos.y);
         for (break_pos, _) in self
@@ -2597,8 +2600,7 @@ impl TextAreaState {
                         page_height: 3 * page,
                     };
 
-                    let y2 = min(scr.y + scr.page_height, self.len_lines());
-                    self.fill_cache(scr.sub_x, scr.y..y2);
+                    self.fill_cache(scr.sub_x, scr.y..scr.y2(self.len_lines()));
 
                     if let Some(off_row) =
                         self.stc_screen_row(scr, TextPosition::new(offset.sub_x, offset.y))
@@ -2632,8 +2634,8 @@ impl TextAreaState {
                         y: goto_pos.y.saturating_sub(page),
                         page_height: 3 * page,
                     };
-                    let y2 = alt_scr.y + alt_scr.page_height;
-                    self.fill_cache(alt_scr.sub_x, alt_scr.y..min(y2, self.len_lines()));
+
+                    self.fill_cache(alt_scr.sub_x, alt_scr.y..alt_scr.y2(self.len_lines()));
 
                     if let Some(alt_scr_row) = self.stc_screen_row(alt_scr, goto_pos) {
                         let noff_row = alt_scr_row.saturating_sub(page * 5 / 10);
