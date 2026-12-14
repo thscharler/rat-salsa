@@ -2064,7 +2064,13 @@ impl MaskedInputState {
             byte_pos: 0,
         };
 
-        let mut it = GlyphIter2::new(TextPosition::new(0, 0), 0, iter, Default::default());
+        let mut it = GlyphIter2::new(
+            TextPosition::new(0, 0),
+            TextPosition::new(0, 1),
+            0,
+            iter,
+            Default::default(),
+        );
         it.set_tabs(0 /* no tabs */);
         it.set_show_ctrl(self.value.glyph_ctrl());
         it.set_lf_breaks(false);

@@ -770,6 +770,7 @@ impl<Store: TextStore + Default> TextCore<Store> {
 
         let mut it = GlyphIter2::new(
             range.start, //
+            range.end,
             range_bytes.start,
             iter,
             self.cache.clone(),
