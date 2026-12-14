@@ -62,6 +62,7 @@ pub(crate) struct LineOffsetCache {
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub(crate) struct LineBreakCache {
+    pub origin: u8,
     // start of new line.
     pub start_pos: TextPosition,
     // byte pos of the break
