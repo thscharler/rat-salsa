@@ -436,11 +436,13 @@ fn test_line_at() {
     assert_eq!(s.line_at(1).expect("valid"), "");
     assert!(matches!(s.line_at(2), Err(_)));
     assert!(matches!(s.line_at(3), Err(_)));
-    let s = TextRope::new_text("abcd\r", newline());
-    assert_eq!(s.line_at(0).expect("valid"), "abcd\r");
-    assert_eq!(s.line_at(1).expect("valid"), "");
-    assert!(matches!(s.line_at(2), Err(_)));
-    assert!(matches!(s.line_at(3), Err(_)));
+    if cfg!(feature = "cr_lines") {
+        let s = TextRope::new_text("abcd\r", newline());
+        assert_eq!(s.line_at(0).expect("valid"), "abcd\r");
+        assert_eq!(s.line_at(1).expect("valid"), "");
+        assert!(matches!(s.line_at(2), Err(_)));
+        assert!(matches!(s.line_at(3), Err(_)));
+    }
     let s = TextRope::new_text("abcd\r\n", newline());
     assert_eq!(s.line_at(0).expect("valid"), "abcd\r\n");
     assert_eq!(s.line_at(1).expect("valid"), "");
@@ -464,11 +466,13 @@ fn test_lines_at() {
     assert!(matches!(s.line_at(1), Ok(_)));
     assert!(matches!(s.line_at(2), Err(_)));
     assert!(matches!(s.line_at(3), Err(_)));
-    let s = TextRope::new_text("abcd\r", newline());
-    assert!(matches!(s.lines_at(0), Ok(_)));
-    assert!(matches!(s.line_at(1), Ok(_)));
-    assert!(matches!(s.line_at(2), Err(_)));
-    assert!(matches!(s.line_at(3), Err(_)));
+    if cfg!(feature = "cr_lines") {
+        let s = TextRope::new_text("abcd\r", newline());
+        assert!(matches!(s.lines_at(0), Ok(_)));
+        assert!(matches!(s.line_at(1), Ok(_)));
+        assert!(matches!(s.line_at(2), Err(_)));
+        assert!(matches!(s.line_at(3), Err(_)));
+    }
     let s = TextRope::new_text("abcd\r\n", newline());
     assert!(matches!(s.lines_at(0), Ok(_)));
     assert!(matches!(s.line_at(1), Ok(_)));
@@ -499,11 +503,13 @@ fn test_line_grapheme_0() {
     assert!(matches!(s.line_graphemes(1), Ok(_)));
     assert!(matches!(s.line_graphemes(2), Ok(_)));
     assert!(matches!(s.line_graphemes(3), Err(_)));
-    let s = TextRope::new_text("abcd\r", newline());
-    assert!(matches!(s.line_graphemes(0), Ok(_)));
-    assert!(matches!(s.line_graphemes(1), Ok(_)));
-    assert!(matches!(s.line_graphemes(2), Ok(_)));
-    assert!(matches!(s.line_graphemes(3), Err(_)));
+    if cfg!(feature = "cr_lines") {
+        let s = TextRope::new_text("abcd\r", newline());
+        assert!(matches!(s.line_graphemes(0), Ok(_)));
+        assert!(matches!(s.line_graphemes(1), Ok(_)));
+        assert!(matches!(s.line_graphemes(2), Ok(_)));
+        assert!(matches!(s.line_graphemes(3), Err(_)));
+    }
     let s = TextRope::new_text("abcd\r\n", newline());
     assert!(matches!(s.line_graphemes(0), Ok(_)));
     assert!(matches!(s.line_graphemes(1), Ok(_)));
@@ -514,10 +520,12 @@ fn test_line_grapheme_0() {
     assert!(matches!(s.line_graphemes(2), Ok(_)));
     assert!(matches!(s.line_graphemes(3), Ok(_)));
     assert!(matches!(s.line_graphemes(4), Err(_)));
-    let s = TextRope::new_text("abcd\ra", newline());
-    assert!(matches!(s.line_graphemes(2), Ok(_)));
-    assert!(matches!(s.line_graphemes(3), Ok(_)));
-    assert!(matches!(s.line_graphemes(4), Err(_)));
+    if cfg!(feature = "cr_lines") {
+        let s = TextRope::new_text("abcd\ra", newline());
+        assert!(matches!(s.line_graphemes(2), Ok(_)));
+        assert!(matches!(s.line_graphemes(3), Ok(_)));
+        assert!(matches!(s.line_graphemes(4), Err(_)));
+    }
     let s = TextRope::new_text("abcd\r\na", newline());
     assert!(matches!(s.line_graphemes(2), Ok(_)));
     assert!(matches!(s.line_graphemes(3), Ok(_)));
@@ -596,12 +604,12 @@ fn test_insert_char_0() {
     assert_eq!(s.len_lines(), 2);
 
     let (r, _, b) = s.clone().insert_char((0, 1).into(), 'x').expect("valid");
-    assert_eq!(r, ((4, 0)..(5, 0)).into());
-    assert_eq!(b, 4..5);
+    assert_eq!(r, ((0, 1)..(1, 1)).into());
+    assert_eq!(b, 4..6);
 
     let (r, _, b) = s.clone().insert_char((0, 2).into(), 'x').expect("valid");
-    assert_eq!(r, ((4, 0)..(5, 0)).into());
-    assert_eq!(b, 4..5);
+    assert_eq!(r, ((0, 2)..(0, 2)).into());
+    assert_eq!(b, 4..6);
     assert!(matches!(s.clone().insert_char((0, 3).into(), 'x'), Err(_)));
 
     let s = TextRope::new_text("1234\n", newline());
@@ -609,8 +617,8 @@ fn test_insert_char_0() {
     assert_eq!(r, ((0, 1)..(1, 1)).into());
     assert_eq!(b, 5..6);
     let (r, _, b) = s.clone().insert_char((0, 2).into(), 'x').expect("valid");
-    assert_eq!(r, ((0, 1)..(1, 1)).into());
-    assert_eq!(b, 5..6);
+    assert_eq!(r, ((0, 2)..(1, 2)).into());
+    assert_eq!(b, 5..7);
     assert!(matches!(s.clone().insert_char((0, 3).into(), 'x'), Err(_)));
 }
 
@@ -625,11 +633,11 @@ fn test_insert_char_1() {
     assert_eq!(r, ((4, 0)..(5, 0)).into());
     assert_eq!(b, 4..6);
     let (r, _, b) = s.clone().insert_char((0, 1).into(), 'ß').expect("valid");
-    assert_eq!(r, ((4, 0)..(5, 0)).into());
-    assert_eq!(b, 4..6);
+    assert_eq!(r, ((0, 1)..(1, 1)).into());
+    assert_eq!(b, 4..7);
     let (r, _, b) = s.clone().insert_char((0, 2).into(), 'ß').expect("valid");
-    assert_eq!(r, ((4, 0)..(5, 0)).into());
-    assert_eq!(b, 4..6);
+    assert_eq!(r, ((0, 2)..(0, 2)).into());
+    assert_eq!(b, 4..7);
     assert!(matches!(s.clone().insert_char((0, 3).into(), 'ß'), Err(_)));
 }
 
@@ -644,31 +652,33 @@ fn test_insert_char_2() {
     assert_eq!(r, ((4, 0)..(0, 1)).into());
     assert_eq!(b, 4..5);
     let (r, _, b) = s.clone().insert_char((0, 1).into(), '\n').expect("valid");
-    assert_eq!(r, ((4, 0)..(0, 1)).into());
-    assert_eq!(b, 4..5);
+    assert_eq!(r, ((0, 1)..(0, 2)).into());
+    assert_eq!(b, 4..6);
 
-    let s = TextRope::new_text("1234\rabcd", newline());
-    let (r, _, b) = s.clone().insert_char((0, 0).into(), '\n').expect("valid");
-    assert_eq!(r, ((0, 0)..(0, 1)).into());
-    assert_eq!(b, 0..1);
-    let (r, _, b) = s.clone().insert_char((4, 0).into(), '\n').expect("valid");
-    assert_eq!(s.len_lines(), 3);
-    assert_eq!(r, ((4, 0)..(0, 1)).into());
-    assert_eq!(b, 4..5);
-    let (r, _, b) = s.clone().insert_char((5, 0).into(), '\n').expect("valid");
-    assert_eq!(s.len_lines(), 3);
-    assert_eq!(r, ((5, 0)..(5, 0)).into());
-    assert_eq!(b, 5..6);
-    let (r, _, b) = s.clone().insert_char((0, 1).into(), '\n').expect("valid");
-    assert_eq!(r, ((0, 1)..(0, 1)).into());
-    assert_eq!(b, 5..6);
-    let (r, _, b) = s.clone().insert_char((0, 2).into(), '\n').expect("valid");
-    assert_eq!(r, ((4, 1)..(0, 2)).into());
-    assert_eq!(b, 9..10);
-    let (r, _, b) = s.clone().insert_char((0, 3).into(), '\n').expect("valid");
-    assert_eq!(r, ((4, 1)..(0, 2)).into());
-    assert_eq!(b, 9..10);
-    assert!(matches!(s.clone().insert_char((0, 4).into(), '\n'), Err(_)));
+    if cfg!(feature = "cr_lines") {
+        let s = TextRope::new_text("1234\rabcd", newline());
+        let (r, _, b) = s.clone().insert_char((0, 0).into(), '\n').expect("valid");
+        assert_eq!(r, ((0, 0)..(0, 1)).into());
+        assert_eq!(b, 0..1);
+        let (r, _, b) = s.clone().insert_char((4, 0).into(), '\n').expect("valid");
+        assert_eq!(s.len_lines(), 3);
+        assert_eq!(r, ((4, 0)..(0, 1)).into());
+        assert_eq!(b, 4..5);
+        let (r, _, b) = s.clone().insert_char((5, 0).into(), '\n').expect("valid");
+        assert_eq!(s.len_lines(), 3);
+        assert_eq!(r, ((5, 0)..(5, 0)).into());
+        assert_eq!(b, 5..6);
+        let (r, _, b) = s.clone().insert_char((0, 1).into(), '\n').expect("valid");
+        assert_eq!(r, ((0, 1)..(0, 1)).into());
+        assert_eq!(b, 5..6);
+        let (r, _, b) = s.clone().insert_char((0, 2).into(), '\n').expect("valid");
+        assert_eq!(r, ((4, 1)..(0, 2)).into());
+        assert_eq!(b, 9..10);
+        let (r, _, b) = s.clone().insert_char((0, 3).into(), '\n').expect("valid");
+        assert_eq!(r, ((4, 1)..(0, 2)).into());
+        assert_eq!(b, 9..10);
+        assert!(matches!(s.clone().insert_char((0, 4).into(), '\n'), Err(_)));
+    }
 }
 
 #[test]
@@ -681,8 +691,8 @@ fn test_insert_char_3() {
     assert_eq!(r, ((4, 0)..(0, 1)).into());
     assert_eq!(b, 4..5);
     let (r, _, b) = s.clone().insert_char((0, 1).into(), '\r').expect("valid");
-    assert_eq!(r, ((4, 0)..(0, 1)).into());
-    assert_eq!(b, 4..5);
+    assert_eq!(r, ((0, 1)..(0, 2)).into());
+    assert_eq!(b, 4..6);
 }
 
 #[test]
@@ -710,25 +720,27 @@ fn test_insert_str_2() {
         assert_eq!(b, 4..5);
     }
 
-    let s = TextRope::new_text("1234\r", newline());
+    if cfg!(feature = "cr_lines") {
+        let s = TextRope::new_text("1234\r", newline());
 
-    let (r, _, b) = s.clone().insert_str((0, 0).into(), "\n").expect("valid");
-    assert_eq!(r, ((0, 0)..(0, 1)).into());
-    assert_eq!(b, 0..1);
-    let (r, _, b) = s.clone().insert_str((4, 0).into(), "\n").expect("valid");
-    assert_eq!(r, ((4, 0)..(0, 1)).into());
-    assert_eq!(b, 4..5);
-    let (r, _, b) = s.clone().insert_str((5, 0).into(), "\n").expect("valid");
-    assert_eq!(r, ((5, 0)..(0, 1)).into());
-    assert_eq!(b, 5..6);
-    let (r, _, b) = s.clone().insert_str((0, 1).into(), "\n").expect("valid");
-    assert_eq!(r, ((0, 1)..(0, 2)).into());
-    assert_eq!(b, 5..7);
-    let (r, _, b) = s.clone().insert_str((0, 2).into(), "\n").expect("valid");
-    assert_eq!(r, ((0, 1)..(0, 1)).into());
-    assert_eq!(b, 5..6);
-    assert!(matches!(s.clone().insert_str((0, 3).into(), "\n"), Err(_)));
-    assert!(matches!(s.clone().insert_str((0, 4).into(), "\n"), Err(_)));
+        let (r, _, b) = s.clone().insert_str((0, 0).into(), "\n").expect("valid");
+        assert_eq!(r, ((0, 0)..(0, 1)).into());
+        assert_eq!(b, 0..1);
+        let (r, _, b) = s.clone().insert_str((4, 0).into(), "\n").expect("valid");
+        assert_eq!(r, ((4, 0)..(0, 1)).into());
+        assert_eq!(b, 4..5);
+        let (r, _, b) = s.clone().insert_str((5, 0).into(), "\n").expect("valid");
+        assert_eq!(r, ((5, 0)..(0, 1)).into());
+        assert_eq!(b, 5..6);
+        let (r, _, b) = s.clone().insert_str((0, 1).into(), "\n").expect("valid");
+        assert_eq!(r, ((0, 1)..(0, 2)).into());
+        assert_eq!(b, 5..7);
+        let (r, _, b) = s.clone().insert_str((0, 2).into(), "\n").expect("valid");
+        assert_eq!(r, ((0, 1)..(0, 1)).into());
+        assert_eq!(b, 5..6);
+        assert!(matches!(s.clone().insert_str((0, 3).into(), "\n"), Err(_)));
+        assert!(matches!(s.clone().insert_str((0, 4).into(), "\n"), Err(_)));
+    }
 }
 
 #[test]
@@ -797,10 +809,7 @@ fn test_remove_3() {
         s.clone().remove(((0, 1)..(0, 1)).into()).expect("fine"),
         (String::from(""), (((0, 1)..(0, 1)).into(), 5..5))
     );
-    assert_eq!(
-        s.clone().remove(((0, 2)..(0, 2)).into()).expect("fine"),
-        (String::from(""), (((0, 2)..(0, 2)).into(), 5..5))
-    );
+    assert!(s.clone().remove(((0, 2)..(0, 2)).into()).is_err());
     assert!(matches!(s.clone().remove(((0, 3)..(0, 3)).into()), Err(_)));
 }
 
@@ -847,10 +856,10 @@ fn test_len_lines() {
     assert_eq!(s.len_lines(), 2);
     let s = TextRope::new_text("abcde\n", newline());
     assert_eq!(s.len_lines(), 2);
-    let s = TextRope::new_text("abcde\r", "\n".into());
-    assert_eq!(s.len_lines(), 2);
-    let s = TextRope::new_text("abcde\r\n", "\n".into());
-    let s = TextRope::new_text("abcde\r", newline());
+    if cfg!(feature = "cr_lines") {
+        let s = TextRope::new_text("abcde\r", newline());
+        assert_eq!(s.len_lines(), 2);
+    }
     let s = TextRope::new_text("abcde\r\n", newline());
     assert_eq!(s.len_lines(), 2);
 
@@ -872,7 +881,7 @@ fn test_end_positions() {
     {
         let mut s = s.clone();
         s.insert_char((0, 1).into(), 'A').expect("fine");
-        assert_eq!(s.string(), "A");
+        assert_eq!(s.string(), "\nA");
     }
     {
         let mut s = s.clone();
@@ -884,7 +893,7 @@ fn test_end_positions() {
     {
         let mut s = s.clone();
         s.insert_char((0, 2).into(), 'A').expect("fine");
-        assert_eq!(s.string(), "\nA");
+        assert_eq!(s.string(), "\n\nA");
     }
     {
         let mut s = s.clone();
@@ -900,7 +909,7 @@ fn test_end_positions() {
     {
         let mut s = s.clone();
         s.insert_char((0, 3).into(), 'A').expect("fine");
-        assert_eq!(s.string(), "\n\nA");
+        assert_eq!(s.string(), "\n\n\nA");
     }
     {
         let mut s = s.clone();
@@ -912,12 +921,12 @@ fn test_end_positions() {
     {
         let mut s = s.clone();
         s.insert_char((0, 1).into(), 'A').expect("fine");
-        assert_eq!(s.string(), "abcdeA");
+        assert_eq!(s.string(), "abcde\nA");
     }
     {
         let mut s = s.clone();
         s.insert_char((0, 2).into(), 'A').expect("fine");
-        assert_eq!(s.string(), "abcdeA");
+        assert_eq!(s.string(), "abcde\nA");
     }
     {
         let mut s = s.clone();
@@ -933,7 +942,7 @@ fn test_end_positions() {
     {
         let mut s = s.clone();
         s.insert_char((0, 2).into(), 'A').expect("fine");
-        assert_eq!(s.string(), "abcde\nA");
+        assert_eq!(s.string(), "abcde\n\nA");
     }
     {
         let mut s = s.clone();
@@ -944,12 +953,12 @@ fn test_end_positions() {
     {
         let mut s = s.clone();
         s.insert_char((0, 1).into(), 'A').expect("fine");
-        assert_eq!(s.string(), "abcde\rA");
+        assert_eq!(s.string(), "abcde\r\nA");
     }
     {
         let mut s = s.clone();
-        s.insert_char((0, 2).into(), 'A').expect("fine");
-        assert_eq!(s.string(), "abcde\rA");
+        assert!(s.insert_char((0, 2).into(), 'A').is_err());
+        assert_eq!(s.string(), "abcde\r");
     }
     {
         let mut s = s.clone();
@@ -965,7 +974,7 @@ fn test_end_positions() {
     {
         let mut s = s.clone();
         s.insert_char((0, 2).into(), 'A').expect("fine");
-        assert_eq!(s.string(), "abcde\r\nA");
+        assert_eq!(s.string(), "abcde\r\n\nA");
     }
     {
         let mut s = s.clone();
@@ -982,12 +991,12 @@ fn test_end_positions() {
     {
         let mut s = s.clone();
         s.insert_char((0, 2).into(), 'A').expect("fine");
-        assert_eq!(s.string(), "abcde\nfghijA");
+        assert_eq!(s.string(), "abcde\nfghij\nA");
     }
     {
         let mut s = s.clone();
         s.insert_char((0, 3).into(), 'A').expect("fine");
-        assert_eq!(s.string(), "abcde\nfghijA");
+        assert_eq!(s.string(), "abcde\nfghij\nA");
     }
     {
         let mut s = s.clone();
@@ -1008,7 +1017,7 @@ fn test_end_positions() {
     {
         let mut s = s.clone();
         s.insert_char((0, 3).into(), 'A').expect("fine");
-        assert_eq!(s.string(), "abcde\nfghij\nA");
+        assert_eq!(s.string(), "abcde\nfghij\n\nA");
     }
     {
         let mut s = s.clone();
@@ -1030,12 +1039,12 @@ fn test_end_positions() {
     {
         let mut s = s.clone();
         s.insert_char((0, 3).into(), 'A').expect("fine");
-        assert_eq!(s.string(), "abcde\nfghij\nklmnoA");
+        assert_eq!(s.string(), "abcde\nfghij\nklmno\nA");
     }
     {
         let mut s = s.clone();
         s.insert_char((0, 4).into(), 'A').expect("fine");
-        assert_eq!(s.string(), "abcde\nfghij\nklmnoA");
+        assert_eq!(s.string(), "abcde\nfghij\nklmno\nA");
     }
     {
         let mut s = s.clone();
@@ -1061,7 +1070,7 @@ fn test_end_positions() {
     {
         let mut s = s.clone();
         s.insert_char((0, 4).into(), 'A').expect("fine");
-        assert_eq!(s.string(), "abcde\nfghij\nklmno\nA");
+        assert_eq!(s.string(), "abcde\nfghij\nklmno\n\nA");
     }
     {
         let mut s = s.clone();
