@@ -974,7 +974,11 @@ impl<Store: TextStore + Default> TextCore<Store> {
         self.cursor.set(new_cursor);
 
         if let Some(undo) = self.undo.as_mut() {
-            undo.append(UndoOp::InsertChar {
+            let undo_txt = self
+                .text
+                .str_slice_byte(inserted_bytes.clone())
+                .expect("valid-range");
+            let undo_op = UndoOp::InsertChar {
                 bytes: inserted_bytes.clone(),
                 cursor: TextPositionChange {
                     before: old_cursor.cursor,
@@ -984,8 +988,9 @@ impl<Store: TextStore + Default> TextCore<Store> {
                     before: old_cursor.anchor,
                     after: new_cursor.anchor,
                 },
-                txt: c.to_string(),
-            });
+                txt: undo_txt.to_string(),
+            };
+            undo.append(undo_op);
         }
 
         Ok(true)
@@ -1012,7 +1017,11 @@ impl<Store: TextStore + Default> TextCore<Store> {
         self.cursor.set(new_cursor);
 
         if let Some(undo) = self.undo.as_mut() {
-            undo.append(UndoOp::InsertStr {
+            let undo_txt = self
+                .text
+                .str_slice_byte(inserted_bytes.clone())
+                .expect("valid-range");
+            let undo_op = UndoOp::InsertStr {
                 bytes: inserted_bytes.clone(),
                 cursor: TextPositionChange {
                     before: old_cursor.cursor,
@@ -1022,8 +1031,9 @@ impl<Store: TextStore + Default> TextCore<Store> {
                     before: old_cursor.anchor,
                     after: new_cursor.anchor,
                 },
-                txt: t.to_string(),
-            });
+                txt: undo_txt.to_string(),
+            };
+            undo.append(undo_op);
         }
 
         Ok(true)

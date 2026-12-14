@@ -1,6 +1,7 @@
 use crate::grapheme::{RopeGraphemes, StrGraphemes};
 use crate::text_store::{Cursor, TextStore};
 use crate::{TextError, TextPosition, TextRange, upos_type};
+use log::debug;
 use ropey::{Rope, RopeSlice};
 use std::borrow::Cow;
 use std::cell::Cell;
@@ -488,12 +489,30 @@ impl TextStore for TextRope {
         // to get correct cursor changes.
         // otoh remove must not normalize for the same reason.
 
-        let (pos, pos_byte) = self.normalize(pos)?;
+        let (_, start_byte) = self.normalize(pos)?;
+
+        let mut pos_byte = start_byte;
+        let mut pos_char = self.text.try_byte_to_char(start_byte).expect("valid_bytes");
+
+        debug!("insert_char ch {:?} pos {:?}", ch, pos);
+
+        let len = self.len_lines();
+        if pos.x == 0 && (pos.y == len || pos.y == len - 1) {
+            let normal = self.byte_to_pos(pos_byte).expect("valid-byte");
+            if pos != normal {
+                debug!("autonewline pos {:?} vs normal {:?}", pos, normal);
+
+                self.text
+                    .try_insert(pos_char, &self.newline)
+                    .expect("valid_chars");
+
+                pos_byte += self.newline.len();
+                pos_char = self.text.try_byte_to_char(pos_byte).expect("valid_bytes");
+            }
+        }
 
         // invalidate cache
-        self.invalidate(pos_byte);
-
-        let pos_char = self.text.try_byte_to_char(pos_byte).expect("valid_bytes");
+        self.invalidate(start_byte);
 
         let prev_ch = if pos_char > 0 {
             self.text.get_char(pos_char - 1)
@@ -546,6 +565,7 @@ impl TextStore for TextRope {
         } else {
             // no easy way to know if the insert text combines with a surrounding char.
             // the difference of the grapheme len seems safe though.
+            // and one line is a sensible boundary.
             let old_len = self.line_width(pos.y).expect("valid_line");
             self.text
                 .try_insert_char(pos_char, ch)
@@ -562,7 +582,14 @@ impl TextStore for TextRope {
             }
         };
 
-        Ok((insert_range, zwj, pos_byte..pos_byte + ch.len_utf8()))
+        debug!(
+            "  -> range {:?} zwj {} bytes {:?}",
+            insert_range,
+            zwj,
+            start_byte..pos_byte + ch.len_utf8()
+        );
+
+        Ok((insert_range, zwj, start_byte..pos_byte + ch.len_utf8()))
     }
 
     /// Insert a text str at the given position.
@@ -576,11 +603,29 @@ impl TextStore for TextRope {
         // quirk: normalization is necessary in insert_str and insert_char
         // to get correct cursor changes.
         // otoh remove must not normalize for the same reason.
-        let (pos, pos_byte) = self.normalize(pos)?;
+        let (_, start_byte) = self.normalize(pos)?;
 
-        self.invalidate(pos_byte);
+        let mut pos_byte = start_byte;
+        let mut pos_char = self.text.try_byte_to_char(start_byte).expect("valid_bytes");
 
-        let pos_char = self.text.try_byte_to_char(pos_byte).expect("valid_bytes");
+        debug!("insert_str ch {:?} pos {:?}", txt, pos);
+
+        let len = self.len_lines();
+        if pos.x == 0 && (pos.y == len || pos.y == len - 1) {
+            let normal = self.byte_to_pos(pos_byte).expect("valid-byte");
+            if pos != normal {
+                debug!("autonewline pos {:?} vs normal {:?}", pos, normal);
+
+                self.text
+                    .try_insert(pos_char, &self.newline)
+                    .expect("valid_chars");
+
+                pos_byte += self.newline.len();
+                pos_char = self.text.try_byte_to_char(pos_byte).expect("valid_bytes");
+            }
+        }
+
+        self.invalidate(start_byte);
 
         let mut line_count = 0;
         let mut last_linebreak_idx = 0;
@@ -652,7 +697,14 @@ impl TextStore for TextRope {
             }
         };
 
-        Ok((insert_range, zwj, pos_byte..pos_byte + txt.len()))
+        debug!(
+            "  -> range {:?} zwj {} bytes {:?}",
+            insert_range,
+            zwj,
+            start_byte..pos_byte + txt.len()
+        );
+
+        Ok((insert_range, zwj, start_byte..pos_byte + txt.len()))
     }
 
     /// Remove the given text range.
