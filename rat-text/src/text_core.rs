@@ -29,6 +29,14 @@ impl TextCursor {
     }
 }
 
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct WrapBounds {
+    pub(crate) text_wrap: TextWrap,
+    pub(crate) left_margin: upos_type,
+    pub(crate) right_margin: upos_type,
+    pub(crate) word_margin: upos_type,
+}
+
 /// Core for text editing.
 #[derive(Debug)]
 pub struct TextCore<Store> {
@@ -734,15 +742,12 @@ impl<Store: TextStore + Default> TextCore<Store> {
         sub_row_offset: upos_type,
         rows: Range<upos_type>,
         tab_width: u32,
-        text_wrap: TextWrap,
         ctrl_char: bool,
-        left_margin: upos_type,
-        right_margin: upos_type,
-        word_margin: upos_type,
+        wrap_bounds: WrapBounds,
     ) -> Result<GlyphIter2<'_, Store::GraphemeIter<'_>>, TextError> {
         self.cache.validate(
-            text_wrap,
-            left_margin,
+            wrap_bounds.text_wrap,
+            wrap_bounds.left_margin,
             rendered.width as upos_type,
             rendered.height as upos_type,
             ctrl_char,
@@ -773,10 +778,10 @@ impl<Store: TextStore + Default> TextCore<Store> {
         it.set_show_ctrl(self.glyph_ctrl);
         it.set_wrap_ctrl(self.wrap_ctrl);
         it.set_lf_breaks(self.text().is_multi_line());
-        it.set_text_wrap(text_wrap);
-        it.set_left_margin(left_margin);
-        it.set_right_margin(right_margin);
-        it.set_word_margin(word_margin);
+        it.set_text_wrap(wrap_bounds.text_wrap);
+        it.set_left_margin(wrap_bounds.left_margin);
+        it.set_right_margin(wrap_bounds.right_margin);
+        it.set_word_margin(wrap_bounds.word_margin);
         it.prepare()?;
         Ok(it)
     }

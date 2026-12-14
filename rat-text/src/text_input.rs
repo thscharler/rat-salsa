@@ -21,6 +21,7 @@ use crate::cursor::{CursorType, cursor_type};
 use crate::event::{ReadOnly, TextBool, TextOutcome};
 use crate::glyph2::Glyph2;
 use crate::text_area::TextWrap;
+use crate::text_core::WrapBounds;
 use crate::text_store::TextStore;
 use crate::undo_buffer::{UndoBuffer, UndoEntry, UndoVec};
 use crate::{
@@ -1480,23 +1481,21 @@ impl RelocatableState for TextInputState {
 
 impl TextInputState {
     fn glyphs2(&self) -> impl Iterator<Item = Glyph2<'_>> {
-        let (text_wrap, left_margin, right_margin, word_margin) = (
-            TextWrap::Shift,
-            self.offset() as upos_type,
-            self.offset() as upos_type + self.rendered.width as upos_type,
-            self.offset() as upos_type + self.rendered.width as upos_type,
-        );
+        let width = self.rendered.width as upos_type;
+        let wrap_bounds = WrapBounds {
+            text_wrap: TextWrap::Shift,
+            left_margin: self.offset,
+            right_margin: self.offset + width,
+            word_margin: self.offset + width,
+        };
         self.value
             .glyphs2(
                 self.rendered,
                 0,
                 0..1,
                 0, /* no tabs */
-                text_wrap,
                 false,
-                left_margin,
-                right_margin,
-                word_margin,
+                wrap_bounds,
             )
             .expect("valid-row")
     }

@@ -8,8 +8,8 @@ use crate::clipboard::{Clipboard, global_clipboard};
 use crate::cursor::{CursorType, cursor_type};
 use crate::event::{ReadOnly, TextBool, TextOutcome};
 use crate::glyph2::GlyphIter2;
-use crate::text_core::TextCore;
 use crate::text_core::core_op;
+use crate::text_core::{TextCore, WrapBounds};
 use crate::text_store::TextStore;
 use crate::text_store::text_rope::TextRope;
 use crate::undo_buffer::{UndoBuffer, UndoEntry, UndoVec};
@@ -1942,44 +1942,42 @@ impl RelocatableState for TextAreaState {
 
 impl TextAreaState {
     // validated text-wrap parameters.
-    fn text_wrap_2(&self, shift_left: upos_type) -> (TextWrap, upos_type, upos_type, upos_type) {
+    fn wrap_bounds(&self, shift_left: upos_type) -> WrapBounds {
+        let width = self.rendered.width as upos_type;
         match self.text_wrap {
-            TextWrap::Shift => (
-                TextWrap::Shift,
-                shift_left,
-                shift_left + self.rendered.width as upos_type,
-                shift_left + self.rendered.width as upos_type,
-            ),
-            TextWrap::Hard => (
-                TextWrap::Hard,
-                0,
-                self.rendered.width as upos_type,
-                self.rendered.width as upos_type,
-            ),
-            TextWrap::Word(margin) => (
-                TextWrap::Word(0),
-                0,
-                self.rendered.width as upos_type,
-                self.rendered.width.saturating_sub(margin) as upos_type,
-            ),
+            TextWrap::Shift => WrapBounds {
+                text_wrap: TextWrap::Shift,
+                left_margin: shift_left,
+                right_margin: shift_left + width,
+                word_margin: shift_left + width,
+            },
+            TextWrap::Hard => WrapBounds {
+                text_wrap: TextWrap::Hard,
+                left_margin: 0,
+                right_margin: width,
+                word_margin: width,
+            },
+            TextWrap::Word(margin) => WrapBounds {
+                text_wrap: TextWrap::Word(0),
+                left_margin: 0,
+                right_margin: width,
+                word_margin: width.saturating_sub(margin as u32),
+            },
         }
     }
 
     // Fill the cache for the given rows.
     // Build up the complete information for the given rows.
     fn fill_cache(&self, sub_row_offset: upos_type, rows: Range<upos_type>) {
-        let (text_wrap, left_margin, right_margin, word_margin) = self.text_wrap_2(0);
+        let wrap_bounds = self.wrap_bounds(0);
         self.value
             .glyphs2(
                 self.rendered,
                 sub_row_offset,
                 rows,
                 self.tab_width,
-                text_wrap,
                 self.wrap_ctrl() | self.show_ctrl(),
-                left_margin,
-                right_margin,
-                word_margin,
+                wrap_bounds,
             )
             .expect("valid_rows");
     }
@@ -1991,17 +1989,14 @@ impl TextAreaState {
         sub_row_offset: upos_type,
         rows: Range<upos_type>,
     ) -> Result<GlyphIter2<'_, <TextRope as TextStore>::GraphemeIter<'_>>, TextError> {
-        let (text_wrap, left_margin, right_margin, word_margin) = self.text_wrap_2(shift_left);
+        let wrap_bounds = self.wrap_bounds(shift_left);
         self.value.glyphs2(
             self.rendered,
             sub_row_offset,
             rows,
             self.tab_width,
-            text_wrap,
             self.wrap_ctrl() | self.show_ctrl(),
-            left_margin,
-            right_margin,
-            word_margin,
+            wrap_bounds,
         )
     }
 
