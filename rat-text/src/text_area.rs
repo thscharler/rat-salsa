@@ -1946,24 +1946,21 @@ impl TextAreaState {
 
     // Fill the cache for the given rows.
     // Build up the complete information for the given rows.
-    fn fill_cache(
-        &self,
-        shift_left: upos_type,
-        sub_row_offset: upos_type,
-        rows: Range<upos_type>,
-    ) -> Result<(), TextError> {
+    fn fill_cache(&self, shift_left: upos_type, sub_row_offset: upos_type, rows: Range<upos_type>) {
         let (text_wrap, left_margin, right_margin, word_margin) = self.text_wrap_2(shift_left);
-        self.value.fill_cache(
-            self.rendered,
-            sub_row_offset,
-            rows,
-            self.tab_width,
-            text_wrap,
-            self.wrap_ctrl() | self.show_ctrl(),
-            left_margin,
-            right_margin,
-            word_margin,
-        )
+        self.value
+            .glyphs2(
+                self.rendered,
+                sub_row_offset,
+                rows,
+                self.tab_width,
+                text_wrap,
+                self.wrap_ctrl() | self.show_ctrl(),
+                left_margin,
+                right_margin,
+                word_margin,
+            )
+            .expect("valid_rows");
     }
 
     // glyph iterator
@@ -1992,8 +1989,7 @@ impl TextAreaState {
     // * scr: (sub_row_offset, offset_row, page_len)
     fn stc_fill_screen_cache(&self, scr: (upos_type, upos_type, upos_type)) {
         let y2 = scr.1 + scr.2;
-        self.fill_cache(0, scr.0, scr.1..min(y2, self.len_lines()))
-            .expect("valid-rows");
+        self.fill_cache(0, scr.0, scr.1..min(y2, self.len_lines()));
     }
 
     // screen row for the given position.
@@ -2136,7 +2132,7 @@ impl TextAreaState {
                     // estimate start row
                     let ry = offset.y.saturating_add_signed(scr_pos.1 as ipos_type - 1);
 
-                    self.fill_cache(0, 0, ry..offset.y).expect("valid-rows");
+                    self.fill_cache(0, 0, ry..offset.y);
 
                     let n_start_pos = 'f: {
                         let line_break = self.value.cache().line_break.borrow();
@@ -2183,8 +2179,7 @@ impl TextAreaState {
                             0,
                             offset.sub_x,
                             offset.y..min(offset.y + scr_pos.1 as upos_type, self.len_lines()),
-                        )
-                        .expect("valid-rows");
+                        );
 
                         'f: {
                             let text_range = self.value.cache().line_break.borrow();
@@ -2365,8 +2360,7 @@ impl TextAreaState {
                 TextPosition::new(0, pos.y)
             }
             TextWrap::Hard | TextWrap::Word(_) => {
-                self.fill_cache(0, 0, pos.y..min(pos.y + 1, self.len_lines()))
-                    .expect("valid-row");
+                self.fill_cache(0, 0, pos.y..min(pos.y + 1, self.len_lines()));
 
                 let mut start_pos = TextPosition::new(0, pos.y);
                 for (break_pos, _) in self.value.cache().line_break.borrow().range(
@@ -2388,8 +2382,7 @@ impl TextAreaState {
     pub fn pos_to_line_end(&self, pos: impl Into<TextPosition>) -> TextPosition {
         let pos = pos.into();
 
-        self.fill_cache(0, 0, pos.y..min(pos.y + 1, self.len_lines()))
-            .expect("valid-row");
+        self.fill_cache(0, 0, pos.y..min(pos.y + 1, self.len_lines()));
 
         let mut end_pos = TextPosition::new(0, pos.y);
         for (break_pos, _) in self

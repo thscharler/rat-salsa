@@ -724,34 +724,6 @@ impl<Store: TextStore + Default> TextCore<Store> {
         &self.cache
     }
 
-    /// Fill the cache for all the given rows completely.
-    #[allow(clippy::too_many_arguments)]
-    pub(crate) fn fill_cache(
-        &self,
-        rendered: Size,
-        sub_row_offset: upos_type,
-        rows: Range<upos_type>,
-        tab_width: u32,
-        text_wrap: TextWrap,
-        ctrl_char: bool,
-        left_margin: upos_type,
-        right_margin: upos_type,
-        word_margin: upos_type,
-    ) -> Result<(), TextError> {
-        _ = self.glyphs2(
-            rendered,
-            sub_row_offset,
-            rows,
-            tab_width,
-            text_wrap,
-            ctrl_char,
-            left_margin,
-            right_margin,
-            word_margin,
-        )?;
-        Ok(())
-    }
-
     /// Iterator for the glyphs of the lines in range.
     /// Glyphs here a grapheme + display length.
     #[inline]
