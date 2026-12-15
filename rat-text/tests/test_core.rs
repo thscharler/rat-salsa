@@ -2,7 +2,72 @@ use rat_text::clipboard::LocalClipboard;
 use rat_text::core::core_op::{insert_tab, remove_next_char, remove_prev_char};
 use rat_text::core::{TextCore, TextRope, TextStore, TextString};
 use rat_text::undo_buffer::UndoVec;
-use rat_text::{TextPosition, TextRange};
+use rat_text::{TextError, TextPosition, TextRange};
+
+#[test]
+fn reversed_text_ranges_are_rejected_by_text_stores() {
+    let range = TextRange::from(TextPosition::new(0, 1)..TextPosition::new(0, 0));
+    assert!(!range.is_valid());
+
+    let text_string = TextCore::<TextString>::new(None, None);
+    assert_eq!(
+        text_string.bytes_at_range(range),
+        Err(TextError::TextRangeInvalid(range))
+    );
+    assert_eq!(
+        text_string.str_slice(range),
+        Err(TextError::TextRangeInvalid(range))
+    );
+    assert_eq!(
+        text_string.text().clone().remove(range),
+        Err(TextError::TextRangeInvalid(range))
+    );
+
+    let text_rope = TextCore::<TextRope>::new(None, None);
+    assert_eq!(
+        text_rope.bytes_at_range(range),
+        Err(TextError::TextRangeInvalid(range))
+    );
+    assert_eq!(
+        text_rope.str_slice(range),
+        Err(TextError::TextRangeInvalid(range))
+    );
+    assert_eq!(
+        text_rope.text().clone().remove(range),
+        Err(TextError::TextRangeInvalid(range))
+    );
+}
+
+fn assert_text_store_range_operations_are_safe<S: TextStore + Clone>(mut store: S) {
+    store.set_string("a\nb\n");
+
+    let positions = [
+        TextPosition::new(0, 0),
+        TextPosition::new(1, 0),
+        TextPosition::new(2, 0),
+        TextPosition::new(0, 1),
+        TextPosition::new(1, 1),
+        TextPosition::new(0, 2),
+        TextPosition::new(u32::MAX, 0),
+        TextPosition::new(0, u32::MAX),
+        TextPosition::new(u32::MAX, u32::MAX),
+    ];
+
+    for start in positions {
+        for end in positions {
+            let range = TextRange::new(start, end);
+            let _ = store.byte_range(range);
+            let _ = store.str_slice(range);
+            let _ = store.clone().remove(range);
+        }
+    }
+}
+
+#[test]
+fn text_store_range_operations_handle_arbitrary_ranges() {
+    assert_text_store_range_operations_are_safe(TextString::new());
+    assert_text_store_range_operations_are_safe(TextRope::default());
+}
 
 #[test]
 fn test_undo() {

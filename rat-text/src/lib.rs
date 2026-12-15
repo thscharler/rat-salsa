@@ -355,12 +355,6 @@ impl Debug for TextRange {
 
 impl From<Range<TextPosition>> for TextRange {
     fn from(value: Range<TextPosition>) -> Self {
-        assert!(
-            value.start <= value.end,
-            "{:?} <= {:?}",
-            value.start,
-            value.end
-        );
         Self {
             start: value.start,
             end: value.end,
@@ -397,14 +391,9 @@ impl TextRange {
     };
 
     /// New text range.
-    ///
-    /// Panic
-    /// Panics if start > end.
     pub fn new(start: impl Into<TextPosition>, end: impl Into<TextPosition>) -> Self {
         let start = start.into();
         let end = end.into();
-
-        assert!(start <= end, "{:?} <= {:?}", start, end);
 
         TextRange { start, end }
     }
@@ -419,9 +408,8 @@ impl TextRange {
     ///
     /// __Note__
     ///
-    /// TextRange::new() will panic! when creating such a
-    /// range, but the fields are intentionally pub and
-    /// struct init can't check.
+    /// TextRange::new() does not validate the range, and the fields are
+    /// intentionally public, so struct initialization can't check it either.
     #[inline]
     pub fn is_valid(&self) -> bool {
         self.start <= self.end
@@ -474,6 +462,10 @@ impl TextRange {
 
     /// Return the modified value range, that accounts for a
     /// text insertion of range.
+    ///
+    /// __Panic__
+    ///
+    /// Panics if the range is not valid.
     #[inline]
     pub fn expand(&self, range: TextRange, zwj: bool) -> TextRange {
         TextRange::new(
@@ -484,8 +476,14 @@ impl TextRange {
 
     /// Return the modified position, that accounts for a
     /// text insertion of range.
+    ///
+    /// __Panic__
+    ///
+    /// Panics if the range is not valid.
     #[inline]
     pub fn expand_pos(&self, pos: TextPosition, zwj: bool) -> TextPosition {
+        assert!(self.is_valid());
+
         let delta_lines = self.end.y - self.start.y;
 
         // swap x and y to enable tuple comparison
@@ -512,6 +510,10 @@ impl TextRange {
 
     /// Return the modified value range, that accounts for a
     /// text deletion of range.
+    ///
+    /// __Panic__
+    ///
+    /// Panics if the range is not valid.
     #[inline]
     pub fn shrink(&self, range: TextRange) -> TextRange {
         TextRange::new(self.shrink_pos(range.start), self.shrink_pos(range.end))
@@ -519,8 +521,14 @@ impl TextRange {
 
     /// Return the modified position, that accounts for a
     /// text deletion of the range.
+    ///
+    /// __Panic__
+    ///
+    /// Panics if the range is not valid.
     #[inline]
     pub fn shrink_pos(&self, pos: TextPosition) -> TextPosition {
+        assert!(self.is_valid());
+
         let delta_lines = self.end.y - self.start.y;
 
         // swap x and y to enable tuple comparison
