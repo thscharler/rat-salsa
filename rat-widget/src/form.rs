@@ -478,12 +478,7 @@ where
         if self.navigation {
             self.render_navigation(area, buf, state);
         } else {
-            let block = if let Some(block) = self.block.clone() {
-                block
-            } else {
-                Block::new().style(self.style)
-            };
-            block.render(area, buf);
+            self.render_no_navigation(area, buf, state);
         }
 
         let mut form_buf = FormBuffer {
@@ -498,6 +493,18 @@ where
         };
         form_buf.render_block();
         form_buf
+    }
+
+    fn render_no_navigation(&self, area: Rect, buf: &mut Buffer, state: &mut FormState<W>) {
+        let block = if let Some(block) = self.block.clone() {
+            block
+        } else {
+            Block::new().style(self.style)
+        };
+        block.render(area, buf);
+
+        state.next_area = Rect::default();
+        state.prev_area = Rect::default();
     }
 
     fn render_navigation(&self, area: Rect, buf: &mut Buffer, state: &mut FormState<W>) {
