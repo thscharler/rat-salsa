@@ -1,54 +1,65 @@
 //!
 //! Render a span as a hyperlink.
 //!
+//! __experimental__
+//!
 
-use ratatui_core::buffer::{Buffer, CellDiffOption, CellWidth};
+use ratatui_core::buffer::{Buffer, CellDiffOption};
 use ratatui_core::layout::{Position, Rect};
 use ratatui_core::style::{Style, Styled};
-use ratatui_core::text::Span;
 use ratatui_core::widgets::Widget;
+use std::marker::PhantomData;
 use std::num::NonZeroU16;
+use unicode_segmentation::UnicodeSegmentation;
 
+/// Renders a hyperlink.
+///
+/// Split hyperlinks are currently not supported.
+///
+/// Text and link are both cleaned of control chars before rendering.
 #[derive(Debug, Default)]
 pub struct Hyperlink<'a> {
-    span: Span<'a>,
+    text: String,
     link: String,
+    style: Option<Style>,
+    _phantom: PhantomData<&'a ()>,
 }
 
 impl<'a> Hyperlink<'a> {
-    pub fn new(span: impl Into<Span<'a>>, link: impl Into<String>) -> Self {
+    pub fn new(text: impl Into<String>, link: impl Into<String>) -> Self {
         Self {
-            span: span.into(),
+            text: text.into(),
             link: link.into(),
+            style: Default::default(),
+            _phantom: Default::default(),
         }
     }
 
-    pub fn span(mut self, span: Span<'a>) -> Self {
-        self.span = span;
+    /// Text to display.
+    ///
+    /// The text will be stripped of control characters before displaying.
+    pub fn text(mut self, text: impl Into<String>) -> Self {
+        self.text = text.into();
         self
     }
 
-    pub fn style<S: Into<Style>>(mut self, style: S) -> Self {
-        self.span = self.span.style(style.into());
-        self
-    }
-
-    pub fn patch_style<S: Into<Style>>(mut self, style: S) -> Self {
-        self.span = self.span.patch_style(style);
-        self
-    }
-
-    pub fn reset_style(self) -> Self {
-        self.patch_style(Style::reset())
-    }
-
+    /// Hyperlink.
+    ///
+    /// The text will be stripped of control characters before displaying.
     pub fn link(mut self, link: impl Into<String>) -> Self {
         self.link = link.into();
         self
     }
 
+    /// Style
+    pub fn style<S: Into<Style>>(mut self, style: S) -> Self {
+        self.style = Some(style.into());
+        self
+    }
+
+    /// Width
     pub fn width(&self) -> usize {
-        self.span.width()
+        unicode_display_width::width(&self.text) as usize
     }
 }
 
@@ -56,7 +67,7 @@ impl Styled for Hyperlink<'_> {
     type Item = Self;
 
     fn style(&self) -> Style {
-        self.span.style
+        self.style.unwrap_or_default()
     }
 
     fn set_style<S: Into<Style>>(self, style: S) -> Self::Item {
@@ -74,28 +85,43 @@ impl<'a> Widget for Hyperlink<'a> {
             return;
         }
 
+        // Control breakout: Strip C0 (\x00–\x1F), DEL, and C1 (\x80–\x9F)
         let Rect { mut x, .. } = area;
-        let mut link_text = String::new();
-        for grapheme in self.span.styled_graphemes(Style::default()) {
-            let symbol_width = grapheme.symbol.cell_width();
+        let mut text = String::new();
+        for grapheme in self.text.graphemes(true) {
+            if let Some(c) = grapheme.chars().next() {
+                if c <= '\u{1f}' || c == '\u{7f}' || c >= '\u{80}' && c <= '\u{9f}' {
+                    continue;
+                }
+            }
+
+            let symbol_width = unicode_display_width::width(grapheme) as u16;
+
             let next_x = x.saturating_add(symbol_width);
             if next_x > area.right() {
                 break;
             }
 
-            link_text.push_str(grapheme.symbol);
+            text.push_str(grapheme);
 
             x = next_x;
         }
 
+        // Control breakout: Strip C0 (\x00–\x1F), DEL, and C1 (\x80–\x9F)
+        let mut link = String::new();
+        for c in self.link.chars() {
+            if c <= '\u{1f}' || c == '\u{7f}' || c >= '\u{80}' && c <= '\u{9f}' {
+                continue;
+            }
+            link.push(c);
+        }
+
         if let Some(cell) = buf.cell_mut(Position::new(area.x, area.y)) {
-            cell.set_style(self.span.style);
+            if let Some(style) = self.style {
+                cell.set_style(style);
+            }
             cell.set_symbol(
-                format!(
-                    "\u{1B}]8;;{}\u{1B}\\{}\u{1B}]8;;\u{1B}\\",
-                    self.link, link_text
-                )
-                .as_str(),
+                format!("\u{1B}]8;;{}\u{1B}\\{}\u{1B}]8;;\u{1B}\\", link, text).as_str(),
             );
             cell.set_diff_option(CellDiffOption::ForcedWidth(
                 NonZeroU16::new(1).expect("fine"),
@@ -103,8 +129,8 @@ impl<'a> Widget for Hyperlink<'a> {
         }
 
         let Rect { mut x, y, .. } = area;
-        for grapheme in self.span.styled_graphemes(Style::default()) {
-            let symbol_width = grapheme.symbol.cell_width();
+        for grapheme in text.graphemes(true) {
+            let symbol_width = unicode_display_width::width(grapheme) as u16;
             let next_x = x.saturating_add(symbol_width);
             if next_x > area.right() {
                 break;
