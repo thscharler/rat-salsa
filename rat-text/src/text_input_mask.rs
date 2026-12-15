@@ -809,6 +809,9 @@ impl MaskedInputState {
         let mut esc = false;
         for m in mask_str.graphemes(true).chain(once("")) {
             let mask = if esc {
+                if m.is_empty() {
+                    return Err(fmt::Error);
+                }
                 esc = false;
                 Mask::Separator(Box::from(m))
             } else {
@@ -830,8 +833,8 @@ impl MaskedInputState {
                     "a" => Mask::LetterOrDigit,
                     "c" => Mask::LetterDigitSpace,
                     "_" => Mask::AnyChar,
-                    "" => Mask::None,
                     " " => Mask::Separator(Box::from(m)),
+                    "" => Mask::None,
                     "\\" => {
                         esc = true;
                         continue;
@@ -887,10 +890,6 @@ impl MaskedInputState {
             out.push(tok);
 
             last_mask = mask;
-        }
-
-        if esc {
-            return Err(fmt::Error);
         }
 
         out = MaskToken::build_mask(out);
