@@ -552,6 +552,7 @@ impl TextStore for TextRope {
         let mut byte_pos = start_byte_pos;
         let mut char_pos = start_char_pos;
 
+        // auto insert a newline
         let len = self.len_lines();
         if pos.x == 0 && (pos.y == len || pos.y == len - 1) {
             let normal = self.byte_to_pos(byte_pos).expect("valid-byte");
@@ -671,6 +672,7 @@ impl TextStore for TextRope {
             ));
         }
 
+        // auto insert a newline
         let len = self.len_lines();
         if pos.x == 0 && (pos.y == len || pos.y == len - 1) {
             let normal = self.byte_to_pos(byte_pos).expect("valid-byte");

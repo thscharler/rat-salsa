@@ -1074,8 +1074,6 @@ impl TextAreaState {
     }
 }
 
-// mark: internals
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct TextOffset {
     /// x offset from scroll
@@ -2544,7 +2542,7 @@ impl TextAreaState {
 
     /// Scrolls to make the given position visible.
     ///
-    /// Caveat
+    /// __Caveat__
     ///
     /// This function works correctly after the first render.
     pub fn scroll_to_pos(&mut self, pos: impl Into<TextPosition>) -> bool {
@@ -2657,7 +2655,7 @@ impl TextAreaState {
     /// Adjusts the offset just enough to make this happen.
     /// Does nothing if the position is already visible.
     ///
-    /// Return
+    /// __Return__
     ///
     /// `true` if the offset changed.
     pub fn scroll_to_row(&mut self, pos: upos_type) -> bool {
@@ -2675,7 +2673,7 @@ impl TextAreaState {
     ///
     /// This scroll-offset is ignored if there is any text-wrapping.
     ///
-    /// Return
+    /// __Return__
     ///
     /// `true` if the offset changed.
     pub fn scroll_to_col(&mut self, pos: upos_type) -> bool {
@@ -2685,7 +2683,7 @@ impl TextAreaState {
 
     /// Scroll up by `delta` rows.
     ///
-    /// Return
+    /// __Return__
     ///
     /// `true` if the offset changes.
     pub fn scroll_up(&mut self, delta: upos_type) -> bool {
@@ -2699,7 +2697,7 @@ impl TextAreaState {
 
     /// Scroll down by `delta` rows.
     ///
-    /// Return
+    /// __Return__
     ///
     /// `true` if the offset changes.
     pub fn scroll_down(&mut self, delta: upos_type) -> bool {

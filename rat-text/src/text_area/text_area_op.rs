@@ -538,7 +538,6 @@ pub fn clear_search(state: &mut TextAreaState, match_style: usize) {
 }
 
 /// Search the term and highlight the finds as style `style`.
-#[allow(clippy::result_large_err)]
 pub fn search(
     state: &mut TextAreaState,
     search: &str,

@@ -9,6 +9,9 @@ use unicode_segmentation::UnicodeSegmentation;
 
 /// Remove the selection
 pub fn remove_range(
+/// Remove the range.
+///
+/// This doesn't change the cursor position.
     state: &mut MaskedInputState,
     range: Range<upos_type>,
 ) -> Result<bool, TextError> {
@@ -602,6 +605,7 @@ fn is_valid_char(state: &MaskedInputState, mask: &Mask, c: char) -> bool {
 ///
 /// Otherwise: your mileage might vary.
 pub fn insert_char(state: &mut MaskedInputState, c: char) -> bool {
+/// __Otherwise__: your mileage might vary.
     if state.mask.is_empty() {
         return false;
     }
