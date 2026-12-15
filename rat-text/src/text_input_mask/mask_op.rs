@@ -312,7 +312,7 @@ fn reformat(core: &mut TextCore<TextString>, mask: &[MaskToken], section: Range<
 /// Start at the cursor position and find a valid insert position for the input c.
 /// Put the cursor at that position.
 #[allow(clippy::if_same_then_else)]
-pub fn advance_cursor(state: &mut MaskedInputState, c: char) -> bool {
+pub fn raw_advance_cursor(state: &mut MaskedInputState, c: char) -> bool {
     if state.mask.is_empty() {
         return false;
     }
