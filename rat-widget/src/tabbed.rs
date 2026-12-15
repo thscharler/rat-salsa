@@ -230,17 +230,6 @@ pub mod event {
         }
     }
 
-    // Useful for converting most navigation/edit results.
-    impl From<bool> for TabbedOutcome {
-        fn from(value: bool) -> Self {
-            if value {
-                TabbedOutcome::Changed
-            } else {
-                TabbedOutcome::Unchanged
-            }
-        }
-    }
-
     impl From<Outcome> for TabbedOutcome {
         fn from(value: Outcome) -> Self {
             match value {

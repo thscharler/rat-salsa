@@ -318,17 +318,6 @@ pub(crate) mod event {
             }
         }
     }
-
-    // Useful for converting most navigation/edit results.
-    impl From<bool> for FileOutcome {
-        fn from(value: bool) -> Self {
-            if value {
-                FileOutcome::Changed
-            } else {
-                FileOutcome::Unchanged
-            }
-        }
-    }
 }
 
 impl Clone for FileDialogState {
@@ -1643,7 +1632,11 @@ fn handle_nav(
         ct_event!(key press c) => {
             let next = find_next_by_key(*c, list.selected().unwrap_or(0), nav);
             if let Some(next) = next {
-                list.move_to(next).into()
+                if list.move_to(next) {
+                    FileOutcome::Changed
+                } else {
+                    FileOutcome::Unchanged
+                }
             } else {
                 FileOutcome::Unchanged
             }
@@ -1662,7 +1655,11 @@ fn handle_nav_many(
         ct_event!(key press c) => {
             let next = find_next_by_key(*c, list.lead().unwrap_or(0), nav);
             if let Some(next) = next {
-                list.move_to(next, false).into()
+                if list.move_to(next, false) {
+                    FileOutcome::Changed
+                } else {
+                    FileOutcome::Unchanged
+                }
             } else {
                 FileOutcome::Unchanged
             }
