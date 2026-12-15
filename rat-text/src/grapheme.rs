@@ -41,13 +41,6 @@ impl PartialEq<String> for Grapheme<'_> {
     }
 }
 
-impl PartialEq<char> for Grapheme<'_> {
-    fn eq(&self, other: &char) -> bool {
-        let mut chars = self.grapheme.chars();
-        chars.next() == Some(*other)
-    }
-}
-
 impl<'a> Grapheme<'a> {
     pub fn new(grapheme: Cow<'a, str>, text_bytes: Range<usize>) -> Self {
         Self {
