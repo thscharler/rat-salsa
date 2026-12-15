@@ -77,7 +77,6 @@ impl<'a> Grapheme<'a> {
             self.grapheme == "\r"
                 || self.grapheme == "\n"
                 || self.grapheme == "\r\n"
-                || self.grapheme == "\u{000D}"
                 || self.grapheme == "\u{000C}"
                 || self.grapheme == "\u{000B}"
                 || self.grapheme == "\u{0085}"

@@ -1075,7 +1075,39 @@ fn remap_glyph(
     wrap_ctrl: bool,
     tabs: upos_type,
 ) {
-    // todo: unicode line breaks
+    if cfg!(feature = "unicode_lines")
+        && (glyph.glyph == "\r"
+            || glyph.glyph == "\u{000C}"
+            || glyph.glyph == "\u{000B}"
+            || glyph.glyph == "\u{0085}"
+            || glyph.glyph == "\u{2028}"
+            || glyph.glyph == "\u{2029}")
+    {
+        if lf_breaks {
+            glyph.line_break = true;
+            glyph.screen_width = if show_ctrl { 1 } else { 0 };
+            glyph.glyph = Cow::Borrowed(if show_ctrl { "\u{240A}" } else { "" });
+        } else {
+            glyph.line_break = false;
+            glyph.screen_width = 1;
+            glyph.glyph = Cow::Borrowed("\u{240A}");
+        }
+        return;
+    }
+
+    if cfg!(feature = "cr_lines") && glyph.glyph == "\r" {
+        if lf_breaks {
+            glyph.line_break = true;
+            glyph.screen_width = if show_ctrl { 1 } else { 0 };
+            glyph.glyph = Cow::Borrowed(if show_ctrl { "\u{240A}" } else { "" });
+        } else {
+            glyph.line_break = false;
+            glyph.screen_width = 1;
+            glyph.glyph = Cow::Borrowed("\u{240A}");
+        }
+        return;
+    }
+
     if glyph.glyph == "\n" || glyph.glyph == "\r\n" {
         if lf_breaks {
             glyph.line_break = true;
@@ -1086,7 +1118,10 @@ fn remap_glyph(
             glyph.screen_width = 1;
             glyph.glyph = Cow::Borrowed("\u{240A}");
         }
-    } else if glyph.glyph == "\t" {
+        return;
+    }
+
+    if glyph.glyph == "\t" {
         glyph.line_break = false;
         if tabs > 0 {
             glyph.screen_width = tabs - (glyph.screen_pos.0 % tabs);
@@ -1094,7 +1129,10 @@ fn remap_glyph(
             glyph.screen_width = 1;
         }
         glyph.glyph = Cow::Borrowed(if show_ctrl { "\u{2409}" } else { " " });
-    } else if glyph.glyph == "\u{00AD}" {
+        return;
+    }
+
+    if glyph.glyph == "\u{00AD}" {
         glyph.line_break = false;
         glyph.screen_width = if show_ctrl || wrap_ctrl { 1 } else { 0 };
         glyph.glyph = Cow::Borrowed(if show_ctrl || wrap_ctrl {
@@ -1104,7 +1142,10 @@ fn remap_glyph(
         });
         glyph.hidden_break = true;
         glyph.hidden_glyph = Cow::Borrowed("-");
-    } else if glyph.glyph == "\u{200B}" {
+        return;
+    }
+
+    if glyph.glyph == "\u{200B}" {
         glyph.line_break = false;
         glyph.screen_width = if show_ctrl || wrap_ctrl { 1 } else { 0 };
         glyph.glyph = Cow::Borrowed(if show_ctrl || wrap_ctrl {
@@ -1114,7 +1155,10 @@ fn remap_glyph(
         });
         glyph.hidden_break = true;
         glyph.hidden_glyph = Cow::Borrowed(" ");
-    } else if ("\x00".."\x20").contains(&glyph.glyph.as_ref()) {
+        return;
+    }
+
+    if ("\x00".."\x20").contains(&glyph.glyph.as_ref()) {
         glyph.line_break = false;
         glyph.screen_width = 1;
 
@@ -1132,11 +1176,12 @@ fn remap_glyph(
         } else {
             "\u{FFFD}"
         });
-    } else {
-        glyph.line_break = false;
-        glyph.screen_width = unicode_display_width::width(&glyph.glyph) as upos_type;
-        // glyph.glyph = glyph.glyph;
+
+        return;
     }
+
+    glyph.line_break = false;
+    glyph.screen_width = unicode_display_width::width(&glyph.glyph) as upos_type;
 }
 
 #[cfg(test)]
