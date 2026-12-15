@@ -6,7 +6,7 @@
 use crate::_private::NonExhaustive;
 use crate::clipboard::{Clipboard, global_clipboard};
 use crate::cursor::{CursorType, cursor_type};
-use crate::event::{ReadOnly, TextBool, TextOutcome};
+use crate::event::{ReadOnly, TextOutcome};
 use crate::glyph2::GlyphIter2;
 use crate::text_core::core_op;
 use crate::text_core::{TextCore, WrapBounds};
@@ -2716,52 +2716,114 @@ impl HandleEvent<Event, Regular, TextOutcome> for TextAreaState {
             match event {
                 ct_event!(key press c)
                 | ct_event!(key press SHIFT-c)
-                | ct_event!(key press CONTROL_ALT-c) => self.insert_char(*c).into_text_changed(),
-                ct_event!(keycode press Tab) => {
-                    // ignore tab from focus
-                    if !self.focus.gained() {
-                        self.insert_tab()
-                    } else {
-                        false
-                    }
-                    .into_text_changed()
-                }
-                ct_event!(keycode press SHIFT-BackTab) => {
-                    // ignore tab from focus
-                    if !self.focus.gained() {
-                        self.insert_backtab()
-                    } else {
-                        false
-                    }
-                    .into_text_changed()
-                }
-                ct_event!(keycode press Enter) => self.insert_newline().into_text_changed(),
-                ct_event!(keycode press Backspace) | ct_event!(keycode press SHIFT-Backspace) => {
-                    self.delete_prev_char().into_text_changed()
-                }
-                ct_event!(keycode press Delete) | ct_event!(keycode press SHIFT-Delete) => {
-                    self.delete_next_char().into_text_changed()
-                }
-                ct_event!(keycode press CONTROL-Backspace)
-                | ct_event!(keycode press ALT-Backspace) => {
-                    self.delete_prev_word().into_text_changed()
-                }
-                ct_event!(keycode press CONTROL-Delete) | ct_event!(keycode press ALT-Delete) => {
-                    self.delete_next_word().into_text_changed()
-                }
-                ct_event!(key press CONTROL-'x') => self.cut_to_clip().into_text_changed(),
-                ct_event!(key press CONTROL-'v') => self.paste_from_clip().into_text_changed(),
-                ct_event!(paste v) => {
-                    if !v.is_empty() {
-                        self.insert_str(v).into_text_changed()
+                | ct_event!(key press CONTROL_ALT-c) => {
+                    if self.insert_char(*c) {
+                        TextOutcome::TextChanged
                     } else {
                         TextOutcome::Unchanged
                     }
                 }
-                ct_event!(key press CONTROL-'d') => self.duplicate_text().into_text_changed(),
-                ct_event!(key press CONTROL-'y') => self.delete_line().into_text_changed(),
-                ct_event!(key press CONTROL-'z') => self.undo().into_text_changed(),
-                ct_event!(key press CONTROL_SHIFT-'Z') => self.redo().into_text_changed(),
+                ct_event!(keycode press Tab) => {
+                    // ignore tab from focus
+                    if !self.focus.gained() && self.insert_tab() {
+                        TextOutcome::TextChanged
+                    } else {
+                        TextOutcome::Unchanged
+                    }
+                }
+                ct_event!(keycode press SHIFT-BackTab) => {
+                    // ignore tab from focus
+                    if !self.focus.gained() && self.insert_backtab() {
+                        TextOutcome::TextChanged
+                    } else {
+                        TextOutcome::Unchanged
+                    }
+                }
+                ct_event!(keycode press Enter) => {
+                    if self.insert_newline() {
+                        TextOutcome::TextChanged
+                    } else {
+                        TextOutcome::Unchanged
+                    }
+                }
+                ct_event!(keycode press Backspace) | ct_event!(keycode press SHIFT-Backspace) => {
+                    if self.delete_prev_char() {
+                        TextOutcome::TextChanged
+                    } else {
+                        TextOutcome::Unchanged
+                    }
+                }
+                ct_event!(keycode press Delete) | ct_event!(keycode press SHIFT-Delete) => {
+                    if self.delete_next_char() {
+                        TextOutcome::TextChanged
+                    } else {
+                        TextOutcome::Unchanged
+                    }
+                }
+                ct_event!(keycode press CONTROL-Backspace)
+                | ct_event!(keycode press ALT-Backspace) => {
+                    if self.delete_prev_word() {
+                        TextOutcome::TextChanged
+                    } else {
+                        TextOutcome::Unchanged
+                    }
+                }
+                ct_event!(keycode press CONTROL-Delete) | ct_event!(keycode press ALT-Delete) => {
+                    if self.delete_next_word() {
+                        TextOutcome::TextChanged
+                    } else {
+                        TextOutcome::Unchanged
+                    }
+                }
+                ct_event!(key press CONTROL-'x') => {
+                    if self.cut_to_clip() {
+                        TextOutcome::TextChanged
+                    } else {
+                        TextOutcome::Unchanged
+                    }
+                }
+                ct_event!(key press CONTROL-'v') => {
+                    if self.paste_from_clip() {
+                        TextOutcome::TextChanged
+                    } else {
+                        TextOutcome::Unchanged
+                    }
+                }
+                ct_event!(paste v) => {
+                    if !v.is_empty() && self.insert_str(v) {
+                        TextOutcome::TextChanged
+                    } else {
+                        TextOutcome::Unchanged
+                    }
+                }
+                ct_event!(key press CONTROL-'d') => {
+                    if self.duplicate_text() {
+                        TextOutcome::TextChanged
+                    } else {
+                        TextOutcome::Unchanged
+                    }
+                }
+                ct_event!(key press CONTROL-'y') => {
+                    if self.delete_line() {
+                        TextOutcome::TextChanged
+                    } else {
+                        TextOutcome::Unchanged
+                    }
+                }
+                ct_event!(key press CONTROL-'z') => {
+                    if self.undo() {
+                        TextOutcome::TextChanged
+                    } else {
+                        TextOutcome::Unchanged
+                    }
+                }
+                ct_event!(key press CONTROL_SHIFT-'Z') => {
+                    if self.redo() {
+                        TextOutcome::TextChanged
+                    } else {
+                        TextOutcome::Unchanged
+                    }
+                }
 
                 ct_event!(key release _)
                 | ct_event!(key release SHIFT-_)

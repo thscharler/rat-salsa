@@ -78,7 +78,7 @@ use crate::_private::NonExhaustive;
 use crate::clipboard::{Clipboard, global_clipboard};
 use crate::core::{TextCore, TextString};
 use crate::cursor::{CursorType, cursor_type};
-use crate::event::{ReadOnly, TextBool, TextOutcome};
+use crate::event::{ReadOnly, TextOutcome};
 use crate::glyph2::{Glyph2, GlyphIter2};
 use crate::text_area::TextWrap;
 use crate::text_input::TextInputState;
@@ -2061,34 +2061,62 @@ impl HandleEvent<Event, Regular, TextOutcome> for MaskedInputState {
                 | ct_event!(key press SHIFT-c)
                 | ct_event!(key press CONTROL_ALT-c) => {
                     self.overwrite_text();
-                    self.insert_char(*c).into_text_changed()
+                    if self.insert_char(*c) {
+                        TextOutcome::TextChanged
+                    } else {
+                        TextOutcome::Unchanged
+                    }
                 }
                 ct_event!(keycode press Backspace) | ct_event!(keycode press SHIFT-Backspace) => {
                     self.set_overwrite(false);
-                    self.delete_prev_char().into_text_changed()
+                    if self.delete_prev_char() {
+                        TextOutcome::TextChanged
+                    } else {
+                        TextOutcome::Unchanged
+                    }
                 }
                 ct_event!(keycode press Delete) | ct_event!(keycode press SHIFT-Delete) => {
                     self.set_overwrite(false);
-                    self.delete_next_char().into_text_changed()
+                    if self.delete_next_char() {
+                        TextOutcome::TextChanged
+                    } else {
+                        TextOutcome::Unchanged
+                    }
                 }
                 ct_event!(keycode press CONTROL-Backspace)
                 | ct_event!(keycode press ALT-Backspace) => {
                     self.set_overwrite(false);
-                    self.delete_prev_section().into_text_changed()
+                    if self.delete_prev_section() {
+                        TextOutcome::TextChanged
+                    } else {
+                        TextOutcome::Unchanged
+                    }
                 }
                 ct_event!(keycode press CONTROL-Delete) => {
                     self.set_overwrite(false);
-                    self.delete_next_section().into_text_changed()
+                    if self.delete_next_section() {
+                        TextOutcome::TextChanged
+                    } else {
+                        TextOutcome::Unchanged
+                    }
                 }
                 ct_event!(key press CONTROL-'x') => {
                     self.set_overwrite(false);
-                    self.cut_to_clip().into_text_changed()
+                    if self.cut_to_clip() {
+                        TextOutcome::TextChanged
+                    } else {
+                        TextOutcome::Unchanged
+                    }
                 }
                 ct_event!(key press CONTROL-'v') => {
                     if !self.clipboard().is_empty() {
                         self.overwrite_text();
                     }
-                    self.paste_from_clip().into_text_changed()
+                    if self.paste_from_clip() {
+                        TextOutcome::TextChanged
+                    } else {
+                        TextOutcome::Unchanged
+                    }
                 }
                 ct_event!(paste v) => {
                     if !v.is_empty() {
@@ -2103,15 +2131,27 @@ impl HandleEvent<Event, Regular, TextOutcome> for MaskedInputState {
                 }
                 ct_event!(key press CONTROL-'d') => {
                     self.set_overwrite(false);
-                    self.clear().into_text_changed()
+                    if self.clear() {
+                        TextOutcome::TextChanged
+                    } else {
+                        TextOutcome::Unchanged
+                    }
                 }
                 ct_event!(key press CONTROL-'z') => {
                     self.set_overwrite(false);
-                    self.undo().into_text_changed()
+                    if self.undo() {
+                        TextOutcome::TextChanged
+                    } else {
+                        TextOutcome::Unchanged
+                    }
                 }
                 ct_event!(key press CONTROL_SHIFT-'Z') => {
                     self.set_overwrite(false);
-                    self.redo().into_text_changed()
+                    if self.redo() {
+                        TextOutcome::TextChanged
+                    } else {
+                        TextOutcome::Unchanged
+                    }
                 }
                 ct_event!(keycode press Tab) => {
                     if self.on_tab == TextTab::MoveToNextSection {

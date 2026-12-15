@@ -67,25 +67,13 @@ pub mod event {
     }
 
     // Useful for converting most navigation/edit results.
+    // todo: remove
     impl From<bool> for TextOutcome {
         fn from(value: bool) -> Self {
             if value {
                 TextOutcome::Changed
             } else {
                 TextOutcome::Unchanged
-            }
-        }
-    }
-
-    pub(crate) trait TextBool {
-        fn into_text_changed(self) -> TextOutcome;
-    }
-
-    impl TextBool for bool {
-        fn into_text_changed(self) -> TextOutcome {
-            match self {
-                true => TextOutcome::TextChanged,
-                false => TextOutcome::Unchanged,
             }
         }
     }
