@@ -5,7 +5,7 @@ fn test_number1() {
     let mut m = MaskedInputState::new();
     m.set_mask("#").expect("ok");
     assert_eq!(m.cursor(), 1);
-    mask_op::advance_cursor(&mut m, '1');
+    mask_op::raw_advance_cursor(&mut m, '1');
     assert_eq!(m.cursor(), 1);
     m.insert_char('1');
     assert_eq!(m.text(), "1");
@@ -17,7 +17,7 @@ fn test_number2() {
 
     m.set_mask("##").expect("ok");
     assert_eq!(m.cursor(), 2);
-    mask_op::advance_cursor(&mut m, '1');
+    mask_op::raw_advance_cursor(&mut m, '1');
     assert_eq!(m.cursor(), 2);
     m.insert_char('1');
     assert_eq!(m.cursor(), 2);
@@ -74,13 +74,13 @@ fn test_number3() {
     m.set_mask("##0").expect("ok");
     m.set_cursor(0, false);
     assert_eq!(m.cursor(), 0);
-    mask_op::advance_cursor(&mut m, '1');
+    mask_op::raw_advance_cursor(&mut m, '1');
     assert_eq!(m.cursor(), 3);
     m.insert_char('1');
     assert_eq!(m.text(), "  1");
     m.set_cursor(0, false);
     assert_eq!(m.cursor(), 0);
-    mask_op::advance_cursor(&mut m, '2');
+    mask_op::raw_advance_cursor(&mut m, '2');
     assert_eq!(m.cursor(), 2);
     m.insert_char('2');
     assert_eq!(m.text(), " 21");
@@ -103,18 +103,18 @@ fn test_number4() {
     m.set_mask("###.##").expect("ok");
     m.set_cursor(0, false);
     assert_eq!(m.cursor(), 0);
-    mask_op::advance_cursor(&mut m, '1');
+    mask_op::raw_advance_cursor(&mut m, '1');
     assert_eq!(m.cursor(), 3);
     m.insert_char('1');
     assert_eq!(m.text(), "  1.  ");
-    mask_op::advance_cursor(&mut m, '2');
+    mask_op::raw_advance_cursor(&mut m, '2');
     m.insert_char('2');
     assert_eq!(m.text(), " 12.  ");
-    mask_op::advance_cursor(&mut m, '3');
+    mask_op::raw_advance_cursor(&mut m, '3');
     m.insert_char('3');
     assert_eq!(m.text(), "123.  ");
     assert_eq!(m.cursor(), 3);
-    mask_op::advance_cursor(&mut m, '4');
+    mask_op::raw_advance_cursor(&mut m, '4');
     assert_eq!(m.cursor(), 3);
     m.insert_char('4');
     assert_eq!(m.text(), "123.  ");
@@ -128,19 +128,19 @@ fn test_number5() {
     assert_eq!(m.text(), "   .0  ");
     m.set_cursor(0, false);
     assert_eq!(m.cursor(), 0);
-    mask_op::advance_cursor(&mut m, '.');
+    mask_op::raw_advance_cursor(&mut m, '.');
     assert_eq!(m.cursor(), 3);
     m.insert_char('.');
     assert_eq!(m.cursor(), 4);
     m.insert_char('1');
     assert_eq!(m.text(), "   .1  ");
-    mask_op::advance_cursor(&mut m, '2');
+    mask_op::raw_advance_cursor(&mut m, '2');
     m.insert_char('2');
     assert_eq!(m.text(), "   .12 ");
-    mask_op::advance_cursor(&mut m, '3');
+    mask_op::raw_advance_cursor(&mut m, '3');
     m.insert_char('3');
     assert_eq!(m.text(), "   .123");
-    mask_op::advance_cursor(&mut m, '4');
+    mask_op::raw_advance_cursor(&mut m, '4');
     m.insert_char('4');
     assert_eq!(m.text(), "   .123");
 
@@ -183,11 +183,11 @@ fn test_number6() {
     m.set_text("123.456");
     m.select_all();
     assert_eq!(m.selection(), 0..7);
-    mask_op::remove_range(&mut m, 0..7).expect("ok");
+    mask_op::raw_remove_range(&mut m, 0..7).expect("ok");
     assert_eq!(m.text(), "   .0  ");
 
     m.set_text("123.456");
-    mask_op::remove_range(&mut m, 2..5).expect("ok");
+    mask_op::raw_remove_range(&mut m, 2..5).expect("ok");
     assert_eq!(m.text(), " 12.56 ");
 }
 
@@ -199,7 +199,7 @@ fn test_number7() {
     m.set_text("   .0  ");
     m.set_cursor(5, false);
     assert_eq!(m.cursor(), 5);
-    mask_op::advance_cursor(&mut m, '1');
+    mask_op::raw_advance_cursor(&mut m, '1');
     assert_eq!(m.cursor(), 5);
     m.insert_char('1');
     assert_eq!(m.text(), "   .01 ");
@@ -212,7 +212,7 @@ fn test_sign1() {
     m.set_mask("###.###").expect("ok");
     m.set_text("  1.0  ");
 
-    mask_op::advance_cursor(&mut m, '-');
+    mask_op::raw_advance_cursor(&mut m, '-');
     assert_eq!(m.cursor(), 3);
     m.insert_char('-');
     assert_eq!(m.text(), " -1.0  ");
@@ -228,14 +228,14 @@ fn test_sign2() {
     m.set_mask("###.###-").expect("ok");
     m.set_text("  1.0   ");
 
-    mask_op::advance_cursor(&mut m, '-');
+    mask_op::raw_advance_cursor(&mut m, '-');
     m.insert_char('-');
     assert_eq!(m.text(), "  1.0  -");
 
     m.set_mask("###.###+").expect("ok");
     m.set_text("  1.0   ");
 
-    mask_op::advance_cursor(&mut m, '-');
+    mask_op::raw_advance_cursor(&mut m, '-');
     m.insert_char('-');
     assert_eq!(m.text(), "  1.0  -");
 }
@@ -338,7 +338,7 @@ fn test_sign4() {
     m.set_mask("\\X###.###-").expect("ok");
     m.set_text("   1.0   ");
 
-    mask_op::advance_cursor(&mut m, '-');
+    mask_op::raw_advance_cursor(&mut m, '-');
     assert_eq!(m.cursor(), 4);
     m.insert_char('-');
     assert_eq!(m.text(), "   1.0  -");
@@ -432,7 +432,7 @@ fn test_section2() {
     m.set_mask("##\\/##\\/####").expect("ok");
     m.set_cursor(0, false);
     assert_eq!(m.cursor(), 0);
-    mask_op::advance_cursor(&mut m, '/');
+    mask_op::raw_advance_cursor(&mut m, '/');
     assert_eq!(m.cursor(), 2);
     m.insert_char('/');
     assert_eq!(m.cursor(), 5);
@@ -440,7 +440,7 @@ fn test_section2() {
     m.set_mask("dd\\°dd\\'dd\\\"").expect("ok");
     m.set_cursor(0, false);
     assert_eq!(m.cursor(), 0);
-    mask_op::advance_cursor(&mut m, '\'');
+    mask_op::raw_advance_cursor(&mut m, '\'');
     assert_eq!(m.cursor(), 5);
     m.insert_char('\'');
     assert_eq!(m.cursor(), 6);
@@ -448,11 +448,11 @@ fn test_section2() {
     m.set_mask("90\\°90\\'90\\\"").expect("ok");
     m.set_cursor(0, false);
     assert_eq!(m.cursor(), 0);
-    mask_op::advance_cursor(&mut m, '\'');
+    mask_op::raw_advance_cursor(&mut m, '\'');
     assert_eq!(m.cursor(), 5);
     m.insert_char('\'');
     assert_eq!(m.cursor(), 8);
-    mask_op::advance_cursor(&mut m, '"');
+    mask_op::raw_advance_cursor(&mut m, '"');
     assert_eq!(m.cursor(), 8);
     m.insert_char('"');
     assert_eq!(m.cursor(), 9);
@@ -460,7 +460,7 @@ fn test_section2() {
     m.set_mask("\\€ ###,##0.0##+").expect("ok");
     m.set_cursor(0, false);
     assert_eq!(m.cursor(), 0);
-    mask_op::advance_cursor(&mut m, '€');
+    mask_op::raw_advance_cursor(&mut m, '€');
     assert_eq!(m.cursor(), 0);
     m.insert_char('€');
     assert_eq!(m.cursor(), 9);
