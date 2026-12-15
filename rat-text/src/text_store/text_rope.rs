@@ -768,6 +768,10 @@ impl TextStore for TextRope {
         &mut self,
         range: TextRange,
     ) -> Result<(String, (TextRange, Range<usize>)), TextError> {
+        if !range.is_valid() {
+            return Err(TextError::TextRangeInvalid(range));
+        }
+
         let (start_char_pos, start_byte_pos) = self.validate_pos(range.start)?;
         let (end_char_pos, end_byte_pos) = self.validate_pos(range.end)?;
 
