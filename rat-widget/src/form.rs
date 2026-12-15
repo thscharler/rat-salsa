@@ -445,15 +445,9 @@ where
         self.block.inner_if_some(area).as_size()
     }
 
-    // Calculate the view area for all columns.
+    /// Calculate the layout page area.
     pub fn layout_area(&self, area: Rect) -> Rect {
-        if let Some(block) = &self.block
-            && self.navigation
-        {
-            block.inner(area)
-        } else {
-            area
-        }
+        self.block.inner_if_some(area)
     }
 
     /// Render the page navigation and create the FormBuffer
@@ -466,7 +460,7 @@ where
         state: &'s mut FormState<W>,
     ) -> FormBuffer<'b, W> {
         state.area = area;
-        state.widget_area = self.layout_area(area);
+        state.widget_area = self.block.inner_if_some(area);
 
         if let Some(layout) = self.layout.take() {
             state.set_layout(layout);
@@ -484,7 +478,12 @@ where
         if self.navigation {
             self.render_navigation(area, buf, state);
         } else {
-            buf.set_style(area, self.style);
+            let block = if let Some(block) = self.block.clone() {
+                block
+            } else {
+                Block::new().style(self.style)
+            };
+            block.render(area, buf);
         }
 
         let mut form_buf = FormBuffer {
@@ -524,24 +523,18 @@ where
             state.next_area = Default::default();
         }
 
-        let block = if page_count > 1 {
-            let title = format!(" {}/{} ", state.page + 1, page_count);
-            let block = self
-                .block
-                .clone()
-                .unwrap_or_else(|| Block::new().style(self.style))
-                .title_bottom(title)
-                .title_alignment(Alignment::Right);
-            if let Some(title_style) = self.title_style {
-                block.title_style(title_style)
-            } else {
-                block
-            }
+        let mut block = if let Some(block) = self.block.clone() {
+            block
         } else {
-            self.block
-                .clone()
-                .unwrap_or_else(|| Block::new().style(self.style))
+            Block::new().style(self.style)
         };
+        if page_count > 1 {
+            let title = format!(" {}/{} ", state.page + 1, page_count);
+            block = block.title_bottom(title).title_alignment(Alignment::Right);
+            if let Some(title_style) = self.title_style {
+                block = block.title_style(title_style)
+            }
+        }
         block.render(area, buf);
 
         if !state.layout.is_endless() {
