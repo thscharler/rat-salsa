@@ -889,6 +889,10 @@ impl MaskedInputState {
             last_mask = mask;
         }
 
+        if esc {
+            return Err(fmt::Error);
+        }
+
         out = MaskToken::build_mask(out);
 
         Ok(out)
