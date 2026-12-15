@@ -1237,12 +1237,8 @@ impl TextAreaState {
     /// Clear everything.
     #[inline]
     pub fn clear(&mut self) -> bool {
-        if !self.is_empty() {
-            self.value.clear();
-            true
-        } else {
-            false
-        }
+        self.value.clear();
+        true
     }
 
     /// Set the text value.

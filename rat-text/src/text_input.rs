@@ -1121,13 +1121,9 @@ impl TextInputState {
     /// Clear the text, any styles and the undo buffer.
     #[inline]
     pub fn clear(&mut self) -> bool {
-        if self.is_empty() {
-            false
-        } else {
-            self.offset = 0;
-            self.value.clear();
-            true
-        }
+        self.offset = 0;
+        self.value.clear();
+        true
     }
 
     /// Set text.

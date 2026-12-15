@@ -1702,15 +1702,11 @@ impl MaskedInputState {
     /// Reset to empty.
     #[inline]
     pub fn clear(&mut self) -> bool {
-        if self.is_empty() {
-            false
-        } else {
-            self.offset = 0;
-            self.value
-                .set_text(TextString::new_string(self.default_value()));
-            self.set_default_cursor();
-            true
-        }
+        self.offset = 0;
+        self.value
+            .set_text(TextString::new_string(self.default_value()));
+        self.set_default_cursor();
+        true
     }
 
     /// Set text.
