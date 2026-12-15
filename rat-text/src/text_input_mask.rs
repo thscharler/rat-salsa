@@ -1534,8 +1534,9 @@ impl MaskedInputState {
 
                 self.value.begin_undo_seq();
                 self.value
-                    .remove_str_range(TextRange::from(
-                        TextPosition::new(v.sec_start, 0)..TextPosition::new(v.sec_end, 0),
+                    .remove_str_range(TextRange::new(
+                        TextPosition::new(v.sec_start, 0),
+                        TextPosition::new(v.sec_end, 0),
                     ))
                     .expect("valid-range");
                 self.value
