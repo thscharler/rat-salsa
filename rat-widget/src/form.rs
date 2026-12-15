@@ -646,6 +646,7 @@ where
         SS: RelocatableState,
     {
         let Some(idx) = self.layout.try_index_of(widget) else {
+            state.relocate_hidden();
             return false;
         };
         if self.auto_label {
@@ -678,6 +679,7 @@ where
         SS: RelocatableState,
     {
         let Some(idx) = self.layout.try_index_of(widget) else {
+            state.relocate_hidden();
             return None;
         };
         if self.auto_label {
@@ -703,6 +705,7 @@ where
         SS: RelocatableState,
     {
         let Some(idx) = self.layout.try_index_of(widget) else {
+            state.relocate_hidden();
             return false;
         };
         if self.auto_label {
@@ -733,6 +736,7 @@ where
         SS: RelocatableState,
     {
         let Some(idx) = self.layout.try_index_of(widget) else {
+            state.relocate_popup_hidden();
             return false;
         };
         let Some(widget_area) = self.locate_area(self.layout.widget(idx)) else {
