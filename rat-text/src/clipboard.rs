@@ -9,7 +9,6 @@
 //!
 
 use crate::TextError;
-use crate::clipboard::cli::CliClipboard;
 use dyn_clone::{DynClone, clone_box};
 use std::error::Error;
 use std::fmt::{Debug, Display, Formatter};
@@ -80,7 +79,7 @@ pub fn global_clipboard() -> Box<dyn Clipboard> {
         #[cfg(feature = "cli-clipboard")]
         {
             c = StaticClipboard {
-                clip: Arc::new(Mutex::new(Box::new(CliClipboard::default()))),
+                clip: Arc::new(Mutex::new(Box::new(cli::CliClipboard::default()))),
             }
         };
         #[cfg(not(feature = "cli-clipboard"))]
