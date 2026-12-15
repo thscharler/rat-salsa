@@ -278,14 +278,25 @@ pub fn paste_from_clip(state: &mut MaskedInputState) -> bool {
     };
 
     if let Ok(text) = clip.get_string() {
-        if !text.is_empty() {
-            for c in text.chars() {
-                mask_op::raw_insert_char(state, c);
-            }
-            true
-        } else {
-            false
+        self::paste_str(state, &text)
+    } else {
+        false
+    }
+}
+
+/// Paste from internal buffer.
+#[inline]
+pub fn paste_str(state: &mut MaskedInputState, txt: &str) -> bool {
+    if !txt.is_empty() {
+        state.value.begin_undo_seq();
+        if state.has_selection() {
+            let r = mask_op::raw_remove_range(state, state.selection()).expect("valid_selection");
         }
+        for c in txt.chars() {
+            mask_op::raw_insert_char(state, c);
+        }
+        state.value.end_undo_seq();
+        true
     } else {
         false
     }
