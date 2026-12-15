@@ -513,17 +513,21 @@ where
         if !state.layout.is_endless() {
             if state.page > 0 {
                 state.prev_area =
-                    Rect::new(area.x, area.y, unicode_width(self.prev_page) as u16, 1);
+                    Rect::new(area.x, area.y, unicode_width(self.prev_page) as u16, 1)
+                        .intersection(area);
             } else {
                 state.prev_area =
-                    Rect::new(area.x, area.y, unicode_width(self.first_page) as u16, 1);
+                    Rect::new(area.x, area.y, unicode_width(self.first_page) as u16, 1)
+                        .intersection(area);
             }
             if (state.page + 1) < page_count {
                 let p = unicode_width(self.next_page) as u16;
-                state.next_area = Rect::new(area.x + area.width.saturating_sub(p), area.y, p, 1);
+                state.next_area = Rect::new(area.x + area.width.saturating_sub(p), area.y, p, 1)
+                    .intersection(area);
             } else {
                 let p = unicode_width(self.last_page) as u16;
-                state.next_area = Rect::new(area.x + area.width.saturating_sub(p), area.y, p, 1);
+                state.next_area = Rect::new(area.x + area.width.saturating_sub(p), area.y, p, 1)
+                    .intersection(area);
             }
         } else {
             state.prev_area = Default::default();
