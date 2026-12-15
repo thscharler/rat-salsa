@@ -69,18 +69,19 @@ pub fn insert_backtab(state: &mut TextAreaState) -> bool {
 /// Insert text at the cursor position.
 /// Removes the selection and inserts the text.
 pub fn insert_str(state: &mut TextAreaState, t: &str) -> bool {
+    let mut r = false;
     if state.has_selection() {
-        state
+        r = r | state
             .value
             .remove_str_range(state.selection())
             .expect("valid_selection");
     }
-    state
+    r = r | state
         .value
         .insert_str(state.cursor(), t)
         .expect("valid_cursor");
     state.scroll_cursor_to_visible();
-    true
+    r
 }
 
 /// Insert a line break at the cursor position.

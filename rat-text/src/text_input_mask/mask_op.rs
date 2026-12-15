@@ -7,11 +7,10 @@ use format_num_pattern::{CurrencySym, NumberFormat, NumberSymbols};
 use std::ops::Range;
 use unicode_segmentation::UnicodeSegmentation;
 
-/// Remove the selection
-pub fn remove_range(
 /// Remove the range.
 ///
 /// This doesn't change the cursor position.
+pub fn raw_remove_range(
     state: &mut MaskedInputState,
     range: Range<upos_type>,
 ) -> Result<bool, TextError> {
@@ -603,9 +602,8 @@ fn is_valid_char(state: &MaskedInputState, mask: &Mask, c: char) -> bool {
 ///
 /// `advance_cursor()` must be called before for correct functionality.
 ///
-/// Otherwise: your mileage might vary.
-pub fn insert_char(state: &mut MaskedInputState, c: char) -> bool {
 /// __Otherwise__: your mileage might vary.
+pub fn raw_insert_char(state: &mut MaskedInputState, c: char) -> bool {
     if state.mask.is_empty() {
         return false;
     }
