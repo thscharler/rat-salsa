@@ -2751,7 +2751,13 @@ impl HandleEvent<Event, Regular, TextOutcome> for TextAreaState {
                 }
                 ct_event!(key press CONTROL-'x') => self.cut_to_clip().into_text_changed(),
                 ct_event!(key press CONTROL-'v') => self.paste_from_clip().into_text_changed(),
-                ct_event!(paste v) => self.insert_str(v).into_text_changed(),
+                ct_event!(paste v) => {
+                    if !v.is_empty() {
+                        self.insert_str(v).into_text_changed()
+                    } else {
+                        TextOutcome::Unchanged
+                    }
+                }
                 ct_event!(key press CONTROL-'d') => self.duplicate_text().into_text_changed(),
                 ct_event!(key press CONTROL-'y') => self.delete_line().into_text_changed(),
                 ct_event!(key press CONTROL-'z') => self.undo().into_text_changed(),

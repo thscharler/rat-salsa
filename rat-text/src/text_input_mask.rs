@@ -2093,11 +2093,13 @@ impl HandleEvent<Event, Regular, TextOutcome> for MaskedInputState {
                 ct_event!(paste v) => {
                     if !v.is_empty() {
                         self.overwrite_text();
+                        for c in v.chars() {
+                            self.insert_char(c);
+                        }
+                        TextOutcome::TextChanged
+                    } else {
+                        TextOutcome::Unchanged
                     }
-                    for c in v.chars() {
-                        self.insert_char(c);
-                    }
-                    TextOutcome::TextChanged
                 }
                 ct_event!(key press CONTROL-'d') => {
                     self.set_overwrite(false);

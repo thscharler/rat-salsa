@@ -1542,8 +1542,10 @@ impl HandleEvent<Event, Regular, TextOutcome> for TextInputState {
                 ct_event!(paste v) => {
                     if !v.is_empty() {
                         self.overwrite_text();
+                        self.insert_str(v).into_text_changed()
+                    } else {
+                        TextOutcome::Unchanged
                     }
-                    self.insert_str(v).into_text_changed()
                 }
                 ct_event!(key press CONTROL-'d') => {
                     self.set_overwrite(false);
