@@ -4,6 +4,7 @@ use crate::text_samples::{
 };
 use rat_event::{Outcome, ct_event, try_flow};
 use rat_scrolled::Scroll;
+use rat_text::cursor::{CursorType, set_cursor_type};
 use rat_text::text_area::{TextArea, TextAreaState, TextWrap};
 use rat_text::{HasScreenCursor, text_area};
 use rat_theme4::StyleName;
@@ -21,6 +22,8 @@ mod text_samples;
 
 fn main() -> Result<(), anyhow::Error> {
     setup_logging()?;
+
+    set_cursor_type(CursorType::RenderedCursor);
 
     let mut state = State {
         info: true,
