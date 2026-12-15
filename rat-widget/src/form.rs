@@ -139,8 +139,11 @@ where
 {
     layout: Rc<GenericLayout<W>>,
 
+    // current page-area in the layout.
     page_area: Rect,
+    // target rendering area.
     widget_area: Rect,
+    // tmp buffer
     buffer: &'b mut Buffer,
 
     auto_label: bool,
@@ -205,6 +208,7 @@ where
     /// __read only__ renewed with each render.
     pub next_area: Rect,
 
+    /// Current rendering page.
     pub page: usize,
 
     /// This widget has no focus of its own, but this flag
@@ -465,7 +469,7 @@ where
         state.widget_area = self.layout_area(area);
 
         if let Some(layout) = self.layout.take() {
-            state.layout = Rc::new(layout);
+            state.set_layout(layout);
         }
 
         let page_size = state.layout.page_size();
@@ -489,7 +493,7 @@ where
             widget_area: state.widget_area,
             buffer: buf,
 
-            auto_label: true,
+            auto_label: self.auto_label,
             label_style: self.label_style,
             label_alignment: self.label_alignment,
         };
@@ -910,6 +914,9 @@ where
     /// Set the layout.
     pub fn set_layout(&mut self, layout: GenericLayout<W>) {
         self.layout = Rc::new(layout);
+        if self.page >= self.layout.page_count() {
+            self.page = self.layout.page_count().saturating_sub(1);
+        }
     }
 
     /// Layout.
@@ -956,9 +963,7 @@ where
     pub fn next_page(&mut self) -> bool {
         let old_page = self.page;
 
-        if self.page + 1 == self.page_count() {
-            // don't change
-        } else if self.page + 1 > self.page_count() {
+        if self.page + 1 >= self.page_count() {
             self.page = self.page_count().saturating_sub(1);
         } else {
             self.page += 1;
@@ -969,15 +974,15 @@ where
 
     /// Select prev page.
     pub fn prev_page(&mut self) -> bool {
-        if self.page >= 1 {
-            self.page -= 1;
-            true
+        let old_page = self.page;
+
+        if self.page >= self.layout.page_count() {
+            self.page = self.layout.page_count().saturating_sub(1);
         } else if self.page > 0 {
-            self.page = 0;
-            true
-        } else {
-            false
+            self.page -= 1;
         }
+
+        old_page != self.page
     }
 }
 
