@@ -630,3 +630,53 @@ pub fn move_to_prev_match(state: &mut TextAreaState, match_style: usize) -> bool
         false
     }
 }
+
+/// Copy selection to clipboard.
+#[inline]
+pub fn copy_to_clip(state: &mut TextAreaState) -> bool {
+    let Some(clip) = state.value.clipboard() else {
+        return false;
+    };
+
+    let selected = state.selected_text();
+    if !selected.is_empty() {
+        _ = clip.set_string(selected.as_ref());
+    }
+    false
+}
+
+/// Cut selection to clipboard.
+#[inline]
+pub fn cut_to_clip(state: &mut TextAreaState) -> bool {
+    let Some(clip) = state.value.clipboard() else {
+        return false;
+    };
+
+    let selected = state.selected_text();
+    if !selected.is_empty() {
+        match clip.set_string(selected.as_ref()) {
+            Ok(_) => self::delete_range(state, state.selection()).expect("valid_selection"),
+            Err(_) => false,
+        }
+    } else {
+        false
+    }
+}
+
+/// Paste from clipboard.
+#[inline]
+pub fn paste_from_clip(state: &mut TextAreaState) -> bool {
+    let Some(clip) = state.value.clipboard() else {
+        return false;
+    };
+
+    if let Ok(text) = clip.get_string() {
+        if !text.is_empty() {
+            self::insert_str(state, &text)
+        } else {
+            false
+        }
+    } else {
+        false
+    }
+}

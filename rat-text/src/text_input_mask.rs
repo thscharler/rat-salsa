@@ -72,6 +72,7 @@
 pub mod mask_op;
 pub mod mask_token;
 pub(crate) mod masked_graphemes;
+mod text_input_mask_op;
 
 use crate::_private::NonExhaustive;
 use crate::clipboard::{Clipboard, global_clipboard};
@@ -977,51 +978,19 @@ impl MaskedInputState {
     /// Copy to internal buffer
     #[inline]
     pub fn copy_to_clip(&mut self) -> bool {
-        let Some(clip) = self.value.clipboard() else {
-            return false;
-        };
-
-        let selected = self.selected_text();
-        if !selected.is_empty() {
-            _ = clip.set_string(selected);
-        }
-        false
+        text_input_mask_op::copy_to_clip(self)
     }
 
     /// Cut to internal buffer
     #[inline]
     pub fn cut_to_clip(&mut self) -> bool {
-        let Some(clip) = self.value.clipboard() else {
-            return false;
-        };
-
-        let selected = self.selected_text();
-        if !selected.is_empty() {
-            match clip.set_string(selected) {
-                Ok(_) => self.delete_range(self.selection()),
-                Err(_) => false,
-            }
-        } else {
-            false
-        }
+        text_input_mask_op::cut_to_clip(self)
     }
 
     /// Paste from internal buffer.
     #[inline]
     pub fn paste_from_clip(&mut self) -> bool {
-        let Some(clip) = self.value.clipboard() else {
-            return false;
-        };
-
-        if let Ok(text) = clip.get_string() {
-            let mut r = false;
-            for c in text.chars() {
-                r = r | self.insert_char(c);
-            }
-            r
-        } else {
-            false
-        }
+        text_input_mask_op::paste_from_clip(self)
     }
 }
 
@@ -1787,52 +1756,27 @@ impl MaskedInputState {
     ///
     #[inline]
     pub fn overwrite_text(&mut self) -> bool {
-        if self.overwrite.get() {
-            self.set_overwrite(false);
-            self.delete_range(0..self.len());
-            true
-        } else {
-            false
-        }
+        text_input_mask_op::overwrite_text(self)
     }
 
     /// Insert a char at the current position.
     #[inline]
     pub fn insert_char(&mut self, c: char) -> bool {
-        self.begin_undo_seq();
-        if self.has_selection() {
-            let sel = self.selection();
-            mask_op::remove_range(self, sel.clone()).expect("valid_selection");
-            self.set_cursor(sel.start, false);
-        }
-        let c0 = mask_op::advance_cursor(self, c);
-        let c1 = mask_op::insert_char(self, c);
-        self.end_undo_seq();
-
-        self.scroll_cursor_to_visible();
-        c0 || c1
+        text_input_mask_op::insert_char(self, c)
     }
 
     /// Remove the selected range. The text will be replaced with the default value
     /// as defined by the mask.
     #[inline]
     pub fn delete_range(&mut self, range: Range<upos_type>) -> bool {
-        self.try_delete_range(range).expect("valid_range")
+        text_input_mask_op::delete_range(self, range).expect("valid_range")
     }
 
     /// Remove the selected range. The text will be replaced with the default value
     /// as defined by the mask.
     #[inline]
     pub fn try_delete_range(&mut self, range: Range<upos_type>) -> Result<bool, TextError> {
-        self.value.begin_undo_seq();
-        let r = mask_op::remove_range(self, range.clone())?;
-        if let Some(pos) = self.section_cursor(range.start) {
-            self.set_cursor(pos, false);
-        }
-        self.value.end_undo_seq();
-
-        self.scroll_cursor_to_visible();
-        Ok(r)
+        text_input_mask_op::delete_range(self, range)
     }
 }
 
@@ -1840,169 +1784,79 @@ impl MaskedInputState {
     /// Delete the char after the cursor.
     #[inline]
     pub fn delete_next_char(&mut self) -> bool {
-        if self.has_selection() {
-            self.delete_range(self.selection())
-        } else if self.cursor() == self.len() {
-            false
-        } else {
-            mask_op::remove_next(self);
-            self.scroll_cursor_to_visible();
-            true
-        }
+        text_input_mask_op::delete_next_char(self)
     }
 
     /// Delete the char before the cursor.
     #[inline]
     pub fn delete_prev_char(&mut self) -> bool {
-        if self.has_selection() {
-            self.delete_range(self.selection())
-        } else if self.cursor() == 0 {
-            false
-        } else {
-            mask_op::remove_prev(self);
-            self.scroll_cursor_to_visible();
-            true
-        }
+        text_input_mask_op::delete_prev_char(self)
     }
 
     /// Delete the previous section.
     #[inline]
     pub fn delete_prev_section(&mut self) -> bool {
-        if self.has_selection() {
-            self.delete_range(self.selection())
-        } else {
-            if let Some(range) = self.prev_section_range(self.cursor()) {
-                self.delete_range(range)
-            } else {
-                false
-            }
-        }
+        text_input_mask_op::delete_prev_section(self)
     }
 
     /// Delete the next section.
     #[inline]
     pub fn delete_next_section(&mut self) -> bool {
-        if self.has_selection() {
-            self.delete_range(self.selection())
-        } else {
-            if let Some(range) = self.next_section_range(self.cursor()) {
-                self.delete_range(range)
-            } else {
-                false
-            }
-        }
+        text_input_mask_op::delete_next_section(self)
     }
 
     /// Move to the next char.
     #[inline]
     pub fn move_right(&mut self, extend_selection: bool) -> bool {
-        let c = min(self.cursor() + 1, self.len());
-        self.set_cursor(c, extend_selection)
+        text_input_mask_op::move_right(self, extend_selection)
     }
 
     /// Move to the previous char.
     #[inline]
     pub fn move_left(&mut self, extend_selection: bool) -> bool {
-        let c = self.cursor().saturating_sub(1);
-        self.set_cursor(c, extend_selection)
+        text_input_mask_op::move_left(self, extend_selection)
     }
 
     /// Start of line
     #[inline]
     pub fn move_to_line_start(&mut self, extend_selection: bool) -> bool {
-        if let Some(c) = self.section_cursor(self.cursor()) {
-            if c != self.cursor() {
-                self.set_cursor(c, extend_selection)
-            } else {
-                self.set_cursor(0, extend_selection)
-            }
-        } else {
-            self.set_cursor(0, extend_selection)
-        }
+        text_input_mask_op::move_to_line_start(self, extend_selection)
     }
 
     /// End of line
     #[inline]
     pub fn move_to_line_end(&mut self, extend_selection: bool) -> bool {
-        self.set_cursor(self.len(), extend_selection)
+        text_input_mask_op::move_to_line_end(self, extend_selection)
     }
 
     /// Move to start of previous section.
     #[inline]
     pub fn move_to_prev_section(&mut self, extend_selection: bool) -> bool {
-        if let Some(curr) = self.section_range(self.cursor()) {
-            if self.cursor() != curr.start {
-                return self.set_cursor(curr.start, extend_selection);
-            }
-        }
-        if let Some(range) = self.prev_section_range(self.cursor()) {
-            self.set_cursor(range.start, extend_selection)
-        } else {
-            false
-        }
+        text_input_mask_op::move_to_prev_section(self, extend_selection)
     }
 
     /// Move to end of previous section.
     #[inline]
     pub fn move_to_next_section(&mut self, extend_selection: bool) -> bool {
-        if let Some(curr) = self.section_range(self.cursor()) {
-            if self.cursor() != curr.end {
-                return self.set_cursor(curr.end, extend_selection);
-            }
-        }
-        if let Some(range) = self.next_section_range(self.cursor()) {
-            self.set_cursor(range.end, extend_selection)
-        } else {
-            false
-        }
+        text_input_mask_op::move_to_next_section(self, extend_selection)
     }
 
     /// Select next section.
     #[inline]
     pub fn select_current_section(&mut self) -> bool {
-        let selection = self.selection();
-
-        if let Some(next) = self.section_range(selection.start.saturating_sub(1)) {
-            if !next.is_empty() {
-                self.set_selection(next.start, next.end)
-            } else {
-                false
-            }
-        } else {
-            false
-        }
+        text_input_mask_op::select_current_section(self)
     }
 
     /// Select next section.
     #[inline]
     pub fn select_next_section(&mut self) -> bool {
-        let selection = self.selection();
-
-        if let Some(next) = self.next_section_range(selection.start) {
-            if !next.is_empty() {
-                self.set_selection(next.start, next.end)
-            } else {
-                false
-            }
-        } else {
-            false
-        }
+        text_input_mask_op::select_next_section(self)
     }
 
     /// Select previous section.
     #[inline]
     pub fn select_prev_section(&mut self) -> bool {
-        let selection = self.selection();
-
-        if let Some(next) = self.prev_section_range(selection.start.saturating_sub(1)) {
-            if !next.is_empty() {
-                self.set_selection(next.start, next.end)
-            } else {
-                false
-            }
-        } else {
-            false
-        }
+        text_input_mask_op::select_prev_section(self)
     }
 }
 

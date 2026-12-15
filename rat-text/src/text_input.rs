@@ -15,8 +15,7 @@
 //!
 use crate::_private::NonExhaustive;
 use crate::clipboard::{Clipboard, global_clipboard};
-use crate::core::core_op::*;
-use crate::core::{TextCore, TextString};
+use crate::core::{TextCore, TextString, core_op};
 use crate::cursor::{CursorType, cursor_type};
 use crate::event::{ReadOnly, TextBool, TextOutcome};
 use crate::glyph2::Glyph2;
@@ -44,6 +43,8 @@ use std::cmp::min;
 use std::collections::HashMap;
 use std::ops::Range;
 use std::rc::Rc;
+
+pub mod text_input_op;
 
 /// Text input widget.
 ///
@@ -715,57 +716,19 @@ impl TextInputState {
     /// Copy to internal buffer
     #[inline]
     pub fn copy_to_clip(&mut self) -> bool {
-        let Some(clip) = self.value.clipboard() else {
-            return false;
-        };
-        if self.passwd {
-            return false;
-        }
-
-        let selected = self.selected_text();
-        if !selected.is_empty() {
-            _ = clip.set_string(selected);
-        }
-        false
+        text_input_op::copy_to_clip(self)
     }
 
     /// Cut to internal buffer
     #[inline]
     pub fn cut_to_clip(&mut self) -> bool {
-        let Some(clip) = self.value.clipboard() else {
-            return false;
-        };
-        if self.passwd {
-            return false;
-        }
-
-        let selected = self.selected_text();
-        if !selected.is_empty() {
-            match clip.set_string(selected) {
-                Ok(_) => self.delete_range(self.selection()),
-                Err(_) => false,
-            }
-        } else {
-            false
-        }
+        text_input_op::cut_to_clip(self)
     }
 
     /// Paste from internal buffer.
     #[inline]
     pub fn paste_from_clip(&mut self) -> bool {
-        let Some(clip) = self.value.clipboard() else {
-            return false;
-        };
-
-        if let Ok(text) = clip.get_string() {
-            if !text.is_empty() {
-                self.insert_str(text)
-            } else {
-                false
-            }
-        } else {
-            false
-        }
+        text_input_op::paste_from_clip(self)
     }
 }
 
@@ -1194,69 +1157,31 @@ impl TextInputState {
     ///
     #[inline]
     pub fn overwrite_text(&mut self) -> bool {
-        if self.overwrite.get() {
-            self.set_overwrite(false);
-            self.delete_range(0..self.len());
-            true
-        } else {
-            false
-        }
+        text_input_op::overwrite_text(self)
     }
 
     /// Insert a char at the current position.
     #[inline]
     pub fn insert_char(&mut self, c: char) -> bool {
-        let mut r = false;
-        if self.has_selection() {
-            r = self
-                .value
-                .remove_str_range(self.value.selection())
-                .expect("valid_selection");
-        }
-        r = r | self
-            .value
-            .insert_char(self.value.cursor(), c)
-            .expect("valid_cursor");
-        self.scroll_cursor_to_visible();
-        r
+        text_input_op::insert_char(self, c)
     }
 
     /// Insert a str at the current position.
     #[inline]
     pub fn insert_str(&mut self, t: impl AsRef<str>) -> bool {
-        let t = t.as_ref();
-        let mut r = false;
-        if self.has_selection() {
-            r = self
-                .value
-                .remove_str_range(self.value.selection())
-                .expect("valid_selection");
-        }
-        r = r | self
-            .value
-            .insert_str(self.value.cursor(), t)
-            .expect("valid_cursor");
-        self.scroll_cursor_to_visible();
-        r
+        text_input_op::insert_str(self, t.as_ref())
     }
 
     /// Deletes the given range.
     #[inline]
     pub fn delete_range(&mut self, range: Range<upos_type>) -> bool {
-        self.try_delete_range(range).expect("valid_range")
+        text_input_op::delete_range(self, range).expect("valid_range")
     }
 
     /// Deletes the given range.
     #[inline]
     pub fn try_delete_range(&mut self, range: Range<upos_type>) -> Result<bool, TextError> {
-        if !range.is_empty() {
-            self.value
-                .remove_str_range(TextRange::new((range.start, 0), (range.end, 0)))?;
-            self.scroll_cursor_to_visible();
-            Ok(true)
-        } else {
-            Ok(false)
-        }
+        text_input_op::delete_range(self, range)
     }
 }
 
@@ -1264,183 +1189,151 @@ impl TextInputState {
     /// Delete the char after the cursor.
     #[inline]
     pub fn delete_next_char(&mut self) -> bool {
-        if self.has_selection() {
-            self.delete_range(self.selection())
-        } else {
-            let pos = self.value.cursor();
-            let r = remove_next_char(&mut self.value, pos).expect("valid_cursor");
-            self.scroll_cursor_to_visible();
-            r
-        }
+        text_input_op::delete_next_char(self)
     }
 
     /// Delete the char before the cursor.
     #[inline]
     pub fn delete_prev_char(&mut self) -> bool {
-        if self.value.has_selection() {
-            self.delete_range(self.selection())
-        } else {
-            let pos = self.value.cursor();
-            let r = remove_prev_char(&mut self.value, pos).expect("valid_cursor");
-            self.scroll_cursor_to_visible();
-            r
-        }
+        text_input_op::delete_prev_char(self)
     }
 
     /// Find the start of the next word. Word is everything that is not whitespace.
     pub fn next_word_start(&self, pos: upos_type) -> upos_type {
-        self.try_next_word_start(pos).expect("valid_pos")
+        core_op::next_word_start(&self.value, TextPosition::new(pos, 0))
+            .map(|v| v.x)
+            .expect("valid_pos")
     }
 
     /// Find the start of the next word. Word is everything that is not whitespace.
     pub fn try_next_word_start(&self, pos: upos_type) -> Result<upos_type, TextError> {
-        next_word_start(&self.value, TextPosition::new(pos, 0)).map(|v| v.x)
+        core_op::next_word_start(&self.value, TextPosition::new(pos, 0)).map(|v| v.x)
     }
 
     /// Find the end of the next word.  Skips whitespace first, then goes on
     /// until it finds the next whitespace.
     pub fn next_word_end(&self, pos: upos_type) -> upos_type {
-        self.try_next_word_end(pos).expect("valid_pos")
+        core_op::next_word_end(&self.value, TextPosition::new(pos, 0))
+            .map(|v| v.x)
+            .expect("valid_pos")
     }
 
     /// Find the end of the next word.  Skips whitespace first, then goes on
     /// until it finds the next whitespace.
     pub fn try_next_word_end(&self, pos: upos_type) -> Result<upos_type, TextError> {
-        next_word_end(&self.value, TextPosition::new(pos, 0)).map(|v| v.x)
+        core_op::next_word_end(&self.value, TextPosition::new(pos, 0)).map(|v| v.x)
     }
 
     /// Find prev word. Skips whitespace first.
     /// Attention: start/end are mirrored here compared to next_word_start/next_word_end,
     /// both return start<=end!
     pub fn prev_word_start(&self, pos: upos_type) -> upos_type {
-        self.try_prev_word_start(pos).expect("valid_pos")
+        core_op::prev_word_start(&self.value, TextPosition::new(pos, 0))
+            .map(|v| v.x)
+            .expect("valid_pos")
     }
 
     /// Find prev word. Skips whitespace first.
     /// Attention: start/end are mirrored here compared to next_word_start/next_word_end,
     /// both return start<=end!
     pub fn try_prev_word_start(&self, pos: upos_type) -> Result<upos_type, TextError> {
-        prev_word_start(&self.value, TextPosition::new(pos, 0)).map(|v| v.x)
+        core_op::prev_word_start(&self.value, TextPosition::new(pos, 0)).map(|v| v.x)
     }
 
     /// Find the end of the previous word. Word is everything that is not whitespace.
     /// Attention: start/end are mirrored here compared to next_word_start/next_word_end,
     /// both return start<=end!
     pub fn prev_word_end(&self, pos: upos_type) -> upos_type {
-        self.try_prev_word_end(pos).expect("valid_pos")
+        core_op::prev_word_end(&self.value, TextPosition::new(pos, 0))
+            .map(|v| v.x)
+            .expect("valid_pos")
     }
 
     /// Find the end of the previous word. Word is everything that is not whitespace.
     /// Attention: start/end are mirrored here compared to next_word_start/next_word_end,
     /// both return start<=end!
     pub fn try_prev_word_end(&self, pos: upos_type) -> Result<upos_type, TextError> {
-        prev_word_end(&self.value, TextPosition::new(pos, 0)).map(|v| v.x)
+        core_op::prev_word_end(&self.value, TextPosition::new(pos, 0)).map(|v| v.x)
     }
 
     /// Is the position at a word boundary?
     pub fn is_word_boundary(&self, pos: upos_type) -> bool {
-        self.try_is_word_boundary(pos).expect("valid_pos")
+        core_op::is_word_boundary(&self.value, TextPosition::new(pos, 0)).expect("valid_pos")
     }
 
     /// Is the position at a word boundary?
     pub fn try_is_word_boundary(&self, pos: upos_type) -> Result<bool, TextError> {
-        is_word_boundary(&self.value, TextPosition::new(pos, 0))
+        core_op::is_word_boundary(&self.value, TextPosition::new(pos, 0))
     }
 
     /// Find the start of the word at pos.
     pub fn word_start(&self, pos: upos_type) -> upos_type {
-        self.try_word_start(pos).expect("valid_pos")
+        core_op::word_start(&self.value, TextPosition::new(pos, 0))
+            .map(|v| v.x)
+            .expect("valid_pos")
     }
 
     /// Find the start of the word at pos.
     pub fn try_word_start(&self, pos: upos_type) -> Result<upos_type, TextError> {
-        word_start(&self.value, TextPosition::new(pos, 0)).map(|v| v.x)
+        core_op::word_start(&self.value, TextPosition::new(pos, 0)).map(|v| v.x)
     }
 
     /// Find the end of the word at pos.
     pub fn word_end(&self, pos: upos_type) -> upos_type {
-        self.try_word_end(pos).expect("valid_pos")
+        core_op::word_end(&self.value, TextPosition::new(pos, 0))
+            .map(|v| v.x)
+            .expect("valid_pos")
     }
 
     /// Find the end of the word at pos.
     pub fn try_word_end(&self, pos: upos_type) -> Result<upos_type, TextError> {
-        word_end(&self.value, TextPosition::new(pos, 0)).map(|v| v.x)
+        core_op::word_end(&self.value, TextPosition::new(pos, 0)).map(|v| v.x)
     }
 
     /// Deletes the next word.
     #[inline]
     pub fn delete_next_word(&mut self) -> bool {
-        if self.has_selection() {
-            self.delete_range(self.selection())
-        } else {
-            let cursor = self.cursor();
-
-            let start = self.next_word_start(cursor);
-            if start != cursor {
-                self.delete_range(cursor..start)
-            } else {
-                let end = self.next_word_end(cursor);
-                self.delete_range(cursor..end)
-            }
-        }
+        text_input_op::delete_next_word(self)
     }
 
     /// Deletes the given range.
     #[inline]
     pub fn delete_prev_word(&mut self) -> bool {
-        if self.has_selection() {
-            self.delete_range(self.selection())
-        } else {
-            let cursor = self.cursor();
-
-            let end = self.prev_word_end(cursor);
-            if end != cursor {
-                self.delete_range(end..cursor)
-            } else {
-                let start = self.prev_word_start(cursor);
-                self.delete_range(start..cursor)
-            }
-        }
+        text_input_op::delete_prev_word(self)
     }
 
     /// Move to the next char.
     #[inline]
     pub fn move_right(&mut self, extend_selection: bool) -> bool {
-        let c = min(self.cursor() + 1, self.len());
-        self.set_cursor(c, extend_selection)
+        text_input_op::move_right(self, extend_selection)
     }
 
     /// Move to the previous char.
     #[inline]
     pub fn move_left(&mut self, extend_selection: bool) -> bool {
-        let c = self.cursor().saturating_sub(1);
-        self.set_cursor(c, extend_selection)
+        text_input_op::move_left(self, extend_selection)
     }
 
     /// Start of line
     #[inline]
     pub fn move_to_line_start(&mut self, extend_selection: bool) -> bool {
-        self.set_cursor(0, extend_selection)
+        text_input_op::move_to_line_start(self, extend_selection)
     }
 
     /// End of line
     #[inline]
     pub fn move_to_line_end(&mut self, extend_selection: bool) -> bool {
-        self.set_cursor(self.len(), extend_selection)
+        text_input_op::move_to_line_end(self, extend_selection)
     }
 
     #[inline]
     pub fn move_to_next_word(&mut self, extend_selection: bool) -> bool {
-        let cursor = self.cursor();
-        let end = self.next_word_end(cursor);
-        self.set_cursor(end, extend_selection)
+        text_input_op::move_to_next_word(self, extend_selection)
     }
 
     #[inline]
     pub fn move_to_prev_word(&mut self, extend_selection: bool) -> bool {
-        let cursor = self.cursor();
-        let start = self.prev_word_start(cursor);
-        self.set_cursor(start, extend_selection)
+        text_input_op::move_to_prev_word(self, extend_selection)
     }
 }
 

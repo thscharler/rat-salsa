@@ -832,47 +832,19 @@ impl TextAreaState {
     /// Copy selection to clipboard.
     #[inline]
     pub fn copy_to_clip(&mut self) -> bool {
-        let Some(clip) = self.value.clipboard() else {
-            return false;
-        };
-
-        let selected = self.selected_text();
-        if !selected.is_empty() {
-            _ = clip.set_string(selected.as_ref());
-        }
-        false
+        text_area_op::copy_to_clip(self)
     }
 
     /// Cut selection to clipboard.
     #[inline]
     pub fn cut_to_clip(&mut self) -> bool {
-        let Some(clip) = self.value.clipboard() else {
-            return false;
-        };
-
-        let selected = self.selected_text();
-        if !selected.is_empty() {
-            match clip.set_string(selected.as_ref()) {
-                Ok(_) => self.delete_range(self.selection()),
-                Err(_) => false,
-            }
-        } else {
-            false
-        }
+        text_area_op::cut_to_clip(self)
     }
 
     /// Paste from clipboard.
     #[inline]
     pub fn paste_from_clip(&mut self) -> bool {
-        let Some(clip) = self.value.clipboard() else {
-            return false;
-        };
-
-        if let Ok(text) = clip.get_string() {
-            self.insert_str(text)
-        } else {
-            false
-        }
+        text_area_op::paste_from_clip(self)
     }
 }
 
