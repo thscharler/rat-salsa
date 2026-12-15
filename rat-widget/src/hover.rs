@@ -34,7 +34,11 @@ impl StatefulWidget for Hover {
     fn render(self, area: Rect, buf: &mut Buffer, state: &mut Self::State) {
         if let Some(hover_buf) = &mut state.hover_buf {
             let src_area = hover_buf.area;
-            let tgt_area = if area.is_empty() { buf.area } else { area };
+            let tgt_area = if area.is_empty() {
+                buf.area
+            } else {
+                area.intersection(buf.area)
+            };
 
             let copy_area = src_area.intersection(tgt_area);
 
