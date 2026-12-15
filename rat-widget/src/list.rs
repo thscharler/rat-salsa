@@ -1302,19 +1302,47 @@ pub mod selection {
         fn handle(&mut self, event: &Event, _keymap: Regular) -> Outcome {
             let res = if self.is_focused() {
                 match event {
-                    ct_event!(keycode press Down) => self.scroll_down(1).into(),
-                    ct_event!(keycode press Up) => self.scroll_up(1).into(),
+                    ct_event!(keycode press Down) => {
+                        if self.scroll_down(1) {
+                            Outcome::Changed
+                        } else {
+                            Outcome::Unchanged
+                        }
+                    }
+                    ct_event!(keycode press Up) => {
+                        if self.scroll_up(1) {
+                            Outcome::Changed
+                        } else {
+                            Outcome::Unchanged
+                        }
+                    }
                     ct_event!(keycode press CONTROL-Down) | ct_event!(keycode press End) => {
-                        self.scroll_to(self.max_offset()).into()
+                        if self.scroll_to(self.max_offset()) {
+                            Outcome::Changed
+                        } else {
+                            Outcome::Unchanged
+                        }
                     }
                     ct_event!(keycode press CONTROL-Up) | ct_event!(keycode press Home) => {
-                        self.scroll_to(0).into()
+                        if self.scroll_to(0) {
+                            Outcome::Changed
+                        } else {
+                            Outcome::Unchanged
+                        }
                     }
                     ct_event!(keycode press PageUp) => {
-                        self.scroll_up(self.page_len().saturating_sub(1)).into()
+                        if self.scroll_up(self.page_len().saturating_sub(1)) {
+                            Outcome::Changed
+                        } else {
+                            Outcome::Unchanged
+                        }
                     }
                     ct_event!(keycode press PageDown) => {
-                        self.scroll_down(self.page_len().saturating_sub(1)).into()
+                        if self.scroll_down(self.page_len().saturating_sub(1)) {
+                            Outcome::Changed
+                        } else {
+                            Outcome::Unchanged
+                        }
                     }
                     _ => Outcome::Continue,
                 }
@@ -1398,20 +1426,48 @@ pub mod selection {
         fn handle(&mut self, event: &Event, _keymap: Regular) -> Outcome {
             let res = if self.is_focused() {
                 match event {
-                    ct_event!(keycode press Down) => self.move_down(1).into(),
-                    ct_event!(keycode press Up) => self.move_up(1).into(),
+                    ct_event!(keycode press Down) => {
+                        if self.move_down(1) {
+                            Outcome::Changed
+                        } else {
+                            Outcome::Unchanged
+                        }
+                    }
+                    ct_event!(keycode press Up) => {
+                        if self.move_up(1) {
+                            Outcome::Changed
+                        } else {
+                            Outcome::Unchanged
+                        }
+                    }
                     ct_event!(keycode press CONTROL-Down) | ct_event!(keycode press End) => {
-                        self.move_to(self.rows.saturating_sub(1)).into()
+                        if self.move_to(self.rows.saturating_sub(1)) {
+                            Outcome::Changed
+                        } else {
+                            Outcome::Unchanged
+                        }
                     }
                     ct_event!(keycode press CONTROL-Up) | ct_event!(keycode press Home) => {
-                        self.move_to(0).into()
+                        if self.move_to(0) {
+                            Outcome::Changed
+                        } else {
+                            Outcome::Unchanged
+                        }
                     }
-                    ct_event!(keycode press PageUp) => self
-                        .move_up(max(1, self.page_len().saturating_sub(1)))
-                        .into(),
-                    ct_event!(keycode press PageDown) => self
-                        .move_down(max(1, self.page_len().saturating_sub(1)))
-                        .into(),
+                    ct_event!(keycode press PageUp) => {
+                        if self.move_up(max(1, self.page_len().saturating_sub(1))) {
+                            Outcome::Changed
+                        } else {
+                            Outcome::Unchanged
+                        }
+                    }
+                    ct_event!(keycode press PageDown) => {
+                        if self.move_down(max(1, self.page_len().saturating_sub(1))) {
+                            Outcome::Changed
+                        } else {
+                            Outcome::Unchanged
+                        }
+                    }
                     _ => Outcome::Continue,
                 }
             } else {
@@ -1435,12 +1491,20 @@ pub mod selection {
             event_flow!(
                 return match event {
                     ct_event!(mouse any for m) if self.mouse.drag(self.inner, m) => {
-                        self.move_to(self.row_at_drag((m.column, m.row))).into()
+                        if self.move_to(self.row_at_drag((m.column, m.row))) {
+                            Outcome::Changed
+                        } else {
+                            Outcome::Unchanged
+                        }
                     }
                     ct_event!(mouse down Left for column, row) => {
                         if self.inner.contains((*column, *row).into()) {
                             if let Some(new_row) = self.row_at_clicked((*column, *row)) {
-                                self.move_to(new_row).into()
+                                if self.move_to(new_row) {
+                                    Outcome::Changed
+                                } else {
+                                    Outcome::Unchanged
+                                }
                             } else {
                                 Outcome::Continue
                             }
@@ -1526,33 +1590,91 @@ pub mod selection {
         fn handle(&mut self, event: &Event, _: Regular) -> Outcome {
             let res = if self.is_focused() {
                 match event {
-                    ct_event!(keycode press Down) => self.move_down(1, false).into(),
-                    ct_event!(keycode press SHIFT-Down) => self.move_down(1, true).into(),
-                    ct_event!(keycode press Up) => self.move_up(1, false).into(),
-                    ct_event!(keycode press SHIFT-Up) => self.move_up(1, true).into(),
+                    ct_event!(keycode press Down) => {
+                        if self.move_down(1, false) {
+                            Outcome::Changed
+                        } else {
+                            Outcome::Unchanged
+                        }
+                    }
+                    ct_event!(keycode press SHIFT-Down) => {
+                        if self.move_down(1, true) {
+                            Outcome::Changed
+                        } else {
+                            Outcome::Unchanged
+                        }
+                    }
+                    ct_event!(keycode press Up) => {
+                        if self.move_up(1, false) {
+                            Outcome::Changed
+                        } else {
+                            Outcome::Unchanged
+                        }
+                    }
+                    ct_event!(keycode press SHIFT-Up) => {
+                        if self.move_up(1, true) {
+                            Outcome::Changed
+                        } else {
+                            Outcome::Unchanged
+                        }
+                    }
                     ct_event!(keycode press CONTROL-Down) | ct_event!(keycode press End) => {
-                        self.move_to(self.rows.saturating_sub(1), false).into()
+                        if self.move_to(self.rows.saturating_sub(1), false) {
+                            Outcome::Changed
+                        } else {
+                            Outcome::Unchanged
+                        }
                     }
                     ct_event!(keycode press SHIFT-End) => {
-                        self.move_to(self.rows.saturating_sub(1), true).into()
+                        if self.move_to(self.rows.saturating_sub(1), true) {
+                            Outcome::Changed
+                        } else {
+                            Outcome::Unchanged
+                        }
                     }
                     ct_event!(keycode press CONTROL-Up) | ct_event!(keycode press Home) => {
-                        self.move_to(0, false).into()
+                        if self.move_to(0, false) {
+                            Outcome::Changed
+                        } else {
+                            Outcome::Unchanged
+                        }
                     }
-                    ct_event!(keycode press SHIFT-Home) => self.move_to(0, true).into(),
+                    ct_event!(keycode press SHIFT-Home) => {
+                        if self.move_to(0, true) {
+                            Outcome::Changed
+                        } else {
+                            Outcome::Unchanged
+                        }
+                    }
 
-                    ct_event!(keycode press PageUp) => self
-                        .move_up(max(1, self.page_len().saturating_sub(1)), false)
-                        .into(),
-                    ct_event!(keycode press SHIFT-PageUp) => self
-                        .move_up(max(1, self.page_len().saturating_sub(1)), true)
-                        .into(),
-                    ct_event!(keycode press PageDown) => self
-                        .move_down(max(1, self.page_len().saturating_sub(1)), false)
-                        .into(),
-                    ct_event!(keycode press SHIFT-PageDown) => self
-                        .move_down(max(1, self.page_len().saturating_sub(1)), true)
-                        .into(),
+                    ct_event!(keycode press PageUp) => {
+                        if self.move_up(max(1, self.page_len().saturating_sub(1)), false) {
+                            Outcome::Changed
+                        } else {
+                            Outcome::Unchanged
+                        }
+                    }
+                    ct_event!(keycode press SHIFT-PageUp) => {
+                        if self.move_up(max(1, self.page_len().saturating_sub(1)), true) {
+                            Outcome::Changed
+                        } else {
+                            Outcome::Unchanged
+                        }
+                    }
+                    ct_event!(keycode press PageDown) => {
+                        if self.move_down(max(1, self.page_len().saturating_sub(1)), false) {
+                            Outcome::Changed
+                        } else {
+                            Outcome::Unchanged
+                        }
+                    }
+                    ct_event!(keycode press SHIFT-PageDown) => {
+                        if self.move_down(max(1, self.page_len().saturating_sub(1)), true) {
+                            Outcome::Changed
+                        } else {
+                            Outcome::Unchanged
+                        }
+                    }
                     _ => Outcome::Continue,
                 }
             } else {
@@ -1579,14 +1701,21 @@ pub mod selection {
                         if self.mouse.drag(self.inner, m)
                             || self.mouse.drag2(self.inner, m, KeyModifiers::CONTROL) =>
                     {
-                        self.move_to(self.row_at_drag((m.column, m.row)), true)
-                            .into()
+                        if self.move_to(self.row_at_drag((m.column, m.row)), true) {
+                            Outcome::Changed
+                        } else {
+                            Outcome::Unchanged
+                        }
                     }
                     ct_event!(mouse down Left for column, row) => {
                         let pos = (*column, *row);
                         if self.inner.contains(pos.into()) {
                             if let Some(new_row) = self.row_at_clicked(pos) {
-                                self.move_to(new_row, false).into()
+                                if self.move_to(new_row, false) {
+                                    Outcome::Changed
+                                } else {
+                                    Outcome::Unchanged
+                                }
                             } else {
                                 Outcome::Continue
                             }
@@ -1598,7 +1727,11 @@ pub mod selection {
                         let pos = (*column, *row);
                         if self.area.contains(pos.into()) {
                             if let Some(new_row) = self.row_at_clicked(pos) {
-                                self.move_to(new_row, true).into()
+                                if self.move_to(new_row, true) {
+                                    Outcome::Changed
+                                } else {
+                                    Outcome::Unchanged
+                                }
                             } else {
                                 Outcome::Continue
                             }

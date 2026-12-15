@@ -461,30 +461,90 @@ impl HandleEvent<Event, Regular, Outcome> for ParagraphState {
         event_flow!(
             return if self.is_focused() {
                 match event {
-                    ct_event!(keycode press Up) => self.scroll_up(1).into(),
-                    ct_event!(keycode press Down) => self.scroll_down(1).into(),
+                    ct_event!(keycode press Up) => {
+                        if self.scroll_up(1) {
+                            Outcome::Changed
+                        } else {
+                            Outcome::Unchanged
+                        }
+                    }
+                    ct_event!(keycode press Down) => {
+                        if self.scroll_down(1) {
+                            Outcome::Changed
+                        } else {
+                            Outcome::Unchanged
+                        }
+                    }
                     ct_event!(keycode press PageUp) => {
-                        self.scroll_up(self.vscroll.page_len() * 6 / 10).into()
+                        if self.scroll_up(self.vscroll.page_len() * 6 / 10) {
+                            Outcome::Changed
+                        } else {
+                            Outcome::Unchanged
+                        }
                     }
                     ct_event!(keycode press PageDown) => {
-                        self.scroll_down(self.vscroll.page_len() * 6 / 10).into()
+                        if self.scroll_down(self.vscroll.page_len() * 6 / 10) {
+                            Outcome::Changed
+                        } else {
+                            Outcome::Unchanged
+                        }
                     }
-                    ct_event!(keycode press Home) => self.set_line_offset(0).into(),
+                    ct_event!(keycode press Home) => {
+                        if self.set_line_offset(0) {
+                            Outcome::Changed
+                        } else {
+                            Outcome::Unchanged
+                        }
+                    }
                     ct_event!(keycode press End) => {
-                        self.set_line_offset(self.vscroll.max_offset()).into()
+                        if self.set_line_offset(self.vscroll.max_offset()) {
+                            Outcome::Changed
+                        } else {
+                            Outcome::Unchanged
+                        }
                     }
 
-                    ct_event!(keycode press Left) => self.scroll_left(1).into(),
-                    ct_event!(keycode press Right) => self.scroll_right(1).into(),
+                    ct_event!(keycode press Left) => {
+                        if self.scroll_left(1) {
+                            Outcome::Changed
+                        } else {
+                            Outcome::Unchanged
+                        }
+                    }
+                    ct_event!(keycode press Right) => {
+                        if self.scroll_right(1) {
+                            Outcome::Changed
+                        } else {
+                            Outcome::Unchanged
+                        }
+                    }
                     ct_event!(keycode press ALT-PageUp) => {
-                        self.scroll_left(self.hscroll.page_len() * 6 / 10).into()
+                        if self.scroll_left(self.hscroll.page_len() * 6 / 10) {
+                            Outcome::Changed
+                        } else {
+                            Outcome::Unchanged
+                        }
                     }
                     ct_event!(keycode press ALT-PageDown) => {
-                        self.scroll_right(self.hscroll.page_len() * 6 / 10).into()
+                        if self.scroll_right(self.hscroll.page_len() * 6 / 10) {
+                            Outcome::Changed
+                        } else {
+                            Outcome::Unchanged
+                        }
                     }
-                    ct_event!(keycode press ALT-Home) => self.set_col_offset(0).into(),
+                    ct_event!(keycode press ALT-Home) => {
+                        if self.set_col_offset(0) {
+                            Outcome::Changed
+                        } else {
+                            Outcome::Unchanged
+                        }
+                    }
                     ct_event!(keycode press ALT-End) => {
-                        self.set_col_offset(self.hscroll.max_offset()).into()
+                        if self.set_col_offset(self.hscroll.max_offset()) {
+                            Outcome::Changed
+                        } else {
+                            Outcome::Unchanged
+                        }
                     }
 
                     _ => Outcome::Continue,
@@ -537,8 +597,20 @@ impl HandleEvent<Event, MouseOnly, Outcome> for ParagraphState {
                     Outcome::Continue
                 }
             }
-            ScrollOutcome::VPos(v) => self.set_line_offset(v).into(),
-            ScrollOutcome::HPos(v) => self.set_col_offset(v).into(),
+            ScrollOutcome::VPos(v) => {
+                if self.set_line_offset(v) {
+                    Outcome::Changed
+                } else {
+                    Outcome::Unchanged
+                }
+            }
+            ScrollOutcome::HPos(v) => {
+                if self.set_col_offset(v) {
+                    Outcome::Changed
+                } else {
+                    Outcome::Unchanged
+                }
+            }
             r => r.into(),
         }
     }

@@ -1589,7 +1589,11 @@ impl HandleEvent<Event, MouseOnly, Outcome> for SplitState {
             event_flow!(
                 return {
                     if let Some(n) = self.mouse.drag.get() {
-                        self.set_screen_split_pos(n, self.mouse.pos_of(m)).into()
+                        if self.set_screen_split_pos(n, self.mouse.pos_of(m)) {
+                            Outcome::Changed
+                        } else {
+                            Outcome::Unchanged
+                        }
                     } else {
                         Outcome::Continue
                     }

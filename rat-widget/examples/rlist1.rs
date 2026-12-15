@@ -301,7 +301,13 @@ fn event(
             EditOutcome::CommitAndAppend => commit(state) //
                 .and_then(|| append(state)),
             EditOutcome::CommitAndEdit => commit(state)
-                .and_then(|| state.list1.list.move_down(1).into())
+                .and_then(|| {
+                    if state.list1.list.move_down(1) {
+                        Outcome::Changed
+                    } else {
+                        Outcome::Unchanged
+                    }
+                })
                 .and_then(|| edit(state)),
             EditOutcome::Insert => insert(state),
             EditOutcome::Remove => remove(state),

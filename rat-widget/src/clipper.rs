@@ -1118,13 +1118,33 @@ where
     fn handle(&mut self, event: &Event, _keymap: Regular) -> Outcome {
         let r = if self.container.is_focused() {
             match event {
-                ct_event!(keycode press PageUp) => self.scroll_up(self.vscroll.page_len()).into(),
-                ct_event!(keycode press PageDown) => {
-                    self.scroll_down(self.vscroll.page_len()).into()
+                ct_event!(keycode press PageUp) => {
+                    if self.scroll_up(self.vscroll.page_len()) {
+                        Outcome::Changed
+                    } else {
+                        Outcome::Unchanged
+                    }
                 }
-                ct_event!(keycode press Home) => self.vertical_scroll_to(0).into(),
+                ct_event!(keycode press PageDown) => {
+                    if self.scroll_down(self.vscroll.page_len()) {
+                        Outcome::Changed
+                    } else {
+                        Outcome::Unchanged
+                    }
+                }
+                ct_event!(keycode press Home) => {
+                    if self.vertical_scroll_to(0) {
+                        Outcome::Changed
+                    } else {
+                        Outcome::Unchanged
+                    }
+                }
                 ct_event!(keycode press End) => {
-                    self.vertical_scroll_to(self.vscroll.max_offset()).into()
+                    if self.vertical_scroll_to(self.vscroll.max_offset()) {
+                        Outcome::Changed
+                    } else {
+                        Outcome::Unchanged
+                    }
                 }
                 _ => Outcome::Continue,
             }
@@ -1150,12 +1170,48 @@ where
             .h_scroll(&mut self.hscroll)
             .v_scroll(&mut self.vscroll);
         match sas.handle(event, MouseOnly) {
-            ScrollOutcome::Up(v) => self.scroll_up(v).into(),
-            ScrollOutcome::Down(v) => self.scroll_down(v).into(),
-            ScrollOutcome::VPos(v) => self.set_vertical_offset(v).into(),
-            ScrollOutcome::Left(v) => self.scroll_left(v).into(),
-            ScrollOutcome::Right(v) => self.scroll_right(v).into(),
-            ScrollOutcome::HPos(v) => self.set_horizontal_offset(v).into(),
+            ScrollOutcome::Up(v) => {
+                if self.scroll_up(v) {
+                    Outcome::Changed
+                } else {
+                    Outcome::Unchanged
+                }
+            }
+            ScrollOutcome::Down(v) => {
+                if self.scroll_down(v) {
+                    Outcome::Changed
+                } else {
+                    Outcome::Unchanged
+                }
+            }
+            ScrollOutcome::VPos(v) => {
+                if self.set_vertical_offset(v) {
+                    Outcome::Changed
+                } else {
+                    Outcome::Unchanged
+                }
+            }
+            ScrollOutcome::Left(v) => {
+                if self.scroll_left(v) {
+                    Outcome::Changed
+                } else {
+                    Outcome::Unchanged
+                }
+            }
+            ScrollOutcome::Right(v) => {
+                if self.scroll_right(v) {
+                    Outcome::Changed
+                } else {
+                    Outcome::Unchanged
+                }
+            }
+            ScrollOutcome::HPos(v) => {
+                if self.set_horizontal_offset(v) {
+                    Outcome::Changed
+                } else {
+                    Outcome::Unchanged
+                }
+            }
             r => r.into(),
         }
     }

@@ -169,17 +169,47 @@ impl HandleEvent<Event, Regular, Outcome> for EndlessScrollState {
     fn handle(&mut self, event: &Event, _qualifier: Regular) -> Outcome {
         let r = if self.is_focused() {
             match event {
-                ct_event!(keycode press Up) => self.vscroll.scroll_up(1).into(),
-                ct_event!(keycode press Down) => self.vscroll.scroll_down(1).into(),
+                ct_event!(keycode press Up) => {
+                    if self.vscroll.scroll_up(1) {
+                        Outcome::Changed
+                    } else {
+                        Outcome::Unchanged
+                    }
+                }
+                ct_event!(keycode press Down) => {
+                    if self.vscroll.scroll_down(1) {
+                        Outcome::Changed
+                    } else {
+                        Outcome::Unchanged
+                    }
+                }
                 ct_event!(keycode press PageUp) => {
-                    self.vscroll.scroll_up(self.vscroll.page_len / 2).into()
+                    if self.vscroll.scroll_up(self.vscroll.page_len / 2) {
+                        Outcome::Changed
+                    } else {
+                        Outcome::Unchanged
+                    }
                 }
                 ct_event!(keycode press PageDown) => {
-                    self.vscroll.scroll_down(self.vscroll.page_len / 2).into()
+                    if self.vscroll.scroll_down(self.vscroll.page_len / 2) {
+                        Outcome::Changed
+                    } else {
+                        Outcome::Unchanged
+                    }
                 }
-                ct_event!(keycode press Home) => self.vscroll.scroll_to_pos(0).into(),
+                ct_event!(keycode press Home) => {
+                    if self.vscroll.scroll_to_pos(0) {
+                        Outcome::Changed
+                    } else {
+                        Outcome::Unchanged
+                    }
+                }
                 ct_event!(keycode press End) => {
-                    self.vscroll.scroll_to_pos(self.vscroll.max_offset).into()
+                    if self.vscroll.scroll_to_pos(self.vscroll.max_offset) {
+                        Outcome::Changed
+                    } else {
+                        Outcome::Unchanged
+                    }
                 }
                 _ => Outcome::Continue,
             }
@@ -202,9 +232,27 @@ impl HandleEvent<Event, MouseOnly, Outcome> for EndlessScrollState {
             .v_scroll(&mut self.vscroll)
             .handle(event, MouseOnly)
         {
-            ScrollOutcome::Up(n) => self.vscroll.scroll_up(n).into(),
-            ScrollOutcome::Down(n) => self.vscroll.scroll_down(n).into(),
-            ScrollOutcome::VPos(p) => self.vscroll.set_offset(p).into(),
+            ScrollOutcome::Up(n) => {
+                if self.vscroll.scroll_up(n) {
+                    Outcome::Changed
+                } else {
+                    Outcome::Unchanged
+                }
+            }
+            ScrollOutcome::Down(n) => {
+                if self.vscroll.scroll_down(n) {
+                    Outcome::Changed
+                } else {
+                    Outcome::Unchanged
+                }
+            }
+            ScrollOutcome::VPos(p) => {
+                if self.vscroll.set_offset(p) {
+                    Outcome::Changed
+                } else {
+                    Outcome::Unchanged
+                }
+            }
             r => r.into(),
         }
     }
