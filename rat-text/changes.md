@@ -1,10 +1,10 @@
-# 3.3.0
+# 4.0.0
 
-## Highlights
+## General
 
 Several fixes when inserting suddenly joins a grapheme-cluster.
 This may actually shorten the resulting string and needs some
-minor breaking changes to handle correctly.
+breaking changes to handle correctly.
 
 The odd behavior in text-wrapping mode when inserting on the
 very last line is fixed. Inserting text on the very last line
@@ -15,13 +15,27 @@ works nicely now.
 * break: TextRange::expand() takes the same ZWJ flag as a new extra.
 * break: TextStore::has_final_newline() no longer necessary and
   removed.
+* break/feat: TextRange no longer panics for a reversed range,
+  thus mimicking rust ranges. It is still rejected for most operations,
+  but with an error.
+* break: remove From<bool> implementation for TextOutcome.
+*
+
+* doc: add more
 
 * test: add more
 
+* feat: moving left/right with a selection now only clears the
+  selection without additionaly moving the cursor. This now matches
+  the observed behaviour in other editors.
 * feat: add is_empty() to Clipboard and impl for Option<&dyn Clipboard>.
 * feat: Glyph2 gets the desired end position and fills in the cache with
   line-breaks up to the end-position. Solves the broken last line when
   text-wrapping.
+* feat: unicode_lines and cr_lines are now implemented everywhere.
+* feat: if the feature cli-clipboard is enabled it starts with
+  the cli-clipboard by default. setup_cli_clipboard() is no longer needed.
+* feat: empty pastes do nothing.
 
 * fix: move to format_num_pattern 1.0
 * fix: tab_width 0
@@ -32,6 +46,7 @@ works nicely now.
 * fix: backspacing from virtual positions didn't work correctly.
 * fix: don't copy empty selections to clipboard.
 * fix: empty paste really should do nothing.
+* refactor: move more functions to *op modules.
 
 ## TextStore
 
@@ -40,6 +55,8 @@ works nicely now.
 * feat/fix: Make both TextStores comply fully and exactly to the
   model `rows <= len_lines` & `cols <= line_width(r)`. Handle
   all the edge cases and don't let implementation details bleed out.
+
+* break: Grapheme no longer implements PartialEq<char>
 
 * fix: wrong comparison in TextRope::insert_str()
 * fix: don't add extra line if the text is empty.
@@ -50,6 +67,9 @@ works nicely now.
 * fix: TextStore::remove shouldn't change the given TextRange. Messes with Cursor.
 
 ## TextCore
+
+* feat: add AddStyle/RemoveStyle to undo. Still onyl used
+  with undo_styles_enabled().
 
 * fix: TextCore::insert_str() adds fast path for empty strings.
 * fix: remove_next_char() at the very end panicked.
@@ -63,6 +83,9 @@ works nicely now.
 * fix: set_format_loc() now sets the locale correctly.
 * fix: format_num_pattern patterns can not be reused for MaskedInput. Add a translation layer.
 * fix: format() should return the format not the mask pattern.
+* fix: invalid pattern terminating with '\\' is now rejected.
+* fix: pasting text now treats it as inserting one char at a time.
+*
 
 # 3.2.1
 
