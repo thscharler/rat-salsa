@@ -1638,67 +1638,131 @@ impl HandleEvent<Event, ReadOnly, TextOutcome> for TextInputState {
             match event {
                 ct_event!(keycode press Left) => {
                     self.set_overwrite(false);
-                    self.move_left(false).into()
+                    if self.move_left(false) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
                 }
                 ct_event!(keycode press Right) => {
                     self.set_overwrite(false);
-                    self.move_right(false).into()
+                    if self.move_right(false) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
                 }
                 ct_event!(keycode press CONTROL-Left) => {
                     self.set_overwrite(false);
-                    self.move_to_prev_word(false).into()
+                    if self.move_to_prev_word(false) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
                 }
                 ct_event!(keycode press CONTROL-Right) => {
                     self.set_overwrite(false);
-                    self.move_to_next_word(false).into()
+                    if self.move_to_next_word(false) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
                 }
                 ct_event!(keycode press Home) => {
                     self.set_overwrite(false);
-                    self.move_to_line_start(false).into()
+                    if self.move_to_line_start(false) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
                 }
                 ct_event!(keycode press End) => {
                     self.set_overwrite(false);
-                    self.move_to_line_end(false).into()
+                    if self.move_to_line_end(false) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
                 }
                 ct_event!(keycode press SHIFT-Left) => {
                     self.set_overwrite(false);
-                    self.move_left(true).into()
+                    if self.move_left(true) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
                 }
                 ct_event!(keycode press SHIFT-Right) => {
                     self.set_overwrite(false);
-                    self.move_right(true).into()
+                    if self.move_right(true) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
                 }
                 ct_event!(keycode press CONTROL_SHIFT-Left) => {
                     self.set_overwrite(false);
-                    self.move_to_prev_word(true).into()
+                    if self.move_to_prev_word(true) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
                 }
                 ct_event!(keycode press CONTROL_SHIFT-Right) => {
                     self.set_overwrite(false);
-                    self.move_to_next_word(true).into()
+                    if self.move_to_next_word(true) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
                 }
                 ct_event!(keycode press SHIFT-Home) => {
                     self.set_overwrite(false);
-                    self.move_to_line_start(true).into()
+                    if self.move_to_line_start(true) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
                 }
                 ct_event!(keycode press SHIFT-End) => {
                     self.set_overwrite(false);
-                    self.move_to_line_end(true).into()
+                    if self.move_to_line_end(true) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
                 }
                 ct_event!(keycode press ALT-Left) => {
                     self.set_overwrite(false);
-                    self.scroll_left(1).into()
+                    if self.scroll_left(1) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
                 }
                 ct_event!(keycode press ALT-Right) => {
                     self.set_overwrite(false);
-                    self.scroll_right(1).into()
+                    if self.scroll_right(1) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
                 }
                 ct_event!(key press CONTROL-'a') => {
                     self.set_overwrite(false);
-                    self.select_all().into()
+                    if self.select_all() {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
                 }
                 ct_event!(key press CONTROL-'c') => {
                     self.set_overwrite(false);
-                    self.copy_to_clip().into()
+                    if self.copy_to_clip() {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
                 }
 
                 ct_event!(keycode release Left)
@@ -1739,19 +1803,31 @@ impl HandleEvent<Event, MouseOnly, TextOutcome> for TextInputState {
             ct_event!(mouse any for m) if self.mouse.drag(self.inner, m) => {
                 let c = (m.column as i16) - (self.inner.x as i16);
                 self.set_overwrite(false);
-                self.set_screen_cursor(c, true).into()
+                if self.set_screen_cursor(c, true) {
+                    TextOutcome::Changed
+                } else {
+                    TextOutcome::Unchanged
+                }
             }
             ct_event!(mouse any for m) if self.mouse.drag2(self.inner, m, KeyModifiers::ALT) => {
                 let cx = m.column as i16 - self.inner.x as i16;
                 self.set_overwrite(false);
-                self.set_screen_cursor_words(cx, true).into()
+                if self.set_screen_cursor_words(cx, true) {
+                    TextOutcome::Changed
+                } else {
+                    TextOutcome::Unchanged
+                }
             }
             ct_event!(mouse any for m) if self.mouse.doubleclick(self.inner, m) => {
                 let tx = self.screen_to_col(m.column as i16 - self.inner.x as i16);
                 let start = self.word_start(tx);
                 let end = self.word_end(tx);
                 self.set_overwrite(false);
-                self.set_selection(start, end).into()
+                if self.set_selection(start, end) {
+                    TextOutcome::Changed
+                } else {
+                    TextOutcome::Unchanged
+                }
             }
             ct_event!(mouse down Left for column,row) => {
                 if self.gained_focus() {
@@ -1761,7 +1837,11 @@ impl HandleEvent<Event, MouseOnly, TextOutcome> for TextInputState {
                 } else if self.inner.contains((*column, *row).into()) {
                     let c = (column - self.inner.x) as i16;
                     self.set_overwrite(false);
-                    self.set_screen_cursor(c, false).into()
+                    if self.set_screen_cursor(c, false) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
                 } else {
                     TextOutcome::Continue
                 }
@@ -1770,7 +1850,11 @@ impl HandleEvent<Event, MouseOnly, TextOutcome> for TextInputState {
                 if self.inner.contains((*column, *row).into()) {
                     let cx = (column - self.inner.x) as i16;
                     self.set_overwrite(false);
-                    self.set_screen_cursor(cx, true).into()
+                    if self.set_screen_cursor(cx, true) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
                 } else {
                     TextOutcome::Continue
                 }
@@ -1779,7 +1863,11 @@ impl HandleEvent<Event, MouseOnly, TextOutcome> for TextInputState {
                 if self.inner.contains((*column, *row).into()) {
                     let cx = (column - self.inner.x) as i16;
                     self.set_overwrite(false);
-                    self.set_screen_cursor_words(cx, true).into()
+                    if self.set_screen_cursor_words(cx, true) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
                 } else {
                     TextOutcome::Continue
                 }

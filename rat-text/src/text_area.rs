@@ -2860,65 +2860,277 @@ impl HandleEvent<Event, ReadOnly, TextOutcome> for TextAreaState {
     fn handle(&mut self, event: &Event, _keymap: ReadOnly) -> TextOutcome {
         let mut r = if self.is_focused() {
             match event {
-                ct_event!(keycode press Left) => self.move_left(1, false).into(),
-                ct_event!(keycode press Right) => self.move_right(1, false).into(),
-                ct_event!(keycode press Up) => self.move_up(1, false).into(),
-                ct_event!(keycode press Down) => self.move_down(1, false).into(),
+                ct_event!(keycode press Left) => {
+                    if self.move_left(1, false) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
+                }
+                ct_event!(keycode press Right) => {
+                    if self.move_right(1, false) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
+                }
+                ct_event!(keycode press Up) => {
+                    if self.move_up(1, false) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
+                }
+                ct_event!(keycode press Down) => {
+                    if self.move_down(1, false) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
+                }
                 ct_event!(keycode press PageUp) => {
-                    self.move_up(self.vertical_page() as u16, false).into()
+                    if self.move_up(self.vertical_page() as u16, false) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
                 }
                 ct_event!(keycode press PageDown) => {
-                    self.move_down(self.vertical_page() as u16, false).into()
+                    if self.move_down(self.vertical_page() as u16, false) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
                 }
-                ct_event!(keycode press Home) => self.move_to_line_start(false).into(),
-                ct_event!(keycode press End) => self.move_to_line_end(false).into(),
-                ct_event!(keycode press CONTROL-Left) => self.move_to_prev_word(false).into(),
-                ct_event!(keycode press CONTROL-Right) => self.move_to_next_word(false).into(),
-                ct_event!(keycode press CONTROL-Up) => false.into(),
-                ct_event!(keycode press CONTROL-Down) => false.into(),
-                ct_event!(keycode press CONTROL-PageUp) => self.move_to_screen_start(false).into(),
-                ct_event!(keycode press CONTROL-PageDown) => self.move_to_screen_end(false).into(),
-                ct_event!(keycode press CONTROL-Home) => self.move_to_start(false).into(),
-                ct_event!(keycode press CONTROL-End) => self.move_to_end(false).into(),
+                ct_event!(keycode press Home) => {
+                    if self.move_to_line_start(false) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
+                }
+                ct_event!(keycode press End) => {
+                    if self.move_to_line_end(false) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
+                }
+                ct_event!(keycode press CONTROL-Left) => {
+                    if self.move_to_prev_word(false) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
+                }
+                ct_event!(keycode press CONTROL-Right) => {
+                    if self.move_to_next_word(false) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
+                }
+                ct_event!(keycode press CONTROL-Up) => TextOutcome::Unchanged,
+                ct_event!(keycode press CONTROL-Down) => TextOutcome::Unchanged,
+                ct_event!(keycode press CONTROL-PageUp) => {
+                    if self.move_to_screen_start(false) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
+                }
+                ct_event!(keycode press CONTROL-PageDown) => {
+                    if self.move_to_screen_end(false) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
+                }
+                ct_event!(keycode press CONTROL-Home) => {
+                    if self.move_to_start(false) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
+                }
+                ct_event!(keycode press CONTROL-End) => {
+                    if self.move_to_end(false) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
+                }
 
-                ct_event!(keycode press ALT-Left) => self.scroll_left(1).into(),
-                ct_event!(keycode press ALT-Right) => self.scroll_right(1).into(),
-                ct_event!(keycode press ALT-Up) => self.scroll_up(1).into(),
-                ct_event!(keycode press ALT-Down) => self.scroll_down(1).into(),
+                ct_event!(keycode press ALT-Left) => {
+                    if self.scroll_left(1) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
+                }
+                ct_event!(keycode press ALT-Right) => {
+                    if self.scroll_right(1) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
+                }
+                ct_event!(keycode press ALT-Up) => {
+                    if self.scroll_up(1) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
+                }
+                ct_event!(keycode press ALT-Down) => {
+                    if self.scroll_down(1) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
+                }
                 ct_event!(keycode press ALT-PageUp) => {
-                    self.scroll_up(max(self.vertical_page() / 2, 1)).into()
+                    if self.scroll_up(max(self.vertical_page() / 2, 1)) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
                 }
                 ct_event!(keycode press ALT-PageDown) => {
-                    self.scroll_down(max(self.vertical_page() / 2, 1)).into()
+                    if self.scroll_down(max(self.vertical_page() / 2, 1)) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
                 }
                 ct_event!(keycode press ALT_SHIFT-PageUp) => {
-                    self.scroll_left(max(self.horizontal_page() / 5, 1)).into()
+                    if self.scroll_left(max(self.horizontal_page() / 5, 1)) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
                 }
                 ct_event!(keycode press ALT_SHIFT-PageDown) => {
-                    self.scroll_right(max(self.horizontal_page() / 5, 1)).into()
+                    if self.scroll_right(max(self.horizontal_page() / 5, 1)) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
                 }
 
-                ct_event!(keycode press SHIFT-Left) => self.move_left(1, true).into(),
-                ct_event!(keycode press SHIFT-Right) => self.move_right(1, true).into(),
-                ct_event!(keycode press SHIFT-Up) => self.move_up(1, true).into(),
-                ct_event!(keycode press SHIFT-Down) => self.move_down(1, true).into(),
+                ct_event!(keycode press SHIFT-Left) => {
+                    if self.move_left(1, true) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
+                }
+                ct_event!(keycode press SHIFT-Right) => {
+                    if self.move_right(1, true) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
+                }
+                ct_event!(keycode press SHIFT-Up) => {
+                    if self.move_up(1, true) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
+                }
+                ct_event!(keycode press SHIFT-Down) => {
+                    if self.move_down(1, true) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
+                }
                 ct_event!(keycode press SHIFT-PageUp) => {
-                    self.move_up(self.vertical_page() as u16, true).into()
+                    if self.move_up(self.vertical_page() as u16, true) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
                 }
                 ct_event!(keycode press SHIFT-PageDown) => {
-                    self.move_down(self.vertical_page() as u16, true).into()
+                    if self.move_down(self.vertical_page() as u16, true) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
                 }
-                ct_event!(keycode press SHIFT-Home) => self.move_to_line_start(true).into(),
-                ct_event!(keycode press SHIFT-End) => self.move_to_line_end(true).into(),
-                ct_event!(keycode press CONTROL_SHIFT-Left) => self.move_to_prev_word(true).into(),
-                ct_event!(keycode press CONTROL_SHIFT-Right) => self.move_to_next_word(true).into(),
-                ct_event!(keycode press CONTROL_SHIFT-Home) => self.move_to_start(true).into(),
-                ct_event!(keycode press CONTROL_SHIFT-End) => self.move_to_end(true).into(),
-                ct_event!(key press CONTROL-'a') => self.select_all().into(),
-                ct_event!(key press CONTROL-'c') => self.copy_to_clip().into(),
+                ct_event!(keycode press SHIFT-Home) => {
+                    if self.move_to_line_start(true) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
+                }
+                ct_event!(keycode press SHIFT-End) => {
+                    if self.move_to_line_end(true) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
+                }
+                ct_event!(keycode press CONTROL_SHIFT-Left) => {
+                    if self.move_to_prev_word(true) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
+                }
+                ct_event!(keycode press CONTROL_SHIFT-Right) => {
+                    if self.move_to_next_word(true) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
+                }
+                ct_event!(keycode press CONTROL_SHIFT-Home) => {
+                    if self.move_to_start(true) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
+                }
+                ct_event!(keycode press CONTROL_SHIFT-End) => {
+                    if self.move_to_end(true) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
+                }
+                ct_event!(key press CONTROL-'a') => {
+                    if self.select_all() {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
+                }
+                ct_event!(key press CONTROL-'c') => {
+                    if self.copy_to_clip() {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
+                }
 
-                ct_event!(keycode press F(3)) => self.move_to_next_match().into(),
-                ct_event!(keycode press SHIFT-F(3)) => self.move_to_prev_match().into(),
+                ct_event!(keycode press F(3)) => {
+                    if self.move_to_next_match() {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
+                }
+                ct_event!(keycode press SHIFT-F(3)) => {
+                    if self.move_to_prev_match() {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
+                }
 
                 ct_event!(keycode release Left)
                 | ct_event!(keycode release Right)
@@ -2981,18 +3193,30 @@ impl HandleEvent<Event, MouseOnly, TextOutcome> for TextAreaState {
             ct_event!(mouse any for m) if self.mouse.drag(self.inner, m) => {
                 let cx = m.column as i16 - self.inner.x as i16;
                 let cy = m.row as i16 - self.inner.y as i16;
-                self.set_screen_cursor((cx, cy), true).into()
+                if self.set_screen_cursor((cx, cy), true) {
+                    TextOutcome::Changed
+                } else {
+                    TextOutcome::Unchanged
+                }
             }
             ct_event!(mouse any for m) if self.mouse.drag2(self.inner, m, KeyModifiers::ALT) => {
                 let cx = m.column as i16 - self.inner.x as i16;
                 let cy = m.row as i16 - self.inner.y as i16;
-                self.set_screen_cursor_words((cx, cy), true).into()
+                if self.set_screen_cursor_words((cx, cy), true) {
+                    TextOutcome::Changed
+                } else {
+                    TextOutcome::Unchanged
+                }
             }
             ct_event!(mouse any for m) if self.mouse.doubleclick(self.inner, m) => {
                 if let Some(test) = self.screen_to_pos((m.column, m.row)) {
                     let start = self.word_start(test);
                     let end = self.word_end(test);
-                    self.set_selection(start, end).into()
+                    if self.set_selection(start, end) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
                 } else {
                     TextOutcome::Unchanged
                 }
@@ -3001,7 +3225,11 @@ impl HandleEvent<Event, MouseOnly, TextOutcome> for TextAreaState {
                 if self.inner.contains((*column, *row).into()) {
                     let cx = (column - self.inner.x) as i16;
                     let cy = (row - self.inner.y) as i16;
-                    self.set_screen_cursor((cx, cy), false).into()
+                    if self.set_screen_cursor((cx, cy), false) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
                 } else {
                     TextOutcome::Continue
                 }
@@ -3010,7 +3238,11 @@ impl HandleEvent<Event, MouseOnly, TextOutcome> for TextAreaState {
                 if self.inner.contains((*column, *row).into()) {
                     let cx = (column - self.inner.x) as i16;
                     let cy = (row - self.inner.y) as i16;
-                    self.set_screen_cursor((cx, cy), true).into()
+                    if self.set_screen_cursor((cx, cy), true) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
                 } else {
                     TextOutcome::Continue
                 }
@@ -3019,7 +3251,11 @@ impl HandleEvent<Event, MouseOnly, TextOutcome> for TextAreaState {
                 if self.inner.contains((*column, *row).into()) {
                     let cx = (column - self.inner.x) as i16;
                     let cy = (row - self.inner.y) as i16;
-                    self.set_screen_cursor((cx, cy), true).into()
+                    if self.set_screen_cursor((cx, cy), true) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
                 } else {
                     TextOutcome::Continue
                 }
@@ -3028,7 +3264,11 @@ impl HandleEvent<Event, MouseOnly, TextOutcome> for TextAreaState {
                 if self.inner.contains((*column, *row).into()) {
                     let cx = (column - self.inner.x) as i16;
                     let cy = (row - self.inner.y) as i16;
-                    self.set_screen_cursor_words((cx, cy), true).into()
+                    if self.set_screen_cursor_words((cx, cy), true) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
                 } else {
                     TextOutcome::Continue
                 }

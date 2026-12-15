@@ -1190,28 +1190,94 @@ impl HandleEvent<Event, Regular, TextOutcome> for ColorInputState {
     fn handle(&mut self, event: &Event, _keymap: Regular) -> TextOutcome {
         if self.is_focused() {
             flow!(match event {
-                ct_event!(key press '+') | ct_event!(keycode press Up) =>
-                    self.change_section(1).into(),
-                ct_event!(key press '-') | ct_event!(keycode press Down) =>
-                    self.change_section(-1).into(),
-                ct_event!(key press ALT-'+') | ct_event!(keycode press ALT-Up) =>
-                    self.change_section(7).into(),
-                ct_event!(key press ALT-'-') | ct_event!(keycode press ALT-Down) =>
-                    self.change_section(-7).into(),
-                ct_event!(key press CONTROL-'v') => self.paste_from_clip().into(),
-                ct_event!(key press CONTROL-'c') => self.copy_to_clip().into(),
-                ct_event!(key press CONTROL-'x') => self.cut_to_clip().into(),
+                ct_event!(key press '+') | ct_event!(keycode press Up) => {
+                    if self.change_section(1) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
+                }
+                ct_event!(key press '-') | ct_event!(keycode press Down) => {
+                    if self.change_section(-1) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
+                }
+                ct_event!(key press ALT-'+') | ct_event!(keycode press ALT-Up) => {
+                    if self.change_section(7) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
+                }
+                ct_event!(key press ALT-'-') | ct_event!(keycode press ALT-Down) => {
+                    if self.change_section(-7) {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
+                }
+                ct_event!(key press CONTROL-'v') => {
+                    if self.paste_from_clip() {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
+                }
+                ct_event!(key press CONTROL-'c') => {
+                    if self.copy_to_clip() {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
+                }
+                ct_event!(key press CONTROL-'x') => {
+                    if self.cut_to_clip() {
+                        TextOutcome::Changed
+                    } else {
+                        TextOutcome::Unchanged
+                    }
+                }
                 _ => TextOutcome::Continue,
             });
             if !self.disable_modes {
                 flow!(match event {
-                    ct_event!(key press 'r') => self.set_mode(Mode::RGB).into(),
-                    ct_event!(key press 'h') => self.set_mode(Mode::HSV).into(),
-                    ct_event!(key press 'x') => self.set_mode(Mode::HEX).into(),
-                    ct_event!(key press 'm') | ct_event!(keycode press PageUp) =>
-                        self.next_mode().into(),
-                    ct_event!(key press SHIFT-'M') | ct_event!(keycode press PageDown) =>
-                        self.prev_mode().into(),
+                    ct_event!(key press 'r') => {
+                        if self.set_mode(Mode::RGB) {
+                            TextOutcome::Changed
+                        } else {
+                            TextOutcome::Unchanged
+                        }
+                    }
+                    ct_event!(key press 'h') => {
+                        if self.set_mode(Mode::HSV) {
+                            TextOutcome::Changed
+                        } else {
+                            TextOutcome::Unchanged
+                        }
+                    }
+                    ct_event!(key press 'x') => {
+                        if self.set_mode(Mode::HEX) {
+                            TextOutcome::Changed
+                        } else {
+                            TextOutcome::Unchanged
+                        }
+                    }
+                    ct_event!(key press 'm') | ct_event!(keycode press PageUp) => {
+                        if self.next_mode() {
+                            TextOutcome::Changed
+                        } else {
+                            TextOutcome::Unchanged
+                        }
+                    }
+                    ct_event!(key press SHIFT-'M') | ct_event!(keycode press PageDown) => {
+                        if self.prev_mode() {
+                            TextOutcome::Changed
+                        } else {
+                            TextOutcome::Unchanged
+                        }
+                    }
                     _ => TextOutcome::Continue,
                 });
             }
@@ -1251,34 +1317,58 @@ fn handle_mouse(state: &mut ColorInputState, event: &Event) -> TextOutcome {
 
         match event {
             ct_event!(scroll ALT down for x,y) if state.mode_area.contains((*x, *y).into()) => {
-                state.next_mode().into()
+                if state.next_mode() {
+                    TextOutcome::Changed
+                } else {
+                    TextOutcome::Unchanged
+                }
             }
             ct_event!(scroll ALT up for x,y) if state.mode_area.contains((*x, *y).into()) => {
-                state.prev_mode().into()
+                if state.prev_mode() {
+                    TextOutcome::Changed
+                } else {
+                    TextOutcome::Unchanged
+                }
             }
             ct_event!(scroll down for x,y) if state.widget.area.contains((*x, *y).into()) => {
                 let rx = state
                     .widget
                     .screen_to_col((*x - state.widget.area.x) as i16);
-                state.change_section_pos(rx, -1).into()
+                if state.change_section_pos(rx, -1) {
+                    TextOutcome::Changed
+                } else {
+                    TextOutcome::Unchanged
+                }
             }
             ct_event!(scroll up for x,y) if state.widget.area.contains((*x, *y).into()) => {
                 let rx = state
                     .widget
                     .screen_to_col((*x - state.widget.area.x) as i16);
-                state.change_section_pos(rx, 1).into()
+                if state.change_section_pos(rx, 1) {
+                    TextOutcome::Changed
+                } else {
+                    TextOutcome::Unchanged
+                }
             }
             ct_event!(scroll ALT down for x,y) if state.widget.area.contains((*x, *y).into()) => {
                 let rx = state
                     .widget
                     .screen_to_col((*x - state.widget.area.x) as i16);
-                state.change_section_pos(rx, -7).into()
+                if state.change_section_pos(rx, -7) {
+                    TextOutcome::Changed
+                } else {
+                    TextOutcome::Unchanged
+                }
             }
             ct_event!(scroll ALT up for x,y) if state.widget.area.contains((*x, *y).into()) => {
                 let rx = state
                     .widget
                     .screen_to_col((*x - state.widget.area.x) as i16);
-                state.change_section_pos(rx, 7).into()
+                if state.change_section_pos(rx, 7) {
+                    TextOutcome::Changed
+                } else {
+                    TextOutcome::Unchanged
+                }
             }
             _ => TextOutcome::Continue,
         }

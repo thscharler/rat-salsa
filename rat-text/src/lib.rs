@@ -66,18 +66,6 @@ pub mod event {
         }
     }
 
-    // Useful for converting most navigation/edit results.
-    // todo: remove
-    impl From<bool> for TextOutcome {
-        fn from(value: bool) -> Self {
-            if value {
-                TextOutcome::Changed
-            } else {
-                TextOutcome::Unchanged
-            }
-        }
-    }
-
     impl From<Outcome> for TextOutcome {
         fn from(value: Outcome) -> Self {
             match value {
