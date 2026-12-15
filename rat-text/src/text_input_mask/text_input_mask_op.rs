@@ -121,15 +121,23 @@ pub fn delete_next_section(state: &mut MaskedInputState) -> bool {
 /// Move to the next char.
 #[inline]
 pub fn move_right(state: &mut MaskedInputState, extend_selection: bool) -> bool {
-    let c = min(state.cursor() + 1, state.len());
-    state.set_cursor(c, extend_selection)
+    let cursor = state.cursor();
+    if !extend_selection && state.has_selection() {
+        state.set_cursor(cursor, false)
+    } else {
+        state.set_cursor(min(cursor + 1, state.len()), extend_selection)
+    }
 }
 
 /// Move to the previous char.
 #[inline]
 pub fn move_left(state: &mut MaskedInputState, extend_selection: bool) -> bool {
-    let c = state.cursor().saturating_sub(1);
-    state.set_cursor(c, extend_selection)
+    let cursor = state.cursor();
+    if !extend_selection && state.has_selection() {
+        state.set_cursor(cursor, false)
+    } else {
+        state.set_cursor(cursor.saturating_sub(1), extend_selection)
+    }
 }
 
 /// Start of line

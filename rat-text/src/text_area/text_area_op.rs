@@ -346,40 +346,48 @@ pub fn delete_prev_word(state: &mut TextAreaState) -> bool {
 /// Returns true if there was any real change.
 pub fn move_left(state: &mut TextAreaState, n: u16, extend_selection: bool) -> bool {
     let mut cursor = state.cursor();
-    if cursor.x == 0 {
-        if cursor.y > 0 {
-            cursor.y = cursor.y.saturating_sub(1);
-            cursor.x = state.line_width(cursor.y);
-        }
+
+    if !extend_selection && state.has_selection() {
+        state.set_cursor(cursor, false)
     } else {
-        cursor.x = cursor.x.saturating_sub(n as upos_type);
-    }
+        if cursor.x == 0 {
+            if cursor.y > 0 {
+                cursor.y = cursor.y.saturating_sub(1);
+                cursor.x = state.line_width(cursor.y);
+            }
+        } else {
+            cursor.x = cursor.x.saturating_sub(n as upos_type);
+        }
 
-    if let Some(scr_cursor) = state.pos_to_relative_screen(cursor) {
-        state.set_move_col(Some(scr_cursor.0));
+        if let Some(scr_cursor) = state.pos_to_relative_screen(cursor) {
+            state.set_move_col(Some(scr_cursor.0));
+        }
+        state.set_cursor(cursor, extend_selection)
     }
-
-    state.set_cursor(cursor, extend_selection)
 }
 
 /// Move the cursor right. Scrolls the cursor to visible.
 /// Returns true if there was any real change.
 pub fn move_right(state: &mut TextAreaState, n: u16, extend_selection: bool) -> bool {
     let mut cursor = state.cursor();
-    let c_line_width = state.line_width(cursor.y);
-    if cursor.x == c_line_width {
-        if cursor.y + 1 < state.len_lines() {
-            cursor.y += 1;
-            cursor.x = 0;
-        }
+    if !extend_selection && state.has_selection() {
+        state.set_cursor(cursor, false)
     } else {
-        cursor.x = min(cursor.x + n as upos_type, c_line_width)
-    }
+        let c_line_width = state.line_width(cursor.y);
+        if cursor.x == c_line_width {
+            if cursor.y + 1 < state.len_lines() {
+                cursor.y += 1;
+                cursor.x = 0;
+            }
+        } else {
+            cursor.x = min(cursor.x + n as upos_type, c_line_width)
+        }
 
-    if let Some(scr_cursor) = state.pos_to_relative_screen(cursor) {
-        state.set_move_col(Some(scr_cursor.0));
+        if let Some(scr_cursor) = state.pos_to_relative_screen(cursor) {
+            state.set_move_col(Some(scr_cursor.0));
+        }
+        state.set_cursor(cursor, extend_selection)
     }
-    state.set_cursor(cursor, extend_selection)
 }
 
 /// Move the cursor up. Scrolls the cursor to visible.
