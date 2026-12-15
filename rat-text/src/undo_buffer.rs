@@ -199,6 +199,12 @@ pub enum UndoOp {
         styles_after: Vec<(Range<usize>, usize)>,
     },
 
+    /// Style added
+    AddStyle { range: Range<usize>, style: usize },
+
+    /// Style removed
+    RemoveStyle { range: Range<usize>, style: usize },
+
     /// For replay only. Complete content was replaced.
     SetText {
         /// New text

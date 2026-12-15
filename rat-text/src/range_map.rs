@@ -52,25 +52,37 @@ impl RangeMap {
     ///
     /// The same range can be added again with a different value.
     /// Duplicate values are ignored.
-    pub(crate) fn add(&mut self, range: Range<usize>, value: usize) {
+    ///
+    /// __Return__
+    ///
+    /// Returns true if the range+value were really added.
+    pub(crate) fn add(&mut self, range: Range<usize>, value: usize) -> bool {
         if range.is_empty() {
-            return;
+            return false;
         }
+        let mut r = false;
         if !self.map.values_at(range.clone()).any(|v| *v == value) {
             self.map.force_insert(range, value);
+            r = true;
         }
         self.cache.clear();
+        r
     }
 
     /// Remove a value for a range.
     ///
     /// This must match exactly in range and value to be removed.
-    pub(crate) fn remove(&mut self, range: Range<usize>, value: usize) {
+    ///
+    /// __Return__
+    ///
+    /// Returns true if the style has been removed.
+    pub(crate) fn remove(&mut self, range: Range<usize>, value: usize) -> bool {
         if range.is_empty() {
-            return;
+            return false;
         }
-        self.map.remove_where(range, |v| *v == value);
+        let r = self.map.remove_where(range, |v| *v == value).is_some();
         self.cache.clear();
+        r
     }
 
     /// List of all values.

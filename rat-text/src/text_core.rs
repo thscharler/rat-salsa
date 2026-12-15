@@ -272,6 +272,16 @@ impl<Store: TextStore + Default> TextCore<Store> {
                         sty.set(styles_before.iter().cloned());
                     }
                 }
+                UndoOp::AddStyle { range, style } => {
+                    if let Some(sty) = &mut self.styles {
+                        sty.remove(range.clone(), *style);
+                    }
+                }
+                UndoOp::RemoveStyle { range, style } => {
+                    if let Some(sty) = &mut self.styles {
+                        sty.add(range.clone(), *style);
+                    }
+                }
                 UndoOp::SetText { .. } | UndoOp::Undo | UndoOp::Redo => {
                     unreachable!()
                 }
@@ -359,6 +369,16 @@ impl<Store: TextStore + Default> TextCore<Store> {
                         sty.set(styles_after.iter().cloned());
                     }
                 }
+                UndoOp::AddStyle { range, style } => {
+                    if let Some(sty) = &mut self.styles {
+                        sty.add(range.clone(), *style);
+                    }
+                }
+                UndoOp::RemoveStyle { range, style } => {
+                    if let Some(sty) = &mut self.styles {
+                        sty.remove(range.clone(), *style);
+                    }
+                }
                 UndoOp::SetText { .. } | UndoOp::Undo | UndoOp::Redo => {
                     unreachable!()
                 }
@@ -424,6 +444,19 @@ impl<Store: TextStore + Default> TextCore<Store> {
                         sty.set(styles_after.iter().cloned());
                     }
                 }
+                UndoOp::AddStyle { range, style } => {
+                    self.init_styles();
+                    if let Some(sty) = &mut self.styles {
+                        sty.add(range.clone(), *style);
+                    }
+                }
+                UndoOp::RemoveStyle { range, style } => {
+                    self.init_styles();
+                    if let Some(sty) = &mut self.styles {
+                        sty.remove(range.clone(), *style);
+                    }
+                }
+
                 UndoOp::Undo => {
                     self._undo();
                 }
@@ -476,8 +509,14 @@ impl<Store: TextStore + Default> TextCore<Store> {
     pub fn add_style(&mut self, range: Range<usize>, style: usize) {
         self.init_styles();
 
-        if let Some(sty) = &mut self.styles {
-            sty.add(range.clone(), style);
+        let Some(sty) = &mut self.styles else { return };
+
+        if sty.add(range.clone(), style) {
+            if let Some(undo) = &mut self.undo {
+                if undo.undo_styles_enabled() || undo.has_replay_log() {
+                    undo.append(UndoOp::AddStyle { range, style });
+                }
+            }
         }
     }
 
@@ -487,7 +526,13 @@ impl<Store: TextStore + Default> TextCore<Store> {
     #[inline]
     pub fn remove_style(&mut self, range: Range<usize>, style: usize) {
         if let Some(sty) = &mut self.styles {
-            sty.remove(range.clone(), style);
+            if sty.remove(range.clone(), style) {
+                if let Some(undo) = &mut self.undo {
+                    if undo.undo_styles_enabled() || undo.has_replay_log() {
+                        undo.append(UndoOp::RemoveStyle { range, style });
+                    }
+                }
+            }
         }
     }
 
@@ -503,6 +548,16 @@ impl<Store: TextStore + Default> TextCore<Store> {
             .collect::<Vec<_>>();
         for (range, style) in &styles {
             sty.remove(range.clone(), *style);
+            if sty.remove(range.clone(), *style) {
+                if let Some(undo) = &mut self.undo {
+                    if undo.undo_styles_enabled() || undo.has_replay_log() {
+                        undo.append(UndoOp::RemoveStyle {
+                            range: range.clone(),
+                            style: *style,
+                        });
+                    }
+                }
+            }
         }
     }
 
