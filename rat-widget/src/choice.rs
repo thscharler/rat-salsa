@@ -386,6 +386,7 @@ pub mod core {
         pub fn set_selected(&mut self, select: usize) -> bool {
             let old_sel = self.selected;
             if self.values.is_empty() {
+                // don't change value
                 self.selected = None;
             } else {
                 if let Some(value) = self.values.get(select) {
