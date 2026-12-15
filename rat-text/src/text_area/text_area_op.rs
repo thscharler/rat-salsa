@@ -269,14 +269,14 @@ pub fn delete_next_word(state: &mut TextAreaState) -> bool {
         if start > cursor {
             state
                 .value
-                .remove_str_range(TextRange::from(cursor..start))
+                .remove_str_range(TextRange::new(cursor, start))
                 .expect("valid_range")
         } else {
             let end = core_op::next_word_end(&state.value, cursor).expect("valid_cursor");
             if end > cursor {
                 state
                     .value
-                    .remove_str_range(TextRange::from(cursor..end))
+                    .remove_str_range(TextRange::new(cursor, end))
                     .expect("valid_range")
             } else {
                 false
@@ -301,7 +301,7 @@ pub fn delete_prev_word(state: &mut TextAreaState) -> bool {
         // delete to beginning of line?
         let till_line_start = if cursor.x != 0 {
             let line_start = TextPosition::new(0, cursor.y);
-            let mut it = state.graphemes(TextRange::from(line_start..cursor), cursor);
+            let mut it = state.graphemes(TextRange::new(line_start, cursor), cursor);
 
             let mut is_whitespace = true;
             loop {
@@ -329,13 +329,13 @@ pub fn delete_prev_word(state: &mut TextAreaState) -> bool {
             if end != cursor {
                 state
                     .value
-                    .remove_str_range(TextRange::from(end..cursor))
+                    .remove_str_range(TextRange::new(end, cursor))
                     .expect("valid_range")
             } else {
                 let start = core_op::prev_word_start(&state.value, cursor).expect("valid_cursor");
                 state
                     .value
-                    .remove_str_range(TextRange::from(start..cursor))
+                    .remove_str_range(TextRange::new(start, cursor))
                     .expect("valid_range")
             }
         }
