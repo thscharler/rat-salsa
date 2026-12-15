@@ -584,9 +584,9 @@ impl ComboboxState {
 
     /// Select the default value or T::default.
     pub fn clear(&mut self) -> bool {
-        let r = self.text.clear();
-        let s = self.choice.clear();
-        r || s
+        self.choice.clear();
+        self.text.set_text(self.choice.value());
+        true
     }
 
     /// Select the value at index. This will set the value
@@ -596,17 +596,20 @@ impl ComboboxState {
     /// The list is empty before the first render so this
     /// may not work as expected.
     ///
-    /// The selected index is a best effort artefact, the main
+    /// The selected index is the best effort artefact, the main
     /// thing is the value itself.
     ///
     /// Use of set_value() is preferred.
     pub fn select(&mut self, select: usize) -> bool {
-        if self.choice.select(select) {
+        let old_selected = self.choice.selected();
+        let old_text = self.text.text().to_string();
+
+        self.choice.select(select);
+        if self.choice.selected().is_some() {
             self.text.set_value(self.choice.value());
-            true
-        } else {
-            false
         }
+
+        self.choice.selected() != old_selected || self.text.text() != old_text
     }
 
     /// Returns the selected index or None if the
