@@ -9,6 +9,7 @@
 //!
 
 use crate::TextError;
+use crate::clipboard::cli::CliClipboard;
 use dyn_clone::{DynClone, clone_box};
 use std::error::Error;
 use std::fmt::{Debug, Display, Formatter};
@@ -74,7 +75,21 @@ static GLOBAL_CLIPBOARD: OnceLock<StaticClipboard> = OnceLock::new();
 
 /// Get a Clone of the global default clipboard.
 pub fn global_clipboard() -> Box<dyn Clipboard> {
-    let c = GLOBAL_CLIPBOARD.get_or_init(StaticClipboard::default);
+    let c = GLOBAL_CLIPBOARD.get_or_init(|| {
+        let c;
+        #[cfg(feature = "cli-clipboard")]
+        {
+            c = StaticClipboard {
+                clip: Arc::new(Mutex::new(Box::new(CliClipboard::default()))),
+            }
+        };
+        #[cfg(not(feature = "cli-clipboard"))]
+        {
+            c = StaticClipboard::default()
+        };
+        c
+    });
+
     Box::new(c.clone())
 }
 
