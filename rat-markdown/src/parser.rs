@@ -362,7 +362,7 @@ pub fn parse_md_item(relocate: usize, txt: &str) -> Option<MDItem<'_>> {
                 mark_nr = Some(
                     txt[mark_byte..mark_suffix_byte]
                         .parse::<usize>()
-                        .expect("nr"),
+                        .unwrap_or(0),
                 );
                 state = It::TextLeading;
             } else {
