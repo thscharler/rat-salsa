@@ -268,6 +268,7 @@ where
     /// Returns the index for this widget.
     ///
     /// __Panic__
+    ///
     /// Panics if there is no widget for the key.
     pub fn index_of(&self, widget: W) -> usize {
         self.widgets.get(&widget).copied().expect("widget")
@@ -276,6 +277,7 @@ where
     /// Access widget key.
     ///
     /// __Panic__
+    ///
     /// Panics on out of bounds.
     #[inline]
     pub fn widget_key(&self, idx: usize) -> W {
