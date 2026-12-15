@@ -290,9 +290,12 @@ pub fn paste_str(state: &mut MaskedInputState, txt: &str) -> bool {
     if !txt.is_empty() {
         state.value.begin_undo_seq();
         if state.has_selection() {
-            let r = mask_op::raw_remove_range(state, state.selection()).expect("valid_selection");
+            let sel = state.selection();
+            mask_op::raw_remove_range(state, state.selection()).expect("valid_selection");
+            state.set_cursor(sel.start, false);
         }
         for c in txt.chars() {
+            mask_op::raw_advance_cursor(state, c);
             mask_op::raw_insert_char(state, c);
         }
         state.value.end_undo_seq();
