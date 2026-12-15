@@ -1303,7 +1303,7 @@ impl TextAreaState {
 
     /// Text slice as `Cow<str>`. Uses a byte range.
     ///
-    /// Panics for an invalid range.
+    /// __Panics__ for an invalid range.
     #[inline]
     pub fn str_slice_byte(&self, range: Range<usize>) -> Cow<'_, str> {
         self.value.str_slice_byte(range).expect("valid_range")
@@ -1317,7 +1317,7 @@ impl TextAreaState {
 
     /// Text slice as `Cow<str>`
     ///
-    /// Panics for an invalid range.
+    /// __Panics__ for an invalid range.
     #[inline]
     pub fn str_slice(&self, range: impl Into<TextRange>) -> Cow<'_, str> {
         self.value.str_slice(range.into()).expect("valid_range")
@@ -1343,7 +1343,7 @@ impl TextAreaState {
 
     /// Line width as grapheme count.
     ///
-    /// Panics for an invalid row.
+    /// __Panics__ for an invalid row.
     #[inline]
     pub fn line_width(&self, row: upos_type) -> upos_type {
         self.try_line_width(row).expect("valid_row")
@@ -1358,7 +1358,7 @@ impl TextAreaState {
     /// Line as `Cow<str>`.
     /// This contains the \n at the end.
     ///
-    /// Panics for an invalid row.
+    /// __Panics__ for an invalid row.
     #[inline]
     pub fn line_at(&self, row: upos_type) -> Cow<'_, str> {
         self.value.line_at(row).expect("valid_row")
@@ -1373,7 +1373,7 @@ impl TextAreaState {
 
     /// Iterate over text-lines, starting at offset.
     ///
-    /// Panics for an invalid row.
+    /// __Panics__ for an invalid row.
     #[inline]
     pub fn lines_at(&self, row: upos_type) -> impl Iterator<Item = Cow<'_, str>> {
         self.value.lines_at(row).expect("valid_row")
@@ -1391,7 +1391,7 @@ impl TextAreaState {
     /// Grapheme iterator for a given line.
     /// This contains the \n at the end.
     ///
-    /// Panics for an invalid row.
+    /// __Panics__ for an invalid row.
     #[inline]
     pub fn line_graphemes(&self, row: upos_type) -> <TextRope as TextStore>::GraphemeIter<'_> {
         self.value.line_graphemes(row).expect("valid_row")
@@ -1409,7 +1409,7 @@ impl TextAreaState {
 
     /// Get a cursor over all the text with the current position set at pos.
     ///
-    /// Panics for an invalid pos.
+    /// __Panics__ for an invalid pos.
     #[inline]
     pub fn text_graphemes(
         &self,
@@ -1429,7 +1429,7 @@ impl TextAreaState {
 
     /// Get a cursor over the text-range the current position set at pos.
     ///
-    /// Panics for an invalid pos.
+    /// __Panics__ for an invalid pos.
     #[inline]
     pub fn graphemes(
         &self,
@@ -1454,7 +1454,7 @@ impl TextAreaState {
     /// Grapheme position to byte position.
     /// This is the (start,end) position of the single grapheme after pos.
     ///
-    /// Panics for an invalid pos.
+    /// __Panics__ for an invalid pos.
     #[inline]
     pub fn byte_at(&self, pos: impl Into<TextPosition>) -> Range<usize> {
         self.value.byte_at(pos.into()).expect("valid_pos")
@@ -1469,7 +1469,7 @@ impl TextAreaState {
 
     /// Grapheme range to byte range.
     ///
-    /// Panics for an invalid range.
+    /// __Panics__ for an invalid range.
     #[inline]
     pub fn bytes_at_range(&self, range: impl Into<TextRange>) -> Range<usize> {
         self.value
@@ -1489,7 +1489,7 @@ impl TextAreaState {
     /// Byte position to grapheme position.
     /// Returns the position that contains the given byte index.
     ///
-    /// Panics for an invalid byte pos.
+    /// __Panics__ for an invalid byte pos.
     #[inline]
     pub fn byte_pos(&self, byte: usize) -> TextPosition {
         self.value.byte_pos(byte).expect("valid_pos")
@@ -1504,7 +1504,7 @@ impl TextAreaState {
 
     /// Byte range to grapheme range.
     ///
-    /// Panics for an invalid range.
+    /// __Panics__ for an invalid range.
     #[inline]
     pub fn byte_range(&self, bytes: Range<usize>) -> TextRange {
         self.value.byte_range(bytes).expect("valid_range")

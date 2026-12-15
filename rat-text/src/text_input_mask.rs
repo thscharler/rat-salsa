@@ -1550,6 +1550,8 @@ impl MaskedInputState {
     }
 
     /// Text slice as `Cow<str>`. Uses a byte range.
+    ///
+    /// __Panics__ for an invalid range.
     #[inline]
     pub fn str_slice_byte(&self, range: Range<usize>) -> Cow<'_, str> {
         self.value.str_slice_byte(range).expect("valid_range")
@@ -1562,6 +1564,8 @@ impl MaskedInputState {
     }
 
     /// Text slice as `Cow<str>`
+    ///
+    /// __Panics__ for an invalid range.
     #[inline]
     pub fn str_slice(&self, range: Range<upos_type>) -> Cow<'_, str> {
         self.value
@@ -1601,6 +1605,8 @@ impl MaskedInputState {
     }
 
     /// Get a cursor over all the text with the current position set at pos.
+    ///
+    /// __Panics__ for an invalid pos.
     #[inline]
     pub fn text_graphemes(&self, pos: upos_type) -> <TextString as TextStore>::GraphemeIter<'_> {
         self.try_text_graphemes(pos).expect("valid_pos")
@@ -1616,6 +1622,8 @@ impl MaskedInputState {
     }
 
     /// Get a cursor over the text-range the current position set at pos.
+    ///
+    /// __Panics__ for an invalid range.
     #[inline]
     pub fn graphemes(
         &self,
@@ -1640,6 +1648,8 @@ impl MaskedInputState {
 
     /// Grapheme position to byte position.
     /// This is the (start,end) position of the single grapheme after pos.
+    ///
+    /// __Panics__ for an invalid pos.
     #[inline]
     pub fn byte_at(&self, pos: upos_type) -> Range<usize> {
         self.try_byte_at(pos).expect("valid_pos")
@@ -1653,6 +1663,8 @@ impl MaskedInputState {
     }
 
     /// Grapheme range to byte range.
+    ///
+    /// __Panics__ for an invalid range.
     #[inline]
     pub fn bytes_at_range(&self, range: Range<upos_type>) -> Range<usize> {
         self.try_bytes_at_range(range).expect("valid_range")
@@ -1667,6 +1679,8 @@ impl MaskedInputState {
 
     /// Byte position to grapheme position.
     /// Returns the position that contains the given byte index.
+    ///
+    /// __Panics__ for an invalid position.
     #[inline]
     pub fn byte_pos(&self, byte: usize) -> upos_type {
         self.try_byte_pos(byte).expect("valid_pos")
@@ -1680,6 +1694,8 @@ impl MaskedInputState {
     }
 
     /// Byte range to grapheme range.
+    ///
+    /// __Panics__ for an invalid range.
     #[inline]
     pub fn byte_range(&self, bytes: Range<usize>) -> Range<upos_type> {
         self.try_byte_range(bytes).expect("valid_range")
