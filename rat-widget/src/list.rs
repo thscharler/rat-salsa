@@ -1056,10 +1056,38 @@ impl<Selection: ListSelection> ListState<Selection> {
     /// Row when dragging. Can go outside the area.
     #[inline]
     pub fn row_at_drag(&self, pos: (u16, u16)) -> usize {
-        match self.mouse.row_at_drag(self.inner, &self.row_areas, pos.1) {
+        let y_pos = pos.1;
+
+        let rel_offset = if let Some(row) = row_at(&self.row_areas, y_pos) {
+            Ok(row)
+        } else {
+            if self.direction == ListDirection::TopToBottom {
+                if y_pos < self.inner.top() {
+                    Err(y_pos as isize - self.inner.top() as isize)
+                } else {
+                    if let Some(last) = self.row_areas.last() {
+                        Err(y_pos as isize - last.bottom() as isize + 1)
+                    } else {
+                        Err(y_pos as isize - self.inner.top() as isize)
+                    }
+                }
+            } else {
+                if y_pos >= self.inner.bottom() {
+                    Err(self.inner.bottom().saturating_sub(1) as isize - y_pos as isize)
+                } else {
+                    if let Some(first) = self.row_areas.last() {
+                        Err(first.top() as isize - y_pos as isize)
+                    } else {
+                        Err(self.inner.top() as isize - y_pos as isize)
+                    }
+                }
+            }
+        };
+
+        match rel_offset {
             Ok(v) => self.scroll.offset() + v,
             Err(v) if v <= 0 => self.scroll.offset().saturating_sub((-v) as usize),
-            Err(v) => self.scroll.offset() + self.row_areas.len() + v as usize,
+            Err(v) => self.scroll.offset() + self.row_areas.len() - 1 + v as usize,
         }
     }
 }
