@@ -1096,7 +1096,7 @@ impl<Selection: ListSelection> ListState<Selection> {
         match rel_offset {
             Ok(v) => self.scroll.offset() + v,
             Err(v) if v <= 0 => self.scroll.offset().saturating_sub((-v) as usize),
-            Err(v) => self.scroll.offset() + self.row_areas.len() - 1 + v as usize,
+            Err(v) => self.scroll.offset() + self.row_areas.len().saturating_sub(1) + v as usize,
         }
     }
 }
