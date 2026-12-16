@@ -589,7 +589,7 @@ fn render_list<Selection: ListSelection>(
     let mut height = 0;
     for item in widget.items.iter().rev() {
         height += u8::try_from(item.height()).unwrap_or(u8::MAX) as u16;
-        if height >= state.inner.height {
+        if n > 0 && height > state.inner.height {
             break;
         }
         n += 1;
