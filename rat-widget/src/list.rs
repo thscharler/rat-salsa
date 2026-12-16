@@ -15,6 +15,7 @@ use crate::event::util::MouseFlags;
 use crate::list::selection::{RowSelection, RowSetSelection};
 use crate::text::HasScreenCursor;
 use crate::util::{fallback_select_style, revert_style};
+use rat_event::util::row_at;
 use rat_event::{HandleEvent, MouseOnly, Outcome, Regular};
 use rat_focus::{FocusBuilder, FocusFlag, HasFocus};
 use rat_reloc::{RelocatableState, relocate_areas};
@@ -958,23 +959,31 @@ impl<Selection: ListSelection> ListState<Selection> {
             // area is empty before first render too.
             self.set_offset(pos)
         } else if let RowHeights::Uniform(row_height) = &self.row_heights {
-            let page_len = self.inner.height.div_ceil(*row_height as u16) as usize;
-            let scroll_padding = min((page_len - 1) / 2, self.scroll_padding);
-            if pos
-                >= self
-                    .offset()
-                    .saturating_add(page_len - 1)
-                    .saturating_sub(scroll_padding)
-            {
-                if page_len as u16 * (*row_height) as u16 > self.inner.height {
-                    self.set_offset(pos.saturating_sub(page_len - 2))
-                } else {
-                    self.set_offset(pos.saturating_sub(page_len - 1))
-                }
-            } else if pos < self.offset() {
-                self.set_offset(pos.saturating_sub(scroll_padding))
+            if *row_height == 0 {
+                self.set_offset(pos)
             } else {
-                false
+                // min 1 item
+                let page_len = self.inner.height.div_ceil(*row_height as u16) as usize;
+                // max half of the area, rounded down.
+                let scroll_padding = min((page_len - 1) / 2, self.scroll_padding);
+                // padded page_len
+                let padded_page_len = page_len - scroll_padding;
+                if pos >= self.offset().saturating_add(padded_page_len - 1) {
+                    // see that the last item can be fully displayed.
+                    let new_offset = pos.saturating_sub(padded_page_len - 1);
+                    if *row_height as u16 >= self.inner.height {
+                        self.set_offset(pos)
+                    } else if padded_page_len as u16 * (*row_height) as u16 > self.inner.height {
+                        // last item doesn't fit.
+                        self.set_offset(new_offset.saturating_add(1))
+                    } else {
+                        self.set_offset(new_offset)
+                    }
+                } else if pos < self.offset() {
+                    self.set_offset(pos.saturating_sub(scroll_padding))
+                } else {
+                    false
+                }
             }
         } else if let RowHeights::Varying(row_heights) = &self.row_heights {
             let scroll_padding = min((self.page_len() - 1) / 2, self.scroll_padding);

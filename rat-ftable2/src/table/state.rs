@@ -510,14 +510,17 @@ impl<Selection: TableSelection> TableState<Selection> {
             self.set_row_offset(pos)
         } else if let RowHeights::Uniform(row_height) = &self.row_heights {
             if *row_height == 0 {
-                false
+                self.set_row_offset(pos)
             } else {
                 let page_len = self.table_area.height.div_ceil(*row_height as u16) as usize;
                 if pos >= self.row_offset().saturating_add(page_len - 1) {
-                    if page_len as u16 * (*row_height) as u16 > self.table_area.height {
-                        self.set_row_offset(pos.saturating_sub(page_len - 2))
+                    let new_offset = pos.saturating_sub(page_len - 1);
+                    if *row_height as u16 >= self.inner.height {
+                        self.set_row_offset(pos)
+                    } else if page_len as u16 * (*row_height) as u16 > self.table_area.height {
+                        self.set_row_offset(new_offset.saturating_add(1))
                     } else {
-                        self.set_row_offset(pos.saturating_sub(page_len - 1))
+                        self.set_row_offset(new_offset)
                     }
                 } else if pos < self.row_offset() {
                     self.set_row_offset(pos)
