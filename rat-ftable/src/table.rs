@@ -2037,7 +2037,7 @@ impl<Selection> TableState<Selection> {
         {
             Ok(v) => self.vscroll.offset() + v,
             Err(v) if v <= 0 => self.vscroll.offset().saturating_sub((-v) as usize),
-            Err(v) => self.vscroll.offset() + self.row_areas.len() + v as usize,
+            Err(v) => self.vscroll.offset() + self.row_areas.len() - 1 + v as usize,
         }
     }
 
