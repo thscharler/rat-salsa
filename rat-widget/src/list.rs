@@ -622,17 +622,32 @@ fn render_list<Selection: ListSelection>(
     state.row_heights.clear();
     state.scroll.page_len = 0;
 
+    // establish fixed height.
+    if !widget.varying_heights {
+        if let Some(first) = widget.items.first() {
+            let row_height = u8::try_from(first.height()).unwrap_or(u8::MAX);
+            state.row_heights.push(row_height, widget.varying_heights);
+        } else {
+            state.row_heights.push(1, widget.varying_heights);
+        }
+    }
+
     if widget.direction == ListDirection::TopToBottom {
         let mut row_y = state.inner.y;
         for (row, item) in widget.items.into_iter().enumerate() {
-            let row_height = u8::try_from(item.height()).unwrap_or(u8::MAX);
-            state.row_heights.push(row_height, widget.varying_heights);
+            let row_height = if widget.varying_heights {
+                let row_height = u8::try_from(item.height()).unwrap_or(u8::MAX);
+                state.row_heights.push(row_height, widget.varying_heights);
+                row_height as u16
+            } else {
+                state.height_at(row)
+            };
 
             if row < state.offset() || row_y >= state.inner.bottom() {
                 continue;
             }
 
-            let row_area = Rect::new(state.inner.x, row_y, state.inner.width, row_height as u16)
+            let row_area = Rect::new(state.inner.x, row_y, state.inner.width, row_height)
                 .intersection(state.inner);
 
             state.row_areas.push(row_area);
@@ -678,8 +693,13 @@ fn render_list<Selection: ListSelection>(
     } else if widget.direction == ListDirection::BottomToTop {
         let mut row_y = state.inner.bottom();
         for (row, item) in widget.items.into_iter().enumerate() {
-            let row_height = u8::try_from(item.height()).unwrap_or(u8::MAX);
-            state.row_heights.push(row_height, widget.varying_heights);
+            let row_height = if widget.varying_heights {
+                let row_height = u8::try_from(item.height()).unwrap_or(u8::MAX);
+                state.row_heights.push(row_height, widget.varying_heights);
+                row_height as u16
+            } else {
+                state.height_at(row)
+            };
 
             if row < state.offset() || row_y <= state.inner.y {
                 continue;
@@ -687,9 +707,9 @@ fn render_list<Selection: ListSelection>(
 
             let row_area = Rect::new(
                 state.inner.x,
-                row_y.saturating_sub(row_height as u16),
+                row_y.saturating_sub(row_height),
                 state.inner.width,
-                row_height as u16,
+                row_height,
             )
             .intersection(state.inner);
 
