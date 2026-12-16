@@ -5,6 +5,10 @@
 //! * different selection models.
 //! * exact navigation for lists with varying row-heights.
 //!
+//! __Limitations__
+//!
+//! A single item is limited to 255 rows.
+//!
 
 use crate::_private::NonExhaustive;
 use crate::event::util::MouseFlags;
@@ -583,8 +587,8 @@ fn render_list<Selection: ListSelection>(
     let mut n = 0;
     let mut height = 0;
     for item in widget.items.iter().rev() {
-        height += item.height();
-        if height > state.inner.height as usize {
+        height += u8::try_from(item.height()).unwrap_or(u8::MAX) as u16;
+        if height > state.inner.height {
             break;
         }
         n += 1;
@@ -620,7 +624,7 @@ fn render_list<Selection: ListSelection>(
     if widget.direction == ListDirection::TopToBottom {
         let mut row_y = state.inner.y;
         for (row, item) in widget.items.into_iter().enumerate() {
-            let row_height = item.height() as u8;
+            let row_height = u8::try_from(item.height()).unwrap_or(u8::MAX);
             state.row_heights.push(row_height, widget.varying_heights);
 
             if row < state.offset() || row_y >= state.inner.bottom() {
@@ -641,7 +645,7 @@ fn render_list<Selection: ListSelection>(
             buf.set_style(row_area, style);
             buf.set_style(row_area, item.content.style);
 
-            for mut line in item.content.lines.into_iter() {
+            for mut line in item.content.lines.into_iter().take(u8::MAX as usize) {
                 if row_y >= state.inner.bottom() {
                     break;
                 }
@@ -673,7 +677,7 @@ fn render_list<Selection: ListSelection>(
     } else if widget.direction == ListDirection::BottomToTop {
         let mut row_y = state.inner.bottom();
         for (row, item) in widget.items.into_iter().enumerate() {
-            let row_height = item.height() as u8;
+            let row_height = u8::try_from(item.height()).unwrap_or(u8::MAX);
             state.row_heights.push(row_height, widget.varying_heights);
 
             if row < state.offset() || row_y <= state.inner.y {
@@ -700,7 +704,7 @@ fn render_list<Selection: ListSelection>(
             buf.set_style(row_area, item.content.style);
 
             // render line-wise from bottom to top and clip at the top.
-            for mut line in item.content.lines.into_iter().rev() {
+            for mut line in item.content.lines.into_iter().rev().take(u8::MAX as usize) {
                 if row_y <= state.inner.y {
                     break;
                 }
