@@ -79,6 +79,7 @@ fn test_scroll_to_past_rows() {
     s.inner = Rect::new(5, 5, 10, 10);
     s.row_heights = RowHeights::Uniform(1);
     s.rows = 10;
+    s.scroll.max_offset = 10;
 
     assert_eq!(s.scroll_to(10), false);
     assert_eq!(s.scroll_to(11), false);
@@ -90,6 +91,7 @@ fn test_scroll_to_before_render() {
     s.inner = Rect::default();
     s.row_heights = RowHeights::Uniform(1);
     s.rows = 100;
+    s.scroll.max_offset = 100;
 
     assert_eq!(s.scroll_to(10), true);
     assert_eq!(s.offset(), 10);
@@ -103,6 +105,7 @@ fn test_scroll_to_row_height_0() {
     s.inner = Rect::default();
     s.row_heights = RowHeights::Uniform(0);
     s.rows = 100;
+    s.scroll.max_offset = 100;
 
     assert_eq!(s.scroll_to(9), true);
     assert_eq!(s.offset(), 9);
@@ -116,6 +119,7 @@ fn test_scroll_to_uniform_1() {
     s.inner = Rect::new(5, 5, 10, 10);
     s.row_heights = RowHeights::Uniform(1);
     s.rows = 100;
+    s.scroll.max_offset = 100;
 
     s.set_offset(10);
     assert_eq!(s.scroll_to(9), true);
@@ -137,6 +141,7 @@ fn test_scroll_to_uniform_1() {
     s.inner = Rect::new(5, 5, 10, 10);
     s.row_heights = RowHeights::Uniform(2);
     s.rows = 100;
+    s.scroll.max_offset = 100;
 
     s.set_offset(10);
     assert_eq!(s.scroll_to(9), true);
@@ -158,6 +163,7 @@ fn test_scroll_to_uniform_1() {
     s.inner = Rect::new(5, 5, 10, 10);
     s.row_heights = RowHeights::Uniform(3);
     s.rows = 100;
+    s.scroll.max_offset = 100;
 
     s.set_offset(10);
     assert_eq!(s.scroll_to(9), true);
@@ -185,6 +191,7 @@ fn test_scroll_to_uniform_1() {
     s.inner = Rect::new(5, 5, 10, 10);
     s.row_heights = RowHeights::Uniform(12);
     s.rows = 100;
+    s.scroll.max_offset = 100;
 
     s.set_offset(10);
     assert_eq!(s.scroll_to(9), true);
@@ -204,13 +211,14 @@ fn test_scroll_to_uniform_padded_1() {
     s.row_heights = RowHeights::Uniform(1);
     s.scroll_padding = 1;
     s.rows = 100;
+    s.scroll.max_offset = 100;
 
     s.set_offset(10);
     assert_eq!(s.scroll_to(9), true);
     assert_eq!(s.offset(), 8);
     s.set_offset(10);
-    assert_eq!(s.scroll_to(10), false);
-    assert_eq!(s.offset(), 10);
+    assert_eq!(s.scroll_to(10), true);
+    assert_eq!(s.offset(), 9);
     s.set_offset(10);
     assert_eq!(s.scroll_to(11), false);
     assert_eq!(s.offset(), 10);
@@ -232,18 +240,25 @@ fn test_scroll_to_uniform_padded_1() {
     s.row_heights = RowHeights::Uniform(1);
     s.scroll_padding = 4;
     s.rows = 100;
+    s.scroll.max_offset = 100;
 
     s.set_offset(10);
     assert_eq!(s.scroll_to(9), true);
     assert_eq!(s.offset(), 5);
     s.set_offset(10);
-    assert_eq!(s.scroll_to(10), false);
-    assert_eq!(s.offset(), 10);
+    assert_eq!(s.scroll_to(10), true);
+    assert_eq!(s.offset(), 6);
     s.set_offset(10);
-    assert_eq!(s.scroll_to(11), false);
-    assert_eq!(s.offset(), 10);
+    assert_eq!(s.scroll_to(11), true);
+    assert_eq!(s.offset(), 7);
     s.set_offset(10);
-    assert_eq!(s.scroll_to(12), false);
+    assert_eq!(s.scroll_to(12), true);
+    assert_eq!(s.offset(), 8);
+    s.set_offset(10);
+    assert_eq!(s.scroll_to(13), true);
+    assert_eq!(s.offset(), 9);
+    s.set_offset(10);
+    assert_eq!(s.scroll_to(14), false);
     assert_eq!(s.offset(), 10);
     s.set_offset(10);
     assert_eq!(s.scroll_to(15), false);
@@ -263,18 +278,25 @@ fn test_scroll_to_uniform_padded_1() {
     s.row_heights = RowHeights::Uniform(1);
     s.scroll_padding = 5; // same as 4
     s.rows = 100;
+    s.scroll.max_offset = 100;
 
     s.set_offset(10);
     assert_eq!(s.scroll_to(9), true);
     assert_eq!(s.offset(), 5);
     s.set_offset(10);
-    assert_eq!(s.scroll_to(10), false);
-    assert_eq!(s.offset(), 10);
+    assert_eq!(s.scroll_to(10), true);
+    assert_eq!(s.offset(), 6);
     s.set_offset(10);
-    assert_eq!(s.scroll_to(11), false);
-    assert_eq!(s.offset(), 10);
+    assert_eq!(s.scroll_to(11), true);
+    assert_eq!(s.offset(), 7);
     s.set_offset(10);
-    assert_eq!(s.scroll_to(12), false);
+    assert_eq!(s.scroll_to(12), true);
+    assert_eq!(s.offset(), 8);
+    s.set_offset(10);
+    assert_eq!(s.scroll_to(13), true);
+    assert_eq!(s.offset(), 9);
+    s.set_offset(10);
+    assert_eq!(s.scroll_to(14), false);
     assert_eq!(s.offset(), 10);
     s.set_offset(10);
     assert_eq!(s.scroll_to(15), false);
@@ -294,6 +316,7 @@ fn test_scroll_to_uniform_padded_1() {
     s.row_heights = RowHeights::Uniform(12);
     s.scroll_padding = 2; // possible, overriden
     s.rows = 100;
+    s.scroll.max_offset = 100;
 
     s.set_offset(10);
     assert_eq!(s.scroll_to(9), true);
@@ -304,4 +327,34 @@ fn test_scroll_to_uniform_padded_1() {
     s.set_offset(10);
     assert_eq!(s.scroll_to(11), true);
     assert_eq!(s.offset(), 11);
+}
+
+#[test]
+fn test_scroll_to_varying_1() {
+    let mut s = ListState::<RowSelection>::new();
+    s.inner = Rect::new(5, 5, 10, 10);
+    s.row_heights = RowHeights::Varying(vec![1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3]);
+    s.scroll_padding = 0;
+    s.rows = 18;
+    s.scroll.max_offset = 8;
+
+    assert_eq!(s.scroll_to(0), false);
+    assert_eq!(s.scroll_to(1), false);
+    assert_eq!(s.scroll_to(4), false);
+    assert_eq!(s.scroll_to(5), true);
+    dbg!(s.offset());
+}
+
+#[test]
+fn test_scroll_to_backward_padding_keeps_target_visible() {
+    let mut s = ListState::<RowSelection>::new();
+    s.inner = Rect::new(5, 5, 10, 10);
+    s.row_heights = RowHeights::Varying(vec![1, 1, 1, 1, 10, 1, 1, 1, 1, 1, 1, 1]);
+    s.scroll_padding = 2;
+    s.rows = 12;
+    s.scroll.max_offset = 12;
+    s.set_offset(6);
+
+    assert!(s.scroll_to(5));
+    assert_eq!(s.offset(), 5);
 }

@@ -506,8 +506,13 @@ impl<'a, Selection> List<'a, Selection> {
         self
     }
 
-    /// Sets the number of items around the currently selected item
+    /// Sets the number of *rows* at the start and end of the list
     /// that should be kept visible.
+    ///
+    /// __Note__
+    ///
+    /// This differs to ratatui's list which notes this as `items`.
+    ///
     pub fn scroll_padding(mut self, padding: usize) -> Self {
         self.scroll_padding = padding;
         self
@@ -972,74 +977,151 @@ impl<Selection: ListSelection> ListState<Selection> {
     }
 
     #[inline]
-    pub fn scroll_to(&mut self, mut pos: usize) -> bool {
+    pub fn scroll_to(&mut self, pos: usize) -> bool {
         if pos >= self.rows {
             false
         } else if self.inner.is_empty() {
             // area is empty before first render too.
             self.set_offset(pos)
-        } else if let RowHeights::Uniform(row_height) = &self.row_heights {
-            if *row_height == 0 {
-                self.set_offset(pos)
-            } else {
-                // min 1 item
-                let page_len = self.inner.height.div_ceil(*row_height as u16) as usize;
-                // max half of the area, rounded down.
-                let scroll_padding = min((page_len - 1) / 2, self.scroll_padding);
-                // padded page_len
-                let padded_page_len = page_len - scroll_padding;
-                if pos >= self.offset().saturating_add(padded_page_len - 1) {
-                    // see that the last item can be fully displayed.
-                    let new_offset = pos.saturating_sub(padded_page_len - 1);
-                    if *row_height as u16 >= self.inner.height {
-                        self.set_offset(pos)
-                    } else if padded_page_len as u16 * (*row_height) as u16 > self.inner.height {
-                        // last item doesn't fit.
-                        self.set_offset(new_offset.saturating_add(1))
-                    } else {
-                        self.set_offset(new_offset)
-                    }
-                } else if pos < self.offset() {
-                    self.set_offset(pos.saturating_sub(scroll_padding))
-                } else {
-                    false
-                }
-            }
-        } else if let RowHeights::Varying(row_heights) = &self.row_heights {
-            let scroll_padding = min((self.page_len() - 1) / 2, self.scroll_padding);
-            if pos
-                >= self
-                    .offset()
-                    .saturating_add(self.page_len() - 1)
-                    .saturating_sub(scroll_padding)
-            {
-                if pos >= row_heights.len() {
-                    self.set_offset(pos)
-                } else {
-                    pos = min(pos + scroll_padding, row_heights.len().saturating_sub(1));
-                    let mut sum_height = row_heights[pos] as u16;
-                    if sum_height < self.inner.height {
-                        loop {
-                            if pos < 1 {
-                                break;
-                            }
-                            sum_height += row_heights[pos - 1] as u16;
-                            if sum_height > self.inner.height {
-                                break;
-                            }
-                            pos -= 1;
-                        }
-                    }
-                    self.set_offset(pos)
-                }
-            } else if pos < self.offset().saturating_add(scroll_padding) {
-                self.set_offset(pos.saturating_sub(scroll_padding))
-            } else {
-                false
-            }
         } else {
-            false
+            if !self.have_valid_height(self.offset()) {
+                return self.set_offset(self.min_padded_offset(pos));
+            }
+
+            if pos >= self.offset() {
+                let scroll_padding = self.limited_padding();
+                let mut in_start_padding = false;
+                let mut in_screen = false;
+                let mut in_end_padding = false;
+
+                let mut height = 0u16;
+                for o in self.offset().. {
+                    if !self.have_valid_height(o) {
+                        break;
+                    }
+
+                    let h = self.height_at(o);
+
+                    if o == pos {
+                        if height + h >= self.inner.height - scroll_padding {
+                            in_end_padding = true;
+                        }
+                        if height < scroll_padding {
+                            in_start_padding = true;
+                        }
+                        in_screen = true;
+                    }
+                    if o >= pos {
+                        break;
+                    }
+
+                    height += h;
+                    if height >= self.inner.height {
+                        break;
+                    }
+                }
+
+                if in_start_padding {
+                    self.set_offset(self.min_padded_offset(pos))
+                } else if in_end_padding {
+                    self.set_offset(self.max_padded_offset(pos))
+                } else if in_screen {
+                    // fine
+                    false
+                } else {
+                    // no change
+                    self.set_offset(self.max_padded_offset(pos))
+                }
+            } else {
+                self.set_offset(self.min_padded_offset(pos))
+            }
         }
+    }
+
+    #[inline]
+    fn limited_padding(&self) -> u16 {
+        // at least 1 non-padding row
+        min(
+            self.inner.height.saturating_sub(1) / 2,
+            self.scroll_padding as u16,
+        )
+    }
+
+    #[inline]
+    fn have_valid_height(&self, pos: usize) -> bool {
+        match &self.row_heights {
+            RowHeights::Uniform(h) => *h > 0,
+            RowHeights::Varying(h) => pos < h.len(),
+        }
+    }
+
+    #[inline]
+    fn height_at(&self, pos: usize) -> u16 {
+        match &self.row_heights {
+            RowHeights::Uniform(h) => (*h) as u16,
+            RowHeights::Varying(h) => h[pos] as u16,
+        }
+    }
+
+    // starting from pos go back and fill in rows
+    // until you fill up to the lower padding area.
+    // returns the matching offset.
+    fn max_padded_offset(&self, pos: usize) -> usize {
+        let mut new_offset = pos;
+
+        if new_offset == 0 {
+            return new_offset;
+        }
+        if !self.have_valid_height(new_offset) {
+            return new_offset;
+        }
+
+        let inner_height = self.inner.height;
+        let scroll_padding = self.limited_padding();
+
+        let mut test_height = 0u16;
+        for o in (0..=new_offset).rev() {
+            let h = self.height_at(o);
+            if test_height + h > inner_height - scroll_padding {
+                break;
+            }
+            test_height += h;
+            new_offset = o;
+        }
+
+        self.scroll.limited_offset(new_offset)
+    }
+
+    // starting from pos go back and fill in rows
+    // until you fill the upper padding area.
+    // returns the matching offset.
+    fn min_padded_offset(&self, pos: usize) -> usize {
+        let mut new_offset = pos;
+
+        if new_offset == 0 {
+            return new_offset;
+        }
+        if !self.have_valid_height(new_offset) {
+            return new_offset;
+        }
+
+        let remainder = self.inner.height.saturating_sub(self.height_at(pos));
+        let scroll_padding = min(remainder, self.limited_padding());
+
+        let mut test_height = 0u16;
+        for o in (0..new_offset).rev() {
+            let h = self.height_at(o);
+            if test_height >= scroll_padding {
+                break;
+            }
+            test_height += h;
+            if test_height > remainder {
+                break;
+            }
+            new_offset = o;
+        }
+
+        self.scroll.limited_offset(new_offset)
     }
 
     #[inline]

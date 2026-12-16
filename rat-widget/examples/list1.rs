@@ -21,49 +21,49 @@ use ratatui_widgets::table::HighlightSpacing;
 
 mod mini_salsa;
 
+static DATA: [&str; 25] = [
+    "1962 Dr. No",
+    "1963 From Russia with Love",
+    "1964 Goldfinger",
+    "1965 Thunderball",
+    "1967 You Only Live Twice",
+    "1969 On Her Majesty's Secret Service",
+    "1971 Diamonds Are Forever",
+    "1973 Live and Let Die",
+    "1974 The Man with the Golden Gun",
+    "1977 The Spy Who Loved Me",
+    "1979 Moonraker",
+    "1981 For Your Eyes Only",
+    "1983 Octopussy",
+    "1985 A View to a Kill",
+    "1987 The Living Daylights",
+    "1989 Licence to Kill",
+    "1995 GoldenEye",
+    "1997 Tomorrow Never Dies",
+    "1999 The World Is Not Enough",
+    "2002 Die Another Day",
+    "2006 Casino Royale",
+    "2008 Quantum of Solace",
+    "2012 Skyfall",
+    "2015 Spectre",
+    "2021 No Time to Die",
+];
+
 fn main() -> Result<(), anyhow::Error> {
     mini_salsa::setup_logging()?;
 
     let mut state = State {
-        data: vec![
-            ("1962 Dr. No".into(), rand::random::<u8>() % 3),
-            (
-                "1963 From Russia with Love".into(),
-                rand::random::<u8>() % 3,
-            ),
-            ("1964 Goldfinger".into(), rand::random::<u8>() % 3),
-            ("1965 Thunderball".into(), rand::random::<u8>() % 3),
-            ("1967 You Only Live Twice".into(), rand::random::<u8>() % 3),
-            (
-                "1969 On Her Majesty's Secret Service".into(),
-                rand::random::<u8>() % 3,
-            ),
-            ("1971 Diamonds Are Forever".into(), rand::random::<u8>() % 3),
-            ("1973 Live and Let Die".into(), rand::random::<u8>() % 3),
-            (
-                "1974 The Man with the Golden Gun".into(),
-                rand::random::<u8>() % 3,
-            ),
-            ("1977 The Spy Who Loved Me".into(), rand::random::<u8>() % 3),
-            ("1979 Moonraker".into(), rand::random::<u8>() % 3),
-            ("1981 For Your Eyes Only".into(), rand::random::<u8>() % 3),
-            ("1983 Octopussy".into(), rand::random::<u8>() % 3),
-            ("1985 A View to a Kill".into(), rand::random::<u8>() % 3),
-            ("1987 The Living Daylights".into(), rand::random::<u8>() % 3),
-            ("1989 Licence to Kill".into(), rand::random::<u8>() % 3),
-            ("1995 GoldenEye".into(), rand::random::<u8>() % 3),
-            ("1997 Tomorrow Never Dies".into(), rand::random::<u8>() % 3),
-            (
-                "1999 The World Is Not Enough".into(),
-                rand::random::<u8>() % 3,
-            ),
-            ("2002 Die Another Day".into(), rand::random::<u8>() % 3),
-            ("2006 Casino Royale".into(), rand::random::<u8>() % 3),
-            ("2008 Quantum of Solace".into(), rand::random::<u8>() % 3),
-            ("2012 Skyfall".into(), rand::random::<u8>() % 3),
-            ("2015 Spectre".into(), rand::random::<u8>() % 3),
-            ("2021 No Time to Die".into(), rand::random::<u8>() % 3),
-        ],
+        data: DATA
+            .iter()
+            .enumerate()
+            .map(|(n, v)| {
+                if n == 4 {
+                    (v.to_string(), 9)
+                } else {
+                    (v.to_string(), 0)
+                }
+            })
+            .collect(),
         list1: ListState::named("list1"),
         menu: MenubarState::named("menu"),
     };
@@ -130,6 +130,7 @@ fn render(
             ListItem::new(item)
         }))
         .varying_heights(true)
+        .scroll_padding(2)
         .highlight_symbol("[x]")
         .highlight_style(Style::new().cyan())
         .repeat_highlight_symbol(true)
