@@ -585,7 +585,7 @@ fn render_list<Selection: ListSelection>(
     );
 
     // max_offset
-    let mut n = 0;
+    let mut n = 1;
     let mut height = 0;
     for item in widget.items.iter().rev() {
         height += u8::try_from(item.height()).unwrap_or(u8::MAX) as u16;
