@@ -533,7 +533,7 @@ impl<'a, Selection> List<'a, Selection> {
     pub fn height(&self) -> u16 {
         let mut height = 0u16;
         for item in &self.items {
-            height += height.saturating_add(item.height() as u16);
+            height = height.saturating_add(u8::try_from(item.height()).unwrap_or(u8::MAX) as u16);
         }
         height
     }
