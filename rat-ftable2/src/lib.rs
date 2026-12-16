@@ -11,9 +11,8 @@ mod table;
 mod util;
 mod vec;
 
-pub use rat_ftable::TableSelection;
-pub use rat_ftable::TableStyle;
-pub use table::{Table, TableState};
+pub use rat_ftable::{TableSelection, TableStyle};
+pub use table::{RowHeights, Table, TableState};
 pub use vec::{TableVec, TableVecState};
 
 /// Width for the table-layout.
