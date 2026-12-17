@@ -430,7 +430,7 @@ where
                 .items
                 .iter()
                 .map(|v| (v.width() as u16, v.height() as u16))
-                .max()
+                .reduce(|v, w| (max(v.0, w.0), max(v.1, w.1)))
                 .unwrap_or_default();
             let n = self.items.len() as u16;
             let spacing = n.saturating_sub(1);
@@ -472,14 +472,14 @@ where
                 .items
                 .iter()
                 .map(|v| (v.width() as u16, v.height() as u16))
-                .max()
+                .reduce(|v, w| (max(v.0, w.0), max(v.1, w.1)))
                 .unwrap_or_default();
 
             let n = self.items.len() as u16;
 
             Size::new(
                 marker_len + check_len + 1 + max_width + block_size.width,
-                n * max_height + block_size.width,
+                n * max_height + block_size.height,
             )
         } else {
             let max_width = self
@@ -505,17 +505,16 @@ where
     fn horizontal_spaced_layout(&self, area: Rect, state: &mut RadioState<T>) {
         state.inner = self.block.inner_if_some(area);
 
+        let n = self.items.len() as u16;
         let check_len = self.check_len();
         let continue_len = self.continue_str.width() as u16;
-        let n = self.items.len() as u16;
-
         let text_width = if n == 0 {
             0
         } else {
-            max(
-                7,
-                (state.inner.width.saturating_sub(n * check_len) / n).saturating_sub(1),
-            )
+            let width = state.inner.width.saturating_sub(2); // subtract focus marker
+            let per_item = width.saturating_sub(n * check_len) / n;
+            let with_spacing = per_item.saturating_sub(1);
+            max(5, with_spacing)
         };
         let item_width = text_width + check_len + 1;
 
@@ -556,7 +555,7 @@ where
                 Rect::new(
                     state.inner.x + 2 + (i * item_width) + check_len + 1,
                     state.inner.y,
-                    item.width() as u16,
+                    text_width,
                     item.height() as u16,
                 )
                 .intersection(state.inner),
@@ -672,7 +671,7 @@ where
                     state.inner.x + 2,
                     state.inner.y + (i * text_height),
                     check_len,
-                    item.height() as u16,
+                    text_height,
                 )
                 .intersection(state.inner),
             );
@@ -682,7 +681,7 @@ where
                     state.inner.x + 2 + check_len + 1,
                     state.inner.y + (i * text_height),
                     item.width() as u16,
-                    item.height() as u16,
+                    text_height,
                 )
                 .intersection(state.inner),
             );
