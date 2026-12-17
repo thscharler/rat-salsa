@@ -832,7 +832,7 @@ impl<T> RelocatableState for SliderState<T> {
 }
 
 macro_rules! slider_new {
-    ($tt:ty) => {
+    ($tt:ty, $signed:ty) => {
         impl Default for SliderState<$tt> {
             fn default() -> Self {
                 Self {
@@ -847,7 +847,7 @@ macro_rules! slider_new {
                     range: (<$tt>::MIN, <$tt>::MAX),
                     step: 1,
                     long_step: None,
-                    value: <$tt>::MIN,
+                    value: 0,
                     focus: Default::default(),
                     mouse: Default::default(),
                     non_exhaustive: NonExhaustive,
@@ -857,13 +857,83 @@ macro_rules! slider_new {
 
         impl SliderState<$tt> {
             pub fn new() -> Self {
-                Self::new_range((<$tt>::MIN, <$tt>::MAX), 1)
+                Self::default()
             }
 
             pub fn named(name: &str) -> Self {
-                let mut z = Self::new_range((<$tt>::MIN, <$tt>::MAX), 1);
+                let mut z = Self::default();
                 z.focus = z.focus.with_name(name);
                 z
+            }
+
+            /// Next value by one step.
+            #[allow(unused_comparisons)]
+            pub fn next(&mut self) -> bool {
+                let old_value = self.value;
+                if self.step >= 0 {
+                    if self.value < self.range.0 {
+                        self.value = self.range.0;
+                    } else if self.range.1.abs_diff(self.value) < self.step as $signed {
+                        self.value = self.range.1;
+                    } else {
+                        self.value = self.value + self.step;
+                    }
+                }
+                old_value != self.value
+            }
+
+            /// Previous value by one step.
+            pub fn prev(&mut self) -> bool {
+                let old_value = self.value;
+                #[allow(unused_comparisons)]
+                if self.step >= 0 {
+                    if self.value > self.range.1 {
+                        self.value = self.range.1;
+                    } else if self.value.abs_diff(self.range.0) < self.step as $signed {
+                        self.value = self.range.0;
+                    } else {
+                        self.value = self.value - self.step;
+                    }
+                }
+                old_value != self.value
+            }
+
+            /// Next value by one major step.
+            pub fn next_major(&mut self) -> bool {
+                let old_value = self.value;
+                let Some(long_step) = self.long_step else {
+                    return false;
+                };
+                #[allow(unused_comparisons)]
+                if long_step >= 0 {
+                    if self.value < self.range.0 {
+                        self.value = self.range.0;
+                    } else if self.range.1.abs_diff(self.value) < long_step as $signed {
+                        self.value = self.range.1;
+                    } else {
+                        self.value = self.value + long_step;
+                    }
+                }
+                old_value != self.value
+            }
+
+            /// Previous value by one major step.
+            pub fn prev_major(&mut self) -> bool {
+                let old_value = self.value;
+                let Some(long_step) = self.long_step else {
+                    return false;
+                };
+                #[allow(unused_comparisons)]
+                if long_step >= 0 {
+                    if self.value > self.range.1 {
+                        self.value = self.range.1;
+                    } else if self.value.abs_diff(self.range.0) < long_step as $signed {
+                        self.value = self.range.0;
+                    } else {
+                        self.value = self.value - long_step;
+                    }
+                }
+                old_value != self.value
             }
         }
     };
@@ -882,9 +952,9 @@ macro_rules! slider_new_f {
                     scale_len: 0,
                     direction: Default::default(),
                     range: (<$tt>::MIN, <$tt>::MAX),
-                    step: 1.,
+                    step: 1.0,
                     long_step: None,
-                    value: Default::default(),
+                    value: 0.0,
                     focus: Default::default(),
                     mouse: Default::default(),
                     non_exhaustive: NonExhaustive,
@@ -894,8 +964,259 @@ macro_rules! slider_new_f {
 
         impl SliderState<$tt> {
             pub fn new() -> Self {
-                Self::new_range((<$tt>::MIN, <$tt>::MAX), 1.)
+                Self::default()
             }
+
+            pub fn named(name: &str) -> Self {
+                let mut z = Self::default();
+                z.focus = z.focus.with_name(name);
+                z
+            }
+
+            /// Next value by one step.
+            pub fn next(&mut self) -> bool {
+                let old_value = self.value;
+
+                if self.step >= 0.0 {
+                    if self.value < self.range.0 {
+                        self.value = self.range.0;
+                    } else if self.range.1 - self.value < self.step {
+                        self.value = self.range.1;
+                    } else {
+                        self.value = self.value + self.step;
+                    }
+                }
+
+                old_value != self.value
+            }
+
+            /// Previous value by one step.
+            pub fn prev(&mut self) -> bool {
+                let old_value = self.value;
+
+                if self.step >= 0.0 {
+                    if self.value > self.range.1 {
+                        self.value = self.range.1;
+                    } else if self.value - self.range.0 < self.step {
+                        self.value = self.range.0;
+                    } else {
+                        self.value = self.value - self.step;
+                    }
+                }
+
+                old_value != self.value
+            }
+
+            /// Next value by one major step.
+            pub fn next_major(&mut self) -> bool {
+                let old_value = self.value;
+                let Some(long_step) = self.long_step else {
+                    return false;
+                };
+                if long_step >= 0.0 {
+                    if self.value < self.range.0 {
+                        self.value = self.range.0;
+                    } else if self.range.1 - self.value < long_step {
+                        self.value = self.range.1;
+                    } else {
+                        self.value = self.value + long_step;
+                    }
+                }
+                old_value != self.value
+            }
+
+            /// Previous value by one major step.
+            pub fn prev_major(&mut self) -> bool {
+                let old_value = self.value;
+                let Some(long_step) = self.long_step else {
+                    return false;
+                };
+                if long_step >= 0.0 {
+                    if self.value > self.range.1 {
+                        self.value = self.range.1;
+                    } else if self.value - self.range.0 < long_step {
+                        self.value = self.range.0;
+                    } else {
+                        self.value = self.value - long_step;
+                    }
+                }
+                old_value != self.value
+            }
+        }
+    };
+}
+macro_rules! slider_handle_event {
+    ($tt:ty, $f:ident, $m:ident) => {
+        impl HandleEvent<Event, Regular, SliderOutcome> for SliderState<$tt> {
+            fn handle(&mut self, event: &Event, _qualifier: Regular) -> SliderOutcome {
+                let r = if self.is_focused() {
+                    match event {
+                        ct_event!(keycode press CONTROL-Left)
+                        | ct_event!(keycode press CONTROL-Up)
+                        | ct_event!(keycode press Home) => {
+                            if self.set_value(self.range.0) {
+                                SliderOutcome::Value
+                            } else {
+                                SliderOutcome::Unchanged
+                            }
+                        }
+
+                        ct_event!(keycode press CONTROL-Right)
+                        | ct_event!(keycode press CONTROL-Down)
+                        | ct_event!(keycode press End) => {
+                            if self.set_value(self.range.1) {
+                                SliderOutcome::Value
+                            } else {
+                                SliderOutcome::Unchanged
+                            }
+                        }
+
+                        ct_event!(keycode press Up)
+                        | ct_event!(keycode press Left)
+                        | ct_event!(key press '-') => {
+                            if self.prev() {
+                                SliderOutcome::Value
+                            } else {
+                                SliderOutcome::Unchanged
+                            }
+                        }
+                        ct_event!(keycode press Down)
+                        | ct_event!(keycode press Right)
+                        | ct_event!(key press '+') => {
+                            if self.next() {
+                                SliderOutcome::Value
+                            } else {
+                                SliderOutcome::Unchanged
+                            }
+                        }
+
+                        ct_event!(keycode press PageUp)
+                        | ct_event!(keycode press ALT-Up)
+                        | ct_event!(keycode press ALT-Left)
+                        | ct_event!(key press ALT-'-') => {
+                            if self.prev_major() {
+                                SliderOutcome::Value
+                            } else {
+                                SliderOutcome::Unchanged
+                            }
+                        }
+                        ct_event!(keycode press PageDown)
+                        | ct_event!(keycode press ALT-Down)
+                        | ct_event!(keycode press ALT-Right)
+                        | ct_event!(key press ALT-'+') => {
+                            if self.next_major() {
+                                SliderOutcome::Value
+                            } else {
+                                SliderOutcome::Unchanged
+                            }
+                        }
+                        _ => SliderOutcome::Continue,
+                    }
+                } else {
+                    SliderOutcome::Continue
+                };
+
+                if r == SliderOutcome::Continue {
+                    HandleEvent::handle(self, event, MouseOnly)
+                } else {
+                    r
+                }
+            }
+        }
+
+        impl HandleEvent<Event, MouseOnly, SliderOutcome> for SliderState<$tt> {
+            fn handle(&mut self, event: &Event, _keymap: MouseOnly) -> SliderOutcome {
+                if self.is_obscured() {
+                    return SliderOutcome::Continue;
+                }
+
+                match event {
+                    ct_event!(mouse any for m) if self.mouse.drag(self.inner, m) => {
+                        if self.inner.contains(Position::new(m.column, m.row)) {
+                            if self.clicked_at(m.column, m.row) {
+                                SliderOutcome::Value
+                            } else {
+                                SliderOutcome::Unchanged
+                            }
+                        } else {
+                            SliderOutcome::Continue
+                        }
+                    }
+                    ct_event!(mouse down Left for x,y) => {
+                        if !self.gained_focus() {
+                            if self.inner.contains(Position::new(*x, *y)) {
+                                if self.clicked_at(*x, *y) {
+                                    SliderOutcome::Value
+                                } else {
+                                    SliderOutcome::Unchanged
+                                }
+                            } else {
+                                SliderOutcome::Continue
+                            }
+                        } else {
+                            SliderOutcome::Continue
+                        }
+                    }
+                    ct_event!(scroll down for x,y) => {
+                        if self.track.contains(Position::new(*x, *y)) {
+                            if self.next() {
+                                SliderOutcome::Value
+                            } else {
+                                SliderOutcome::Unchanged
+                            }
+                        } else {
+                            SliderOutcome::Continue
+                        }
+                    }
+                    ct_event!(scroll up for x,y) => {
+                        if self.track.contains(Position::new(*x, *y)) {
+                            if self.prev() {
+                                SliderOutcome::Value
+                            } else {
+                                SliderOutcome::Unchanged
+                            }
+                        } else {
+                            SliderOutcome::Continue
+                        }
+                    }
+                    ct_event!(scroll ALT down for x,y) => {
+                        if self.track.contains(Position::new(*x, *y)) {
+                            if self.next_major() {
+                                SliderOutcome::Value
+                            } else {
+                                SliderOutcome::Unchanged
+                            }
+                        } else {
+                            SliderOutcome::Continue
+                        }
+                    }
+                    ct_event!(scroll ALT up for x,y) => {
+                        if self.track.contains(Position::new(*x, *y)) {
+                            if self.prev_major() {
+                                SliderOutcome::Value
+                            } else {
+                                SliderOutcome::Unchanged
+                            }
+                        } else {
+                            SliderOutcome::Continue
+                        }
+                    }
+                    _ => SliderOutcome::Continue,
+                }
+            }
+        }
+
+        /// Handle all events.
+        /// Text events are only processed if focus is true.
+        /// Mouse events are processed if they are in range.
+        pub fn $f(state: &mut SliderState<$tt>, focus: bool, event: &Event) -> SliderOutcome {
+            state.focus.set(focus);
+            HandleEvent::handle(state, event, Regular)
+        }
+
+        /// Handle only mouse-events.
+        pub fn $m(state: &mut SliderState<$tt>, event: &Event) -> SliderOutcome {
+            HandleEvent::handle(state, event, MouseOnly)
         }
     };
 }
@@ -925,18 +1246,33 @@ where
     }
 }
 
-slider_new!(u8);
-slider_new!(u16);
-slider_new!(u32);
-slider_new!(u64);
-slider_new!(usize);
-slider_new!(i8);
-slider_new!(i16);
-slider_new!(i32);
-slider_new!(i64);
-slider_new!(isize);
+slider_new!(u8, u8);
+slider_new!(u16, u16);
+slider_new!(u32, u32);
+slider_new!(u64, u64);
+slider_new!(usize, usize);
+slider_new!(i8, u8);
+slider_new!(i16, u16);
+slider_new!(i32, u32);
+slider_new!(i64, u64);
+slider_new!(isize, usize);
+
 slider_new_f!(f32);
 slider_new_f!(f64);
+
+slider_handle_event!(u8, handle_events_u8, handle_mouse_events_u8);
+slider_handle_event!(u16, handle_events_u16, handle_mouse_events_u16);
+slider_handle_event!(u32, handle_events_u32, handle_mouse_events_u32);
+slider_handle_event!(u64, handle_events_u64, handle_mouse_events_u64);
+slider_handle_event!(usize, handle_events_usize, handle_mouse_events_usize);
+slider_handle_event!(i8, handle_events_i8, handle_mouse_events_i8);
+slider_handle_event!(i16, handle_events_i16, handle_mouse_events_i16);
+slider_handle_event!(i32, handle_events_i32, handle_mouse_events_i32);
+slider_handle_event!(i64, handle_events_i64, handle_mouse_events_i64);
+slider_handle_event!(isize, handle_events_isize, handle_mouse_events_isize);
+
+slider_handle_event!(f32, handle_events_f32, handle_mouse_events_f32);
+slider_handle_event!(f64, handle_events_f64, handle_mouse_events_f64);
 
 impl<T> SliderState<T>
 where
@@ -1017,59 +1353,6 @@ where
         self.long_step
     }
 
-    /// Next value by one step.
-    #[allow(clippy::should_implement_trait)]
-    pub fn next(&mut self) -> bool {
-        let old_value = self.value;
-
-        if self.range.1 - self.value < self.step {
-            self.value = self.range.1;
-        } else {
-            self.value = self.value + self.step;
-        }
-
-        old_value != self.value
-    }
-
-    /// Previous value by one step.
-    pub fn prev(&mut self) -> bool {
-        let old_value = self.value;
-
-        if self.value - self.range.0 < self.step {
-            self.value = self.range.0;
-        } else {
-            self.value = self.value - self.step;
-        }
-
-        old_value != self.value
-    }
-
-    /// Next value by one major step.
-    pub fn next_major(&mut self) -> bool {
-        let old_value = self.value;
-        if let Some(long_step) = self.long_step {
-            if self.range.1 - self.value < long_step {
-                self.value = self.range.1;
-            } else {
-                self.value = self.value + long_step;
-            }
-        }
-        old_value != self.value
-    }
-
-    /// Previous value by one major step.
-    pub fn prev_major(&mut self) -> bool {
-        let old_value = self.value;
-        if let Some(long_step) = self.long_step {
-            if self.value - self.range.0 < long_step {
-                self.value = self.range.0;
-            } else {
-                self.value = self.value - long_step;
-            }
-        }
-        old_value != self.value
-    }
-
     /// Clicked in the range or at the boundary.
     /// Transforms the relative screen position to a value.
     pub fn clicked_at(&mut self, x: u16, y: u16) -> bool {
@@ -1100,192 +1383,4 @@ where
             }
         }
     }
-}
-
-impl<T> HandleEvent<Event, Regular, SliderOutcome> for SliderState<T>
-where
-    T: Default + Copy + Sub<Output = T> + Add<Output = T> + PartialEq + PartialOrd,
-    u16: MapRange<T>,
-{
-    fn handle(&mut self, event: &Event, _qualifier: Regular) -> SliderOutcome {
-        let r = if self.is_focused() {
-            match event {
-                ct_event!(keycode press CONTROL-Left)
-                | ct_event!(keycode press CONTROL-Up)
-                | ct_event!(keycode press Home) => {
-                    if self.set_value(self.range.0) {
-                        SliderOutcome::Value
-                    } else {
-                        SliderOutcome::Unchanged
-                    }
-                }
-
-                ct_event!(keycode press CONTROL-Right)
-                | ct_event!(keycode press CONTROL-Down)
-                | ct_event!(keycode press End) => {
-                    if self.set_value(self.range.1) {
-                        SliderOutcome::Value
-                    } else {
-                        SliderOutcome::Unchanged
-                    }
-                }
-
-                ct_event!(keycode press Up)
-                | ct_event!(keycode press Left)
-                | ct_event!(key press '-') => {
-                    if self.prev() {
-                        SliderOutcome::Value
-                    } else {
-                        SliderOutcome::Unchanged
-                    }
-                }
-                ct_event!(keycode press Down)
-                | ct_event!(keycode press Right)
-                | ct_event!(key press '+') => {
-                    if self.next() {
-                        SliderOutcome::Value
-                    } else {
-                        SliderOutcome::Unchanged
-                    }
-                }
-
-                ct_event!(keycode press PageUp)
-                | ct_event!(keycode press ALT-Up)
-                | ct_event!(keycode press ALT-Left)
-                | ct_event!(key press ALT-'-') => {
-                    if self.prev_major() {
-                        SliderOutcome::Value
-                    } else {
-                        SliderOutcome::Unchanged
-                    }
-                }
-                ct_event!(keycode press PageDown)
-                | ct_event!(keycode press ALT-Down)
-                | ct_event!(keycode press ALT-Right)
-                | ct_event!(key press ALT-'+') => {
-                    if self.next_major() {
-                        SliderOutcome::Value
-                    } else {
-                        SliderOutcome::Unchanged
-                    }
-                }
-                _ => SliderOutcome::Continue,
-            }
-        } else {
-            SliderOutcome::Continue
-        };
-
-        if r == SliderOutcome::Continue {
-            HandleEvent::handle(self, event, MouseOnly)
-        } else {
-            r
-        }
-    }
-}
-
-impl<T> HandleEvent<Event, MouseOnly, SliderOutcome> for SliderState<T>
-where
-    T: Default + Copy + Sub<Output = T> + Add<Output = T> + PartialEq + PartialOrd,
-    u16: MapRange<T>,
-{
-    fn handle(&mut self, event: &Event, _keymap: MouseOnly) -> SliderOutcome {
-        if self.is_obscured() {
-            return SliderOutcome::Continue;
-        }
-
-        match event {
-            ct_event!(mouse any for m) if self.mouse.drag(self.inner, m) => {
-                if self.inner.contains(Position::new(m.column, m.row)) {
-                    if self.clicked_at(m.column, m.row) {
-                        SliderOutcome::Value
-                    } else {
-                        SliderOutcome::Unchanged
-                    }
-                } else {
-                    SliderOutcome::Continue
-                }
-            }
-            ct_event!(mouse down Left for x,y) => {
-                if !self.gained_focus() {
-                    if self.inner.contains(Position::new(*x, *y)) {
-                        if self.clicked_at(*x, *y) {
-                            SliderOutcome::Value
-                        } else {
-                            SliderOutcome::Unchanged
-                        }
-                    } else {
-                        SliderOutcome::Continue
-                    }
-                } else {
-                    SliderOutcome::Continue
-                }
-            }
-            ct_event!(scroll down for x,y) => {
-                if self.track.contains(Position::new(*x, *y)) {
-                    if self.next() {
-                        SliderOutcome::Value
-                    } else {
-                        SliderOutcome::Unchanged
-                    }
-                } else {
-                    SliderOutcome::Continue
-                }
-            }
-            ct_event!(scroll up for x,y) => {
-                if self.track.contains(Position::new(*x, *y)) {
-                    if self.prev() {
-                        SliderOutcome::Value
-                    } else {
-                        SliderOutcome::Unchanged
-                    }
-                } else {
-                    SliderOutcome::Continue
-                }
-            }
-            ct_event!(scroll ALT down for x,y) => {
-                if self.track.contains(Position::new(*x, *y)) {
-                    if self.next_major() {
-                        SliderOutcome::Value
-                    } else {
-                        SliderOutcome::Unchanged
-                    }
-                } else {
-                    SliderOutcome::Continue
-                }
-            }
-            ct_event!(scroll ALT up for x,y) => {
-                if self.track.contains(Position::new(*x, *y)) {
-                    if self.prev_major() {
-                        SliderOutcome::Value
-                    } else {
-                        SliderOutcome::Unchanged
-                    }
-                } else {
-                    SliderOutcome::Continue
-                }
-            }
-            _ => SliderOutcome::Continue,
-        }
-    }
-}
-
-/// Handle all events.
-/// Text events are only processed if focus is true.
-/// Mouse events are processed if they are in range.
-pub fn handle_events<T>(state: &mut SliderState<T>, focus: bool, event: &Event) -> SliderOutcome
-where
-    T: Default + Copy + Sub<Output = T> + Add<Output = T> + PartialEq + PartialOrd,
-    u16: MapRange<T>,
-{
-    state.focus.set(focus);
-    HandleEvent::handle(state, event, Regular)
-}
-
-/// Handle only mouse-events.
-pub fn handle_mouse_events<T>(state: &mut SliderState<T>, event: &Event) -> SliderOutcome
-where
-    T: Default + Copy + Sub<Output = T> + Add<Output = T> + PartialEq + PartialOrd,
-    u16: MapRange<T>,
-{
-    HandleEvent::handle(state, event, MouseOnly)
 }
