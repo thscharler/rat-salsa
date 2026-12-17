@@ -9,11 +9,11 @@ pub fn insert_char(state: &mut MaskedInputState, c: char) -> bool {
     state.begin_undo_seq();
     if state.has_selection() {
         let sel = state.selection();
-        mask_op::raw_remove_range(state, sel.clone()).expect("valid_selection");
+        mask_op::remove_range(state, sel.clone()).expect("valid_selection");
         state.set_cursor(sel.start, false);
     }
-    let c0 = mask_op::raw_advance_cursor(state, c);
-    let c1 = mask_op::raw_insert_char(state, c);
+    let c0 = mask_op::advance_cursor(state, c);
+    let c1 = mask_op::insert_char(state, c);
     state.end_undo_seq();
 
     state.scroll_cursor_to_visible();
@@ -32,7 +32,7 @@ pub fn delete_range(
     range: Range<upos_type>,
 ) -> Result<bool, TextError> {
     state.value.begin_undo_seq();
-    let r = mask_op::raw_remove_range(state, range.clone())?;
+    let r = mask_op::remove_range(state, range.clone())?;
     if let Some(pos) = state.section_cursor(range.start) {
         state.set_cursor(pos, false);
     }
@@ -291,12 +291,12 @@ pub fn paste_str(state: &mut MaskedInputState, txt: &str) -> bool {
         state.value.begin_undo_seq();
         if state.has_selection() {
             let sel = state.selection();
-            mask_op::raw_remove_range(state, state.selection()).expect("valid_selection");
+            mask_op::remove_range(state, state.selection()).expect("valid_selection");
             state.set_cursor(sel.start, false);
         }
         for c in txt.chars() {
-            mask_op::raw_advance_cursor(state, c);
-            mask_op::raw_insert_char(state, c);
+            mask_op::advance_cursor(state, c);
+            mask_op::insert_char(state, c);
         }
         state.value.end_undo_seq();
         true

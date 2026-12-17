@@ -10,7 +10,7 @@ use unicode_segmentation::UnicodeSegmentation;
 /// Remove the range.
 ///
 /// This doesn't change the cursor position.
-pub fn raw_remove_range(
+pub fn remove_range(
     state: &mut MaskedInputState,
     range: Range<upos_type>,
 ) -> Result<bool, TextError> {
@@ -312,7 +312,7 @@ fn reformat(core: &mut TextCore<TextString>, mask: &[MaskToken], section: Range<
 /// Start at the cursor position and find a valid insert position for the input c.
 /// Put the cursor at that position.
 #[allow(clippy::if_same_then_else)]
-pub fn raw_advance_cursor(state: &mut MaskedInputState, c: char) -> bool {
+pub fn advance_cursor(state: &mut MaskedInputState, c: char) -> bool {
     if state.mask.is_empty() {
         return false;
     }
@@ -603,7 +603,7 @@ fn is_valid_char(state: &MaskedInputState, mask: &Mask, c: char) -> bool {
 /// `advance_cursor()` must be called before for correct functionality.
 ///
 /// __Otherwise__: your mileage might vary.
-pub fn raw_insert_char(state: &mut MaskedInputState, c: char) -> bool {
+pub fn insert_char(state: &mut MaskedInputState, c: char) -> bool {
     if state.mask.is_empty() {
         return false;
     }
