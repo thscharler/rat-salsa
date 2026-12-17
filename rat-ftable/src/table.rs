@@ -2216,9 +2216,9 @@ impl<Selection: TableSelection> TableState<Selection> {
             if *row_height == 0 {
                 self.set_row_offset(pos)
             } else {
-                let page_len = self.table_area.height.div_ceil(*row_height as u16) as usize;
-                if pos >= self.row_offset().saturating_add(page_len - 1) {
-                    let new_offset = pos.saturating_sub(page_len - 1);
+                let page_len = self.table_area.height.div_ceil(*row_height) as usize;
+                if pos >= self.row_offset().saturating_add(page_len.saturating_sub(1)) {
+                    let new_offset = pos.saturating_sub(page_len.saturating_sub(1));
                     if *row_height >= self.table_area.height {
                         self.set_row_offset(pos)
                     } else if page_len as u16 * (*row_height) > self.table_area.height {
