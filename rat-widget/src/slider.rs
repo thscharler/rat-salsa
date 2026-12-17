@@ -36,6 +36,7 @@ use ratatui_core::widgets::Widget;
 use ratatui_crossterm::crossterm::event::Event;
 use ratatui_widgets::block::{Block, BlockExt};
 use std::borrow::Cow;
+use std::cmp::min;
 use std::fmt::{Debug, Formatter};
 use std::marker::PhantomData;
 use std::ops::{Add, Sub};
@@ -127,8 +128,6 @@ pub struct SliderState<T = usize> {
     /// Knob text
     /// __read only__. renewed for each render.
     pub knob: Rect,
-    /// Length of the track without the knob
-    pub scale_len: u16,
     /// Direction
     /// __read only__. renewed for each render.
     pub direction: Direction,
@@ -580,9 +579,12 @@ where
                         .next()
                         .expect("one knob"),
                 ) as u16;
-                state.scale_len = track_len.saturating_sub(knob_width);
 
-                if let Some(knob_pos) = state.value.map_range(state.range, (0, state.scale_len)) {
+                if let Some(knob_pos) = state.value.map_range(state.range, (0, track_len)) {
+                    let knob_pos = min(
+                        knob_pos.saturating_sub(knob_width / 2),
+                        track_len.saturating_sub(knob_width),
+                    );
                     state.knob =
                         Rect::new(state.track.x + knob_pos, inner.y, knob_width, inner.height)
                 } else {
@@ -612,9 +614,8 @@ where
                 let track_len = inner.height.saturating_sub(lower_height + upper_height);
                 state.track = Rect::new(inner.x, inner.y + lower_height, inner.width, track_len);
 
-                state.scale_len = track_len.saturating_sub(1);
-
-                if let Some(knob_pos) = state.value.map_range(state.range, (0, state.scale_len)) {
+                if let Some(knob_pos) = state.value.map_range(state.range, (0, track_len)) {
+                    let knob_pos = min(knob_pos, track_len.saturating_sub(1));
                     state.knob = Rect::new(inner.x, state.track.y + knob_pos, inner.width, 1)
                 } else {
                     state.knob = Rect::new(inner.x, state.track.y, inner.width, 0)
@@ -788,7 +789,6 @@ where
             .field("upper_bound", &self.upper_bound)
             .field("track", &self.track)
             .field("knob", &self.knob)
-            .field("scale_len", &self.scale_len)
             .field("direction", &self.direction)
             .field("range", &self.range)
             .field("step", &self.step)
@@ -842,7 +842,6 @@ macro_rules! slider_new {
                     upper_bound: Default::default(),
                     track: Default::default(),
                     knob: Default::default(),
-                    scale_len: 0,
                     direction: Default::default(),
                     range: (<$tt>::MIN, <$tt>::MAX),
                     step: 1,
@@ -949,7 +948,6 @@ macro_rules! slider_new_f {
                     upper_bound: Default::default(),
                     track: Default::default(),
                     knob: Default::default(),
-                    scale_len: 0,
                     direction: Default::default(),
                     range: (<$tt>::MIN, <$tt>::MAX),
                     step: 1.0,
@@ -1233,7 +1231,6 @@ where
             upper_bound: self.upper_bound,
             track: self.track,
             knob: self.knob,
-            scale_len: self.scale_len,
             direction: self.direction,
             range: self.range,
             step: self.step,
@@ -1290,7 +1287,6 @@ where
             upper_bound: Default::default(),
             track: Default::default(),
             knob: Default::default(),
-            scale_len: 0,
             direction: Default::default(),
             range,
             step,
@@ -1362,7 +1358,9 @@ where
                 if x_pos >= self.track.width {
                     self.value = self.range.1;
                     true
-                } else if let Some(value) = x_pos.map_range((0, self.scale_len), self.range) {
+                } else if let Some(value) =
+                    x_pos.map_range((0, self.track.width.saturating_sub(1)), self.range)
+                {
                     self.value = value;
                     true
                 } else {
@@ -1374,7 +1372,9 @@ where
                 if y_pos >= self.track.height {
                     self.value = self.range.1;
                     true
-                } else if let Some(value) = y_pos.map_range((0, self.scale_len), self.range) {
+                } else if let Some(value) =
+                    y_pos.map_range((0, self.track.height.saturating_sub(1)), self.range)
+                {
                     self.value = value;
                     true
                 } else {
