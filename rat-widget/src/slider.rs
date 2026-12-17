@@ -19,7 +19,6 @@
 //!
 
 use crate::_private::NonExhaustive;
-use crate::range_op::RangeOp;
 use crate::slider::event::SliderOutcome;
 use crate::text::HasScreenCursor;
 use crate::util::revert_style;
@@ -39,6 +38,7 @@ use ratatui_widgets::block::{Block, BlockExt};
 use std::borrow::Cow;
 use std::fmt::{Debug, Formatter};
 use std::marker::PhantomData;
+use std::ops::{Add, Sub};
 use unicode_display_width::width as unicode_width;
 
 /// Slider widget for a type T.
@@ -48,8 +48,7 @@ use unicode_display_width::width as unicode_width;
 #[derive(Debug, Clone)]
 pub struct Slider<'a, T = usize>
 where
-    T: RangeOp<Step: Copy + Debug> + MapRange<u16> + Debug + Default + Copy + PartialEq,
-    u16: MapRange<T>,
+    T: MapRange<u16> + Copy,
 {
     style: Style,
     block: Option<Block<'a>>,
@@ -60,8 +59,8 @@ where
     direction: Direction,
 
     range: Option<(T, T)>,
-    step: Option<<T as RangeOp>::Step>,
-    long_step: Option<<T as RangeOp>::Step>,
+    step: Option<T>,
+    long_step: Option<T>,
 
     text_align: Alignment,
     lower_bound: Option<Cow<'a, str>>,
@@ -109,11 +108,7 @@ pub struct SliderStyle {
 }
 
 /// State.
-pub struct SliderState<T = usize>
-where
-    T: RangeOp<Step: Copy + Debug> + MapRange<u16> + Debug + Default + Copy + PartialEq,
-    u16: MapRange<T>,
-{
+pub struct SliderState<T = usize> {
     /// Complete area
     /// __read only__. renewed for each render.
     pub area: Rect,
@@ -143,10 +138,10 @@ where
     pub range: (T, T),
     /// Minor step.
     /// __read+write__. might be overwritten by render.
-    pub step: <T as RangeOp>::Step,
+    pub step: T,
     /// Major step.
     /// __read+write__. might be overwritten by render.
-    pub long_step: Option<<T as RangeOp>::Step>,
+    pub long_step: Option<T>,
 
     /// Value
     pub value: T,
@@ -219,8 +214,7 @@ impl Default for SliderStyle {
 
 impl<T> Default for Slider<'_, T>
 where
-    T: RangeOp<Step: Copy + Debug> + MapRange<u16> + Debug + Default + Copy + PartialEq,
-    u16: MapRange<T>,
+    T: Default + MapRange<u16> + Copy,
 {
     fn default() -> Self {
         Self {
@@ -246,8 +240,7 @@ where
 
 impl<'a, T> Slider<'a, T>
 where
-    T: RangeOp<Step: Copy + Debug> + MapRange<u16> + Debug + Default + Copy + PartialEq,
-    u16: MapRange<T>,
+    T: MapRange<u16> + Copy + Default,
 {
     /// New
     pub fn new() -> Self {
@@ -267,13 +260,13 @@ where
     }
 
     /// First step size.
-    pub fn step(mut self, step: <T as RangeOp>::Step) -> Self {
+    pub fn step(mut self, step: T) -> Self {
         self.step = Some(step);
         self
     }
 
     /// Second step size.
-    pub fn long_step(mut self, step: <T as RangeOp>::Step) -> Self {
+    pub fn long_step(mut self, step: T) -> Self {
         self.long_step = Some(step);
         self
     }
@@ -443,8 +436,7 @@ where
 
 impl<'a, T> Slider<'a, T>
 where
-    T: RangeOp<Step: Copy + Debug> + MapRange<u16> + Debug + Default + Copy + PartialEq,
-    u16: MapRange<T>,
+    T: MapRange<u16> + Copy,
 {
     // Creates the default knob text.
     // knob_repeat is either rows/columns, the off direction.
@@ -630,8 +622,7 @@ where
 
 impl<'a, T> StatefulWidget for &Slider<'a, T>
 where
-    T: RangeOp<Step: Copy + Debug> + MapRange<u16> + Debug + Default + Copy + PartialEq,
-    u16: MapRange<T>,
+    T: MapRange<u16> + Copy,
 {
     type State = SliderState<T>;
 
@@ -642,8 +633,7 @@ where
 
 impl<T> StatefulWidget for Slider<'_, T>
 where
-    T: RangeOp<Step: Copy + Debug> + MapRange<u16> + Debug + Default + Copy + PartialEq,
-    u16: MapRange<T>,
+    T: MapRange<u16> + Copy,
 {
     type State = SliderState<T>;
 
@@ -658,8 +648,7 @@ fn render_slider<T>(
     buf: &mut Buffer,
     state: &mut SliderState<T>,
 ) where
-    T: RangeOp<Step: Copy + Debug> + MapRange<u16> + Debug + Default + Copy + PartialEq,
-    u16: MapRange<T>,
+    T: MapRange<u16> + Copy,
 {
     widget.layout(area, state);
 
@@ -785,8 +774,7 @@ fn render_slider<T>(
 
 impl<T> Debug for SliderState<T>
 where
-    T: RangeOp<Step: Copy + Debug> + MapRange<u16> + Debug + Default + Copy + PartialEq,
-    u16: MapRange<T>,
+    T: Debug,
 {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("SliderState")
@@ -808,11 +796,7 @@ where
     }
 }
 
-impl<T> HasFocus for SliderState<T>
-where
-    T: RangeOp<Step: Copy + Debug> + MapRange<u16> + Debug + Default + Copy + PartialEq,
-    u16: MapRange<T>,
-{
+impl<T> HasFocus for SliderState<T> {
     fn build(&self, builder: &mut FocusBuilder) {
         builder.leaf_widget(self);
     }
@@ -826,21 +810,13 @@ where
     }
 }
 
-impl<T> HasScreenCursor for SliderState<T>
-where
-    T: RangeOp<Step: Copy + Debug> + MapRange<u16> + Debug + Default + Copy + PartialEq,
-    u16: MapRange<T>,
-{
+impl<T> HasScreenCursor for SliderState<T> {
     fn screen_cursor(&self) -> Option<(u16, u16)> {
         None
     }
 }
 
-impl<T> RelocatableState for SliderState<T>
-where
-    T: RangeOp<Step: Copy + Debug> + MapRange<u16> + Debug + Default + Copy + PartialEq,
-    u16: MapRange<T>,
-{
+impl<T> RelocatableState for SliderState<T> {
     fn relocate(&mut self, shift: (i16, i16), clip: Rect) {
         self.area = relocate_area(self.area, shift, clip);
         self.inner = relocate_area(self.inner, shift, clip);
@@ -922,8 +898,7 @@ macro_rules! slider_new_f {
 
 impl<T> Clone for SliderState<T>
 where
-    T: RangeOp<Step: Copy + Debug> + MapRange<u16> + Debug + Default + Copy + PartialEq,
-    u16: MapRange<T>,
+    T: Copy,
 {
     fn clone(&self) -> Self {
         Self {
@@ -961,13 +936,13 @@ slider_new_f!(f64);
 
 impl<T> SliderState<T>
 where
-    T: RangeOp<Step: Copy + Debug> + MapRange<u16> + Debug + Default + Copy + PartialEq,
+    T: Default + Copy + Sub<Output = T> + Add<Output = T> + PartialEq + PartialOrd,
     u16: MapRange<T>,
 {
     /// New state with a given range and step.
     ///
     /// The range will still be overridden when set with the Widget.
-    pub fn new_range(range: (T, T), step: T::Step) -> Self {
+    pub fn new_range(range: (T, T), step: T) -> Self {
         Self {
             area: Default::default(),
             inner: Default::default(),
@@ -1019,22 +994,22 @@ where
     }
 
     /// Minor step size.
-    pub fn set_step(&mut self, step: T::Step) {
+    pub fn set_step(&mut self, step: T) {
         self.step = step;
     }
 
     /// Minor step size.
-    pub fn step(&self) -> T::Step {
+    pub fn step(&self) -> T {
         self.step
     }
 
     /// Major step size.
-    pub fn set_long_step(&mut self, step: T::Step) {
+    pub fn set_long_step(&mut self, step: T) {
         self.long_step = Some(step);
     }
 
     /// Major step size.
-    pub fn long_step(&self) -> Option<T::Step> {
+    pub fn long_step(&self) -> Option<T> {
         self.long_step
     }
 
@@ -1042,14 +1017,26 @@ where
     #[allow(clippy::should_implement_trait)]
     pub fn next(&mut self) -> bool {
         let old_value = self.value;
-        self.value = self.value.add_clamp(self.step, self.range);
+
+        if self.range.1 - self.value < self.step {
+            self.value = self.range.1;
+        } else {
+            self.value = self.value + self.step;
+        }
+
         old_value != self.value
     }
 
     /// Previous value by one step.
     pub fn prev(&mut self) -> bool {
         let old_value = self.value;
-        self.value = self.value.sub_clamp(self.step, self.range);
+
+        if self.value - self.range.0 < self.step {
+            self.value = self.range.0;
+        } else {
+            self.value = self.value - self.step;
+        }
+
         old_value != self.value
     }
 
@@ -1057,7 +1044,11 @@ where
     pub fn next_major(&mut self) -> bool {
         let old_value = self.value;
         if let Some(long_step) = self.long_step {
-            self.value = self.value.add_clamp(long_step, self.range);
+            if self.range.1 - self.value < long_step {
+                self.value = self.range.1;
+            } else {
+                self.value = self.value + long_step;
+            }
         }
         old_value != self.value
     }
@@ -1066,7 +1057,11 @@ where
     pub fn prev_major(&mut self) -> bool {
         let old_value = self.value;
         if let Some(long_step) = self.long_step {
-            self.value = self.value.sub_clamp(long_step, self.range);
+            if self.value - self.range.0 < long_step {
+                self.value = self.range.0;
+            } else {
+                self.value = self.value - long_step;
+            }
         }
         old_value != self.value
     }
@@ -1105,7 +1100,7 @@ where
 
 impl<T> HandleEvent<Event, Regular, SliderOutcome> for SliderState<T>
 where
-    T: RangeOp<Step: Copy + Debug> + MapRange<u16> + Debug + Default + Copy + PartialEq,
+    T: Default + Copy + Sub<Output = T> + Add<Output = T> + PartialEq + PartialOrd,
     u16: MapRange<T>,
 {
     fn handle(&mut self, event: &Event, _qualifier: Regular) -> SliderOutcome {
@@ -1186,7 +1181,7 @@ where
 
 impl<T> HandleEvent<Event, MouseOnly, SliderOutcome> for SliderState<T>
 where
-    T: RangeOp<Step: Copy + Debug> + MapRange<u16> + Debug + Default + Copy + PartialEq,
+    T: Default + Copy + Sub<Output = T> + Add<Output = T> + PartialEq + PartialOrd,
     u16: MapRange<T>,
 {
     fn handle(&mut self, event: &Event, _keymap: MouseOnly) -> SliderOutcome {
@@ -1275,7 +1270,7 @@ where
 /// Mouse events are processed if they are in range.
 pub fn handle_events<T>(state: &mut SliderState<T>, focus: bool, event: &Event) -> SliderOutcome
 where
-    T: RangeOp<Step: Copy + Debug> + MapRange<u16> + Debug + Default + Copy + PartialEq,
+    T: Default + Copy + Sub<Output = T> + Add<Output = T> + PartialEq + PartialOrd,
     u16: MapRange<T>,
 {
     state.focus.set(focus);
@@ -1285,7 +1280,7 @@ where
 /// Handle only mouse-events.
 pub fn handle_mouse_events<T>(state: &mut SliderState<T>, event: &Event) -> SliderOutcome
 where
-    T: RangeOp<Step: Copy + Debug> + MapRange<u16> + Debug + Default + Copy + PartialEq,
+    T: Default + Copy + Sub<Output = T> + Add<Output = T> + PartialEq + PartialOrd,
     u16: MapRange<T>,
 {
     HandleEvent::handle(state, event, MouseOnly)
