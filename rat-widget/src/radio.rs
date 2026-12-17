@@ -47,7 +47,7 @@ use rat_event::{HandleEvent, MouseOnly, Regular, ct_event};
 use rat_focus::{FocusBuilder, FocusFlag, HasFocus};
 use rat_reloc::{RelocatableState, relocate_areas};
 use ratatui_core::buffer::Buffer;
-use ratatui_core::layout::{Direction, Rect, Size};
+use ratatui_core::layout::{Constraint, Direction, Flex, Layout, Rect, Size};
 use ratatui_core::style::{Style, Stylize};
 use ratatui_core::text::{Span, Text};
 use ratatui_core::widgets::StatefulWidget;
@@ -57,6 +57,12 @@ use ratatui_widgets::block::{Block, BlockExt};
 use std::cmp::max;
 
 /// How will the radio items fill the given area.
+///
+/// __superseeded__
+///
+/// With the Flex support not really useful anymore.
+/// * Stacked maps to Flex::Start
+/// * Spaced maps to Flex::SpaceBetween
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub enum RadioLayout {
     /// Stacks one item directly next to another
@@ -78,7 +84,8 @@ where
     default_value: Option<T>,
     items: Vec<Text<'a>>,
     direction: Direction,
-    layout: RadioLayout,
+    flex: Flex,
+    spacing: u16,
 
     true_str: Span<'a>,
     false_str: Span<'a>,
@@ -95,7 +102,7 @@ where
 pub struct RadioStyle {
     /// Radio layout
     pub layout: Option<RadioLayout>,
-
+    //todo: other
     /// Base style.
     pub style: Style,
     /// Border
@@ -217,7 +224,8 @@ where
             values: Default::default(),
             items: Default::default(),
             direction: Default::default(),
-            layout: Default::default(),
+            flex: Default::default(),
+            spacing: 1,
             default_value: Default::default(),
             true_str: Span::from("\u{2B24}"),
             false_str: Span::from("\u{25EF}"),
@@ -279,7 +287,14 @@ where
         }
         self.block = self.block.map(|v| v.style(self.style));
         if let Some(layout) = styles.layout {
-            self.layout = layout;
+            match layout {
+                RadioLayout::Stacked => {
+                    self.flex = Flex::Start;
+                }
+                RadioLayout::Spaced => {
+                    self.flex = Flex::SpaceBetween;
+                }
+            }
         }
         if styles.focus.is_some() {
             self.focus_style = styles.focus;
@@ -322,17 +337,47 @@ where
         self
     }
 
-    /// Radio direction
+    /// Radio direction.
+    /// Changes the spacing too. Vertical defaults to 0, horizontal to 1.
     #[inline]
     pub fn direction(mut self, direction: Direction) -> Self {
         self.direction = direction;
+        match direction {
+            Direction::Horizontal => {
+                self.spacing = 1;
+            }
+            Direction::Vertical => {
+                self.spacing = 0;
+            }
+        }
         self
     }
 
     /// Layout type, stacked or evenly spaced.
     #[inline]
     pub fn layout(mut self, layout: RadioLayout) -> Self {
-        self.layout = layout;
+        match layout {
+            RadioLayout::Stacked => {
+                self.flex = Flex::Start;
+            }
+            RadioLayout::Spaced => {
+                self.flex = Flex::SpaceBetween;
+            }
+        }
+        self
+    }
+
+    /// Flex for laying out the radio items.
+    #[inline]
+    pub fn flex(mut self, flex: Flex) -> Self {
+        self.flex = flex;
+        self
+    }
+
+    /// Spacing between radio items.
+    #[inline]
+    pub fn spacing(mut self, spacing: u16) -> Self {
+        self.spacing = spacing;
         self
     }
 
@@ -421,295 +466,154 @@ where
         let block_size = block_size(&self.block);
         let check_len = self.check_len();
 
-        if self.layout == RadioLayout::Spaced {
-            let (max_width, max_height) = self
-                .items
-                .iter()
-                .map(|v| (v.width() as u16, v.height() as u16))
-                .reduce(|v, w| (max(v.0, w.0), max(v.1, w.1)))
-                .unwrap_or_default();
-            let n = self.items.len() as u16;
-            let spacing = n.saturating_sub(1);
+        let sum_width = self
+            .items //
+            .iter()
+            .map(|v| v.width() as u16)
+            .sum::<u16>();
+        let max_height = self
+            .items
+            .iter()
+            .map(|v| v.height() as u16)
+            .max()
+            .unwrap_or_default();
 
-            Size::new(
-                n * (check_len + 1 + max_width) + spacing + block_size.width,
-                max_height + block_size.height,
-            )
-        } else {
-            let sum_width = self
-                .items //
-                .iter()
-                .map(|v| v.width() as u16)
-                .sum::<u16>();
-            let max_height = self
-                .items
-                .iter()
-                .map(|v| v.height() as u16)
-                .max()
-                .unwrap_or_default();
+        let n = self.items.len() as u16;
+        let spacing = n.saturating_sub(1) * self.spacing;
 
-            let n = self.items.len() as u16;
-            let spacing = n.saturating_sub(1);
-
-            Size::new(
-                n * (check_len + 1) + sum_width + spacing + block_size.width,
-                max_height + block_size.height,
-            )
-        }
+        Size::new(
+            n * (check_len + 1) + sum_width + spacing + block_size.width,
+            max_height + block_size.height,
+        )
     }
 
     fn vertical_size(&self) -> Size {
         let block_size = block_size(&self.block);
         let check_len = self.check_len();
 
-        if self.layout == RadioLayout::Spaced {
-            let (max_width, max_height) = self
-                .items
-                .iter()
-                .map(|v| (v.width() as u16, v.height() as u16))
-                .reduce(|v, w| (max(v.0, w.0), max(v.1, w.1)))
-                .unwrap_or_default();
+        let max_width = self
+            .items
+            .iter()
+            .map(|v| v.width() as u16)
+            .max()
+            .unwrap_or_default();
 
-            let n = self.items.len() as u16;
-
-            Size::new(
-                check_len + 1 + max_width + block_size.width,
-                n * max_height + block_size.height,
-            )
-        } else {
-            let max_width = self
-                .items
-                .iter()
-                .map(|v| v.width() as u16)
-                .max()
-                .unwrap_or_default();
-
-            let sum_height = self
-                .items //
-                .iter()
-                .map(|v| v.height() as u16)
-                .sum::<u16>();
-
-            Size::new(
-                check_len + 1 + max_width + block_size.width,
-                sum_height + block_size.height,
-            )
-        }
-    }
-
-    fn horizontal_spaced_layout(&self, area: Rect, state: &mut RadioState<T>) {
-        state.inner = self.block.inner_if_some(area);
+        let sum_height = self
+            .items //
+            .iter()
+            .map(|v| v.height() as u16)
+            .sum::<u16>();
 
         let n = self.items.len() as u16;
-        let check_len = self.check_len();
-        let continue_len = self.continue_str.width() as u16;
-        let text_width = if n == 0 {
-            0
-        } else {
-            let width = state.inner.width;
-            let per_item = width.saturating_sub(n * check_len) / n;
-            let with_spacing = per_item.saturating_sub(1);
-            max(5, with_spacing)
-        };
-        let item_width = text_width + check_len + 1;
+        let spacing = n.saturating_sub(1) * self.spacing;
 
-        state.continue_area = Rect::new(
-            state.inner.right().saturating_sub(continue_len), //
-            state.inner.y,
-            continue_len,
-            1,
+        Size::new(
+            check_len + 1 + max_width + block_size.width,
+            sum_height + spacing + block_size.height,
         )
-        .intersection(state.inner);
-
-        state.check_areas.clear();
-        state.text_areas.clear();
-
-        let mut need_continue = false;
-        for (i, item) in self.items.iter().enumerate() {
-            let i = i as u16;
-
-            state.check_areas.push(
-                Rect::new(
-                    state.inner.x + (i * item_width),
-                    state.inner.y,
-                    check_len,
-                    item.height() as u16,
-                )
-                .intersection(state.inner),
-            );
-
-            state.text_areas.push(
-                Rect::new(
-                    state.inner.x + (i * item_width) + check_len + 1,
-                    state.inner.y,
-                    text_width,
-                    item.height() as u16,
-                )
-                .intersection(state.inner),
-            );
-
-            need_continue = state.text_areas.last().expect("area").is_empty()
-        }
-
-        if !need_continue {
-            state.continue_area = Rect::new(state.inner.x, state.inner.y, 0, 0);
-        }
     }
 
-    fn horizontal_stack_layout(&self, area: Rect, state: &mut RadioState<T>) {
+    fn horizontal_layout(&self, area: Rect, state: &mut RadioState<T>) {
         state.inner = self.block.inner_if_some(area);
 
         let check_len = self.check_len();
         let continue_len = self.continue_str.width() as u16;
 
+        let mut constraints = Vec::new();
+        for item in &self.items {
+            constraints.push(Constraint::Length(check_len + 1 + item.width() as u16));
+        }
+        let layout = Layout::horizontal(constraints)
+            .flex(self.flex)
+            .spacing(self.spacing)
+            .split(state.inner);
+
         state.check_areas.clear();
         state.text_areas.clear();
 
-        let mut x = state.inner.x;
-
-        state.continue_area = Rect::new(
-            state.inner.right().saturating_sub(continue_len), //
-            state.inner.y,
-            continue_len,
-            1,
-        )
-        .intersection(state.inner);
-
         let mut need_continue = false;
-        for item in self.items.iter() {
-            state.check_areas.push(
-                Rect::new(
-                    x, //
-                    state.inner.y,
-                    check_len,
-                    item.height() as u16,
-                )
-                .intersection(state.inner),
-            );
+        for item in layout.iter() {
+            state.check_areas.push(Rect::new(
+                item.x, //
+                item.y,
+                check_len,
+                item.height,
+            ));
 
-            x += check_len + 1;
+            state.text_areas.push(Rect::new(
+                item.x + check_len + 1,
+                item.y,
+                item.width.saturating_sub(check_len + 1),
+                item.height,
+            ));
 
-            state.text_areas.push(
-                Rect::new(
-                    x, //
-                    state.inner.y,
-                    item.width() as u16,
-                    item.height() as u16,
-                )
-                .intersection(state.inner),
-            );
-
-            x += item.width() as u16 + 1;
-
-            need_continue = state.text_areas.last().expect("area").is_empty()
+            need_continue = item.width.saturating_sub(check_len + 1) == 0;
         }
 
-        if !need_continue {
-            state.continue_area = Rect::new(state.inner.x, state.inner.y, 0, 0);
-        }
-    }
-
-    fn vertical_spaced_layout(&self, area: Rect, state: &mut RadioState<T>) {
-        state.inner = self.block.inner_if_some(area);
-
-        let check_len = self.check_len();
-        let n = self.items.len() as u16;
-
-        let text_height = if n == 0 {
-            0
+        if need_continue {
+            state.continue_area = Rect::new(
+                state.inner.right().saturating_sub(continue_len), //
+                state.inner.y,
+                continue_len,
+                1,
+            )
+            .intersection(state.inner);
         } else {
-            max(1, state.inner.height / n)
-        };
-
-        state.continue_area = Rect::new(
-            state.inner.x,
-            state.inner.bottom().saturating_sub(1),
-            state.inner.width.saturating_sub(2),
-            1,
-        )
-        .intersection(state.inner);
-
-        state.check_areas.clear();
-        state.text_areas.clear();
-
-        let mut need_continue = false;
-        for (i, item) in self.items.iter().enumerate() {
-            let i = i as u16;
-
-            state.check_areas.push(
-                Rect::new(
-                    state.inner.x,
-                    state.inner.y + (i * text_height),
-                    check_len,
-                    text_height,
-                )
-                .intersection(state.inner),
-            );
-
-            state.text_areas.push(
-                Rect::new(
-                    state.inner.x + check_len + 1,
-                    state.inner.y + (i * text_height),
-                    item.width() as u16,
-                    text_height,
-                )
-                .intersection(state.inner),
-            );
-
-            need_continue = state.text_areas.last().expect("area").is_empty()
-        }
-
-        if !need_continue {
             state.continue_area = Rect::new(state.inner.x, state.inner.y, 0, 0);
         }
     }
 
-    fn vertical_stack_layout(&self, area: Rect, state: &mut RadioState<T>) {
+    fn vertical_layout(&self, area: Rect, state: &mut RadioState<T>) {
         state.inner = self.block.inner_if_some(area);
 
         let check_len = self.check_len();
 
-        state.continue_area = Rect::new(
-            state.inner.x,
-            state.inner.bottom().saturating_sub(1),
-            state.inner.width.saturating_sub(2),
-            1,
-        )
-        .intersection(state.inner);
+        let mut constraints = Vec::new();
+        for item in &self.items {
+            constraints.push(Constraint::Length(item.height() as u16));
+        }
+        let layout = Layout::vertical(constraints)
+            .flex(self.flex)
+            .spacing(self.spacing)
+            .split(state.inner);
 
         state.check_areas.clear();
         state.text_areas.clear();
 
         let mut need_continue = false;
-        let mut y = state.inner.y;
-        for item in self.items.iter() {
-            state.check_areas.push(
-                Rect::new(
-                    state.inner.x, //
-                    y,
-                    check_len,
-                    item.height() as u16,
-                )
-                .intersection(state.inner),
-            );
+        for item in layout.iter() {
+            state.check_areas.push(Rect::new(
+                item.x, //
+                item.y,
+                check_len,
+                item.height,
+            ));
 
-            state.text_areas.push(
-                Rect::new(
-                    state.inner.x + check_len + 1,
-                    y,
-                    item.width() as u16,
-                    item.height() as u16,
-                )
-                .intersection(state.inner),
-            );
+            state.text_areas.push(Rect::new(
+                item.x + 1 + check_len,
+                item.y,
+                item.width.saturating_sub(check_len + 1),
+                item.height,
+            ));
 
-            y += item.height() as u16;
-
-            need_continue = state.text_areas.last().expect("area").is_empty()
+            need_continue = item.height == 0;
         }
 
-        if !need_continue {
-            state.continue_area = Rect::new(state.inner.x, state.inner.y, 0, 0);
+        if need_continue {
+            state.continue_area = Rect::new(
+                state.inner.x,
+                state.inner.bottom().saturating_sub(1),
+                state.inner.width.saturating_sub(2),
+                1,
+            )
+            .intersection(state.inner);
+        } else {
+            state.continue_area = Rect::new(
+                state.inner.x, //
+                state.inner.y,
+                0,
+                0,
+            );
         }
     }
 }
@@ -723,19 +627,10 @@ where
     fn render(self, area: Rect, buf: &mut Buffer, state: &mut Self::State) {
         state.area = area;
 
-        match (self.direction, self.layout) {
-            (Direction::Horizontal, RadioLayout::Stacked) => {
-                self.horizontal_stack_layout(area, state);
-            }
-            (Direction::Horizontal, RadioLayout::Spaced) => {
-                self.horizontal_spaced_layout(area, state);
-            }
-            (Direction::Vertical, RadioLayout::Stacked) => {
-                self.vertical_stack_layout(area, state);
-            }
-            (Direction::Vertical, RadioLayout::Spaced) => {
-                self.vertical_spaced_layout(area, state);
-            }
+        if let Direction::Horizontal = self.direction {
+            self.horizontal_layout(area, state);
+        } else {
+            self.vertical_layout(area, state);
         }
 
         state.core.set_values(self.values);

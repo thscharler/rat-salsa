@@ -19,8 +19,8 @@ fn main() -> Result<(), anyhow::Error> {
     setup_logging()?;
 
     let mut state = State {
-        layout: Default::default(),
-        direction: Default::default(),
+        flex: Flex::Start,
+        direction: Direction::Horizontal,
         c1: RadioState::named("c1"),
         c2: RadioState::named("c2"),
         c3: RadioState::named("c3"),
@@ -31,7 +31,7 @@ fn main() -> Result<(), anyhow::Error> {
 }
 
 struct State {
-    layout: RadioLayout,
+    flex: Flex,
     direction: Direction,
 
     c1: RadioState<&'static str>,
@@ -79,7 +79,7 @@ fn render(
     Radio::new()
         .styles(ctx.theme.style(WidgetStyle::RADIO))
         .direction(state.direction)
-        .layout(state.layout)
+        .flex(state.flex)
         .item("C", "🥕Carrots")
         .item("P", "🥔Potatoes")
         .item("O", "🧅Onions")
@@ -89,7 +89,7 @@ fn render(
     Radio::new()
         .styles(ctx.theme.style(WidgetStyle::RADIO))
         .direction(state.direction)
-        .layout(state.layout)
+        .flex(state.flex)
         .item(0, "wine")
         .item(1, "beer")
         .item(2, "water")
@@ -98,7 +98,7 @@ fn render(
     Radio::new()
         .styles(ctx.theme.style(WidgetStyle::RADIO))
         .direction(state.direction)
-        .layout(state.layout)
+        .flex(state.flex)
         .item(0, "red")
         .item(1, "blue")
         .item(2, "green")
@@ -136,10 +136,27 @@ fn event(
     ctx.focus_outcome = focus.handle(event, Regular);
 
     try_flow!(match event {
-        ct_event!(keycode press SHIFT-F(2)) | ct_event!(keycode press F(2)) => {
-            state.layout = match state.layout {
-                RadioLayout::Stacked => RadioLayout::Spaced,
-                RadioLayout::Spaced => RadioLayout::Stacked,
+        ct_event!(keycode press F(2)) => {
+            state.flex = match state.flex {
+                Flex::Start => Flex::End,
+                Flex::End => Flex::Center,
+                Flex::Center => Flex::SpaceBetween,
+                Flex::SpaceBetween => Flex::SpaceEvenly,
+                Flex::SpaceEvenly => Flex::SpaceAround,
+                Flex::SpaceAround => Flex::Start,
+                _ => Flex::Start,
+            };
+            Outcome::Changed
+        }
+        ct_event!(keycode press SHIFT-F(2)) => {
+            state.flex = match state.flex {
+                Flex::Start => Flex::SpaceAround,
+                Flex::End => Flex::Start,
+                Flex::Center => Flex::End,
+                Flex::SpaceBetween => Flex::Center,
+                Flex::SpaceEvenly => Flex::SpaceBetween,
+                Flex::SpaceAround => Flex::SpaceEvenly,
+                _ => Flex::Start,
             };
             Outcome::Changed
         }
