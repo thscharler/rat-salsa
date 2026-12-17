@@ -55,7 +55,6 @@ use ratatui_core::widgets::Widget;
 use ratatui_crossterm::crossterm::event::Event;
 use ratatui_widgets::block::{Block, BlockExt};
 use std::cmp::max;
-use unicode_segmentation::UnicodeSegmentation;
 
 /// How will the radio items fill the given area.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
@@ -289,13 +288,16 @@ where
             self.focus_style = styles.focus;
         }
         if styles.select.is_some() {
-            self.select_style = styles.focus;
+            self.select_style = styles.select;
         }
         if let Some(true_str) = styles.true_str {
             self.true_str = true_str;
         }
         if let Some(false_str) = styles.false_str {
             self.false_str = false_str;
+        }
+        if let Some(continue_str) = styles.continue_str {
+            self.continue_str = continue_str;
         }
         self
     }
@@ -413,8 +415,8 @@ where
     /// Length of the check
     fn check_len(&self) -> u16 {
         max(
-            self.true_str.content.graphemes(true).count(),
-            self.false_str.content.graphemes(true).count(),
+            unicode_display_width::width(&self.true_str.content),
+            unicode_display_width::width(&self.false_str.content),
         ) as u16
     }
 
@@ -507,10 +509,14 @@ where
         let continue_len = self.continue_str.width() as u16;
         let n = self.items.len() as u16;
 
-        let text_width = max(
-            7,
-            (state.inner.width.saturating_sub(n * check_len) / n).saturating_sub(1),
-        );
+        let text_width = if n == 0 {
+            0
+        } else {
+            max(
+                7,
+                (state.inner.width.saturating_sub(n * check_len) / n).saturating_sub(1),
+            )
+        };
         let item_width = text_width + check_len + 1;
 
         state.continue_area = Rect::new(
@@ -632,7 +638,11 @@ where
         let check_len = self.check_len();
         let n = self.items.len() as u16;
 
-        let text_height = max(1, state.inner.height / n);
+        let text_height = if n == 0 {
+            0
+        } else {
+            max(1, state.inner.height / n)
+        };
 
         state.continue_area = Rect::new(
             state.inner.x + 2,
