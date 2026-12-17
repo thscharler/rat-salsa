@@ -506,7 +506,7 @@ impl<Selection: TableSelection> TableState<Selection> {
     pub fn scroll_to_row(&mut self, mut pos: usize) -> bool {
         if pos >= self.rows {
             false
-        } else if self.table_area.is_empty() {
+        } else if self.inner.is_empty() {
             self.set_row_offset(pos)
         } else if let RowHeights::Uniform(row_height) = &self.row_heights {
             if *row_height == 0 {
@@ -515,7 +515,7 @@ impl<Selection: TableSelection> TableState<Selection> {
                 let page_len = self.table_area.height.div_ceil(*row_height as u16) as usize;
                 if pos >= self.row_offset().saturating_add(page_len - 1) {
                     let new_offset = pos.saturating_sub(page_len - 1);
-                    if *row_height as u16 >= self.inner.height {
+                    if *row_height as u16 >= self.table_area.height {
                         self.set_row_offset(pos)
                     } else if page_len as u16 * (*row_height) as u16 > self.table_area.height {
                         self.set_row_offset(new_offset.saturating_add(1))
@@ -529,7 +529,11 @@ impl<Selection: TableSelection> TableState<Selection> {
                 }
             }
         } else if let RowHeights::Varying(row_heights) = &self.row_heights {
-            if pos >= self.row_offset().saturating_add(self.page_len() - 1) {
+            if pos
+                >= self
+                    .row_offset()
+                    .saturating_add(self.page_len().saturating_sub(1))
+            {
                 if pos >= row_heights.len() {
                     self.set_row_offset(pos)
                 } else {
