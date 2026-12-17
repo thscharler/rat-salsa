@@ -29,9 +29,10 @@ use ratatui_crossterm::crossterm::event::Event;
 use ratatui_widgets::block::Block;
 use ratatui_widgets::list::ListDirection;
 use ratatui_widgets::table::HighlightSpacing;
-use std::cmp::{max, min};
+use std::cmp::min;
 use std::collections::HashSet;
 use std::marker::PhantomData;
+use std::mem;
 
 /// Trait for list-selection.
 pub trait ListSelection {
@@ -62,13 +63,21 @@ pub trait ListSelection {
     fn items_removed(&mut self, pos: usize, n: usize, rows: usize) {}
 }
 
+#[derive(Debug, Clone)]
+enum ListData<'a> {
+    Empty,
+    RowHeights(Vec<u8>),
+    Plain(usize, u8),
+    Data(Vec<ListItem<'a>>),
+}
+
 /// List widget.
 ///
 /// Fully compatible with ratatui List.
 /// Adds Scroll, selection models, and event-handling.
 #[derive(Debug, Default, Clone)]
 pub struct List<'a, Selection = RowSelection> {
-    items: Vec<ListItem<'a>>,
+    items: ListData<'a>,
 
     style: Style,
     block: Option<Block<'a>>,
@@ -87,7 +96,7 @@ pub struct List<'a, Selection = RowSelection> {
     _phantom: PhantomData<Selection>,
 }
 
-#[derive(Debug, Clone, Eq, PartialEq, Hash)]
+#[derive(Debug, Default, Clone, Eq, PartialEq, Hash)]
 pub struct ListItem<'a> {
     pub(crate) content: Text<'a>,
     pub(crate) style: Style,
@@ -212,9 +221,12 @@ pub struct ListState<Selection = RowSelection> {
     /// Area inside the block.
     /// __readonly__. renewed for each render.
     pub inner: Rect,
-    /// Areas for the rendered items.
+    /// Areas for the rows, including highlight markers.
     /// __readonly__. renewed for each render.
     pub row_areas: Vec<Rect>,
+    /// Areas for the rendered data, excluding highlight markers.
+    /// __readonly__. renewed for each render.
+    pub widget_areas: Vec<Rect>,
     /// Row heights for all list rows.
     /// __readonly__. renewed for each render.
     pub row_heights: RowHeights,
@@ -244,6 +256,98 @@ pub struct ListState<Selection = RowSelection> {
     pub mouse: MouseFlags,
 
     pub non_exhaustive: NonExhaustive,
+}
+
+impl Default for ListData<'_> {
+    fn default() -> Self {
+        Self::Empty
+    }
+}
+
+impl<'a> ListData<'a> {
+    fn into_iter(self) -> ListDataIter<'a> {
+        ListDataIter { n: 0, data: self }
+    }
+
+    fn rev_iter(&'a self) -> RevListDataIter<'a> {
+        RevListDataIter {
+            n: match self {
+                ListData::Empty => 0,
+                ListData::RowHeights(v) => v.len(),
+                ListData::Plain(n, _) => *n,
+                ListData::Data(v) => v.len(),
+            },
+            data: self,
+        }
+    }
+}
+
+struct ListDataIter<'a> {
+    n: usize,
+    data: ListData<'a>,
+}
+
+impl<'a> Iterator for ListDataIter<'a> {
+    type Item = (Option<ListItem<'a>>, u8);
+
+    fn next(&mut self) -> Option<Self::Item> {
+        let (r, n) = match &mut self.data {
+            ListData::Empty => (None, self.n),
+            ListData::RowHeights(v) => {
+                if let Some(a) = v.get(self.n) {
+                    (Some((None, *a)), self.n + 1)
+                } else {
+                    (None, self.n)
+                }
+            }
+            ListData::Plain(n, row_height) => {
+                if self.n < *n {
+                    (Some((None, *row_height)), self.n + 1)
+                } else {
+                    (None, self.n)
+                }
+            }
+            ListData::Data(v) => {
+                if let Some(a) = v.get_mut(self.n) {
+                    let a = mem::take(a);
+                    let h = u8::try_from(a.height()).unwrap_or(u8::MAX);
+                    (Some((Some(a), h)), self.n + 1)
+                } else {
+                    (None, self.n)
+                }
+            }
+        };
+        self.n = n;
+        r
+    }
+}
+
+struct RevListDataIter<'a> {
+    n: usize,
+    data: &'a ListData<'a>,
+}
+
+impl<'a> Iterator for RevListDataIter<'a> {
+    type Item = u8;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        if self.n == 0 {
+            return None;
+        }
+
+        self.n -= 1;
+
+        match self.data {
+            ListData::Empty => unreachable!(),
+            ListData::RowHeights(v) => Some(v[self.n]),
+            ListData::Plain(_, row_height) => Some(*row_height),
+            ListData::Data(v) => {
+                let a = &v[self.n];
+                let h = u8::try_from(a.height()).unwrap_or(u8::MAX);
+                Some(h)
+            }
+        }
+    }
 }
 
 impl Default for ListStyle {
@@ -315,9 +419,9 @@ impl<'a, Selection> List<'a, Selection> {
         let items = items.into_iter().map(|v| v.into()).collect();
 
         Self {
-            block: None,
-            scroll: None,
-            items,
+            block: Default::default(),
+            scroll: Default::default(),
+            items: ListData::Data(items),
             style: Default::default(),
             select_style: Default::default(),
             focus_style: Default::default(),
@@ -326,20 +430,63 @@ impl<'a, Selection> List<'a, Selection> {
             highlight_symbol: Default::default(),
             repeat_highlight_symbol: Default::default(),
             highlight_style: Default::default(),
-            scroll_padding: 0,
+            scroll_padding: Default::default(),
             varying_heights: Default::default(),
             _phantom: Default::default(),
         }
     }
 
-    /// Set items.
+    /// Set only the number of items for the list, doesn't render
+    /// any content. Uses a default row-height 1 for the layout
+    /// calculations.
+    ///
+    /// This overwrites anything set with [items](Self::items) or
+    /// [item_heights](Self::items_heights)
+    pub fn rows(mut self, n: usize) -> Self {
+        self.items = match self.items {
+            ListData::Plain(_, row_height) => ListData::Plain(n, row_height),
+            _ => ListData::Plain(n, 1),
+        };
+        self
+    }
+
+    /// Sets the row-height for a list defined with [rows](Self::rows).
+    ///
+    /// This call is ignored for any other variant.
+    pub fn row_height(mut self, row_height: u8) -> Self {
+        self.items = match self.items {
+            ListData::Empty => ListData::Plain(0, row_height),
+            ListData::Plain(n, _) => ListData::Plain(n, row_height),
+            v => v,
+        };
+        self
+    }
+
+    /// Set only the heights for each individual list-item, doesn't
+    /// render any content.
+    ///
+    /// This overwrites anything set with [items](Self::items) or
+    /// [rows](Self::rows)
+    pub fn items_heights<T>(mut self, items: T) -> Self
+    where
+        T: IntoIterator<Item = u8>,
+    {
+        let items = items.into_iter();
+        self.items = ListData::RowHeights(items.collect());
+        self
+    }
+
+    /// Set items and renders the list-items.
+    ///
+    /// This overwrites anything set with [item_heights](Self::items_heights) or
+    /// [rows](Self::rows)
     pub fn items<T>(mut self, items: T) -> Self
     where
         T: IntoIterator,
         T::Item: Into<ListItem<'a>>,
     {
         let items = items.into_iter().map(|v| v.into()).collect();
-        self.items = items;
+        self.items = ListData::Data(items);
         self
     }
 
@@ -521,31 +668,86 @@ impl<'a, Selection> List<'a, Selection> {
     /// Number of items.
     #[inline]
     pub fn len(&self) -> usize {
-        self.items.len()
+        match &self.items {
+            ListData::Empty => 0,
+            ListData::RowHeights(v) => v.len(),
+            ListData::Plain(n, _) => *n,
+            ListData::Data(v) => v.len(),
+        }
     }
 
     /// Empty?
     #[inline]
     pub fn is_empty(&self) -> bool {
-        self.items.is_empty()
+        match &self.items {
+            ListData::Empty => true,
+            ListData::RowHeights(v) => v.is_empty(),
+            ListData::Plain(n, _) => *n == 0,
+            ListData::Data(v) => v.is_empty(),
+        }
     }
 
     /// Inherent width
     pub fn width(&self) -> u16 {
-        let mut width = 0;
-        for item in &self.items {
-            width = max(width, item.width() as u16);
-        }
-        width
+        let sa = ScrollArea::new()
+            .block(self.block.as_ref())
+            .h_scroll(None)
+            .v_scroll(self.scroll.as_ref());
+        let block_padding = sa.padding();
+
+        let is_highlight = match self.highlight_spacing {
+            HighlightSpacing::Always => true,
+            HighlightSpacing::WhenSelected => true,
+            HighlightSpacing::Never => false,
+        };
+        let highlight_width = if let Some(highlight_symbol) = &self.highlight_symbol
+            && is_highlight
+        {
+            highlight_symbol.width() as u16
+        } else {
+            0
+        };
+
+        let item_width = match &self.items {
+            ListData::Empty => 0,
+            ListData::RowHeights(_) => 0,
+            ListData::Plain(_, _) => 0,
+            ListData::Data(v) => {
+                u16::try_from(v.iter().map(|v| v.width()).max().unwrap_or(0)).unwrap_or(u16::MAX)
+            }
+        };
+
+        highlight_width + item_width + block_padding.left + block_padding.right
     }
 
     /// Inherent height
     pub fn height(&self) -> u16 {
-        let mut height = 0u16;
-        for item in &self.items {
-            height = height.saturating_add(u8::try_from(item.height()).unwrap_or(u8::MAX) as u16);
-        }
-        height
+        let sa = ScrollArea::new()
+            .block(self.block.as_ref())
+            .h_scroll(None)
+            .v_scroll(self.scroll.as_ref());
+        let block_padding = sa.padding();
+
+        let height = match &self.items {
+            ListData::Empty => 0,
+            ListData::RowHeights(v) => {
+                let s = v.iter().map(|v| (*v) as u32).sum::<u32>();
+                u16::try_from(s).unwrap_or(u16::MAX)
+            }
+            ListData::Plain(n, row_height) => {
+                u16::try_from((*n) * (*row_height) as usize).unwrap_or(u16::MAX)
+            }
+            ListData::Data(v) => {
+                let mut height = 0u16;
+                for item in v {
+                    height = height
+                        .saturating_add(u8::try_from(item.height()).unwrap_or(u8::MAX) as u16);
+                }
+                height
+            }
+        };
+
+        height + block_padding.top + block_padding.bottom
     }
 }
 
@@ -567,12 +769,17 @@ impl<Selection: ListSelection> StatefulWidget for List<'_, Selection> {
 }
 
 fn render_list<Selection: ListSelection>(
-    widget: List<'_, Selection>,
+    mut widget: List<'_, Selection>,
     area: Rect,
     buf: &mut Buffer,
     state: &mut ListState<Selection>,
 ) {
-    state.rows = widget.items.len();
+    state.rows = match &widget.items {
+        ListData::Empty => 0,
+        ListData::RowHeights(v) => v.len(),
+        ListData::Plain(n, _) => *n,
+        ListData::Data(v) => v.len(),
+    };
     state.area = area;
     state.selection.validate_rows(state.rows);
     state.scroll_padding = widget.scroll_padding;
@@ -592,8 +799,8 @@ fn render_list<Selection: ListSelection>(
     // max_offset
     let mut n = 0;
     let mut height = 0;
-    for item in widget.items.iter().rev() {
-        height += u8::try_from(item.height()).unwrap_or(u8::MAX) as u16;
+    for h in widget.items.rev_iter() {
+        height += h as u16;
         if n > 0 && height > state.inner.height {
             break;
         }
@@ -601,7 +808,7 @@ fn render_list<Selection: ListSelection>(
     }
     state.scroll.set_max_offset(state.rows.saturating_sub(n));
 
-    let (high_area, item_area) = layout_columns(&widget, state.inner, state);
+    let (high_layout, item_layout) = layout_columns(&widget, state.inner, state);
 
     let focus_style = widget.focus_style.unwrap_or(revert_style(widget.style));
     let select_style = widget
@@ -612,25 +819,23 @@ fn render_list<Selection: ListSelection>(
     } else {
         (widget.style, select_style)
     };
-    let high_style = if let Some(highlight_style) = widget.highlight_style {
-        style.patch(highlight_style)
-    } else {
-        style
-    };
-    let high_sym = if let Some(high_sym) = widget.highlight_symbol {
-        high_sym
-    } else {
-        Line::default()
-    };
 
     state.row_areas.clear();
+    state.widget_areas.clear();
     state.row_heights.clear();
     state.scroll.page_len = 0;
 
     // establish fixed height.
     if !widget.varying_heights {
-        if let Some(first) = widget.items.first() {
-            let row_height = u8::try_from(first.height()).unwrap_or(u8::MAX);
+        let row_height = match &widget.items {
+            ListData::Empty => Some(1),
+            ListData::RowHeights(v) => v.first().copied(),
+            ListData::Plain(_, row_height) => Some(*row_height),
+            ListData::Data(v) => v
+                .first()
+                .map(|v| u8::try_from(v.height()).unwrap_or(u8::MAX)),
+        };
+        if let Some(row_height) = row_height {
             state.row_heights.push(row_height, widget.varying_heights);
         } else {
             state.row_heights.push(1, widget.varying_heights);
@@ -639,71 +844,86 @@ fn render_list<Selection: ListSelection>(
 
     if widget.direction == ListDirection::TopToBottom {
         let mut row_y = state.inner.y;
-        for (row, item) in widget.items.into_iter().enumerate() {
-            let row_height = if widget.varying_heights {
-                let row_height = u8::try_from(item.height()).unwrap_or(u8::MAX);
+        let items = mem::replace(&mut widget.items, ListData::Empty);
+        for (row, (item, row_height)) in items.into_iter().enumerate() {
+            if widget.varying_heights {
                 state.row_heights.push(row_height, widget.varying_heights);
-                row_height as u16
-            } else {
-                state.height_at(row)
             };
 
             if row < state.offset() || row_y >= state.inner.bottom() {
                 continue;
             }
 
-            let row_area = Rect::new(state.inner.x, row_y, state.inner.width, row_height)
-                .intersection(state.inner);
+            let row_area = Rect::new(
+                state.inner.x, //
+                row_y,
+                state.inner.width,
+                row_height as u16,
+            )
+            .intersection(state.inner);
+
+            let item_area = Rect::new(
+                state.inner.x + item_layout.x,
+                row_y,
+                item_layout.width,
+                row_height as u16,
+            )
+            .intersection(state.inner);
 
             state.row_areas.push(row_area);
+            state.widget_areas.push(item_area);
             state.scroll.page_len += 1;
 
-            let style = if state.selection.is_selected(row) {
-                style.patch(select_style).patch(item.style)
-            } else {
-                style.patch(item.style)
-            };
-            buf.set_style(row_area, style);
-            buf.set_style(row_area, item.content.style);
+            render_highlight(
+                &widget,
+                Rect::new(
+                    state.inner.x + high_layout.x,
+                    row_y,
+                    high_layout.width,
+                    row_height as u16,
+                )
+                .intersection(state.inner),
+                buf,
+                state,
+                row,
+            );
 
-            for mut line in item.content.lines.into_iter().take(u8::MAX as usize) {
-                if row_y >= state.inner.bottom() {
-                    break;
-                }
+            if let Some(item) = item {
+                let style = if state.selection.is_selected(row) {
+                    style.patch(select_style).patch(item.style)
+                } else {
+                    style.patch(item.style)
+                };
+                buf.set_style(row_area, style);
+                buf.set_style(row_area, item.content.style);
 
-                line.alignment = line.alignment.or(item.content.alignment);
-                line.render(
-                    Rect::new(row_area.x + item_area.x, row_y, item_area.width, 1),
-                    buf,
-                );
-
-                row_y += 1;
-            }
-
-            if state.selection.is_selected(row) {
-                for yy in row_area.y..row_area.bottom() {
-                    let high_area = Rect::new(
-                        row_area.x + high_area.x, //
-                        yy,
-                        high_area.width,
-                        1,
-                    );
-                    if widget.repeat_highlight_symbol || yy == row_area.y {
-                        buf.set_style(high_area, high_style);
-                        (&high_sym).render(high_area, buf);
+                for mut line in item.content.lines.into_iter().take(u8::MAX as usize) {
+                    if row_y >= state.inner.bottom() {
+                        break;
                     }
+
+                    line.alignment = line.alignment.or(item.content.alignment);
+                    line.render(Rect::new(item_area.x, row_y, item_area.width, 1), buf);
+
+                    row_y += 1;
                 }
+            } else {
+                row_y += item_area.height;
+
+                let style = if state.selection.is_selected(row) {
+                    style.patch(select_style)
+                } else {
+                    style
+                };
+                buf.set_style(item_area, style);
             }
         }
     } else if widget.direction == ListDirection::BottomToTop {
         let mut row_y = state.inner.bottom();
-        for (row, item) in widget.items.into_iter().enumerate() {
-            let row_height = if widget.varying_heights {
-                let row_height = u8::try_from(item.height()).unwrap_or(u8::MAX);
+        let items = mem::replace(&mut widget.items, ListData::Empty);
+        for (row, (item, row_height)) in items.into_iter().enumerate() {
+            if widget.varying_heights {
                 state.row_heights.push(row_height, widget.varying_heights);
-                row_height as u16
-            } else {
-                state.height_at(row)
             };
 
             if row < state.offset() || row_y <= state.inner.y {
@@ -712,51 +932,99 @@ fn render_list<Selection: ListSelection>(
 
             let row_area = Rect::new(
                 state.inner.x,
-                row_y.saturating_sub(row_height),
+                row_y.saturating_sub(row_height as u16),
                 state.inner.width,
-                row_height,
+                row_height as u16,
+            )
+            .intersection(state.inner);
+
+            let item_area = Rect::new(
+                state.inner.x + item_layout.x,
+                row_y.saturating_sub(row_height as u16),
+                item_layout.width,
+                row_height as u16,
             )
             .intersection(state.inner);
 
             state.row_areas.push(row_area);
+            state.widget_areas.push(item_area);
             state.scroll.page_len += 1;
 
-            let style = if state.selection.is_selected(row) {
-                style.patch(select_style).patch(item.style)
-            } else {
-                style.patch(item.style)
-            };
-            buf.set_style(row_area, style);
-            buf.set_style(row_area, item.content.style);
+            render_highlight(
+                &widget,
+                Rect::new(
+                    state.inner.x + high_layout.x,
+                    row_y.saturating_sub(row_height as u16),
+                    high_layout.width,
+                    row_height as u16,
+                )
+                .intersection(state.inner),
+                buf,
+                state,
+                row,
+            );
 
-            // render line-wise from bottom to top and clip at the top.
-            for mut line in item.content.lines.into_iter().rev().take(u8::MAX as usize) {
-                if row_y <= state.inner.y {
-                    break;
-                }
-                row_y -= 1;
+            if let Some(item) = item {
+                let style = if state.selection.is_selected(row) {
+                    style.patch(select_style).patch(item.style)
+                } else {
+                    style.patch(item.style)
+                };
+                buf.set_style(row_area, style);
+                buf.set_style(row_area, item.content.style);
 
-                line.alignment = line.alignment.or(item.content.alignment);
-                line.render(
-                    Rect::new(row_area.x + item_area.x, row_y, item_area.width, 1),
-                    buf,
-                );
-            }
-
-            if state.selection.is_selected(row) {
-                for yy in row_area.y..row_area.bottom() {
-                    let high_area = Rect::new(
-                        row_area.x + high_area.x, //
-                        yy,
-                        high_area.width,
-                        1,
-                    );
-                    if widget.repeat_highlight_symbol || yy == row_area.y {
-                        buf.set_style(high_area, high_style);
-                        (&high_sym).render(high_area, buf);
+                // render line-wise from bottom to top and clip at the top.
+                for mut line in item.content.lines.into_iter().rev().take(u8::MAX as usize) {
+                    if row_y <= state.inner.y {
+                        break;
                     }
+                    row_y -= 1;
+
+                    line.alignment = line.alignment.or(item.content.alignment);
+                    line.render(Rect::new(item_area.x, row_y, item_area.width, 1), buf);
                 }
+            } else {
+                row_y -= item_area.height;
+
+                let style = if state.selection.is_selected(row) {
+                    style.patch(select_style)
+                } else {
+                    style
+                };
+                buf.set_style(item_area, style);
             }
+        }
+    }
+}
+
+fn render_highlight<Selection: ListSelection>(
+    widget: &List<'_, Selection>,
+    area: Rect,
+    buf: &mut Buffer,
+    state: &mut ListState<Selection>,
+    row: usize,
+) {
+    if state.selection.is_selected(row) && area.width > 0 {
+        let high_style = if let Some(highlight_style) = widget.highlight_style {
+            widget.style.patch(highlight_style)
+        } else {
+            widget.style
+        };
+        let high_sym = if let Some(high_sym) = &widget.highlight_symbol {
+            high_sym
+        } else {
+            &Line::default()
+        };
+
+        buf.set_style(area, high_style);
+
+        if widget.repeat_highlight_symbol {
+            for yy in area.y..area.bottom() {
+                let high_row = Rect::new(area.x, yy, area.width, 1);
+                high_sym.render(high_row, buf);
+            }
+        } else {
+            high_sym.render(area, buf);
         }
     }
 }
@@ -818,6 +1086,7 @@ impl<Selection: Default> Default for ListState<Selection> {
             area: Default::default(),
             inner: Default::default(),
             row_areas: Default::default(),
+            widget_areas: Default::default(),
             row_heights: Default::default(),
             scroll_padding: Default::default(),
             direction: Default::default(),
@@ -837,6 +1106,7 @@ impl<Selection: Clone> Clone for ListState<Selection> {
             area: self.area,
             inner: self.inner,
             row_areas: self.row_areas.clone(),
+            widget_areas: self.widget_areas.clone(),
             row_heights: self.row_heights.clone(),
             scroll_padding: self.scroll_padding,
             direction: self.direction,
@@ -855,6 +1125,7 @@ impl<Selection> RelocatableState for ListState<Selection> {
         self.area.relocate(shift, clip);
         self.inner.relocate(shift, clip);
         relocate_areas(self.row_areas.as_mut_slice(), shift, clip);
+        relocate_areas(self.widget_areas.as_mut_slice(), shift, clip);
         self.scroll.relocate(shift, clip);
     }
 }
@@ -1154,6 +1425,19 @@ impl<Selection: ListSelection> ListState<Selection> {
             None
         } else {
             Some(self.row_areas[row])
+        }
+    }
+
+    /// Returns the widget-area for the given row, if it is visible.
+    pub fn widget_area(&self, row: usize) -> Option<Rect> {
+        if row < self.scroll.offset() || row >= self.scroll.offset() + self.scroll.page_len() {
+            return None;
+        }
+        let row = row - self.scroll.offset;
+        if row >= self.widget_areas.len() {
+            None
+        } else {
+            Some(self.widget_areas[row])
         }
     }
 
