@@ -447,6 +447,7 @@ where
 
         if is_focused {
             match (self.direction, knob_repeat) {
+                (Direction::Horizontal, 0) => map_ref(&self.horizontal_knob, Cow::Borrowed("")),
                 (Direction::Horizontal, 1) => map_ref(&self.horizontal_knob, Cow::Borrowed(" | ")),
                 (Direction::Horizontal, 2) => {
                     map_ref(&self.horizontal_knob, Cow::Borrowed(" ╷ \n ╵ "))
@@ -471,6 +472,7 @@ where
                     map_ref(&self.horizontal_knob, Cow::Owned(tmp))
                 }
 
+                (Direction::Vertical, 0) => map_ref(&self.vertical_knob, Cow::Borrowed("")),
                 (Direction::Vertical, 1) => map_ref(&self.vertical_knob, Cow::Borrowed("─")),
                 (Direction::Vertical, 2) => map_ref(&self.vertical_knob, Cow::Borrowed("╶╴")),
                 (Direction::Vertical, 3) => map_ref(&self.vertical_knob, Cow::Borrowed("╶─╴")),
@@ -488,6 +490,7 @@ where
             }
         } else {
             match (self.direction, knob_repeat) {
+                (Direction::Horizontal, 0) => map_ref(&self.horizontal_knob, Cow::Borrowed("")),
                 (Direction::Horizontal, 1) => map_ref(&self.horizontal_knob, Cow::Borrowed("   ")),
                 (Direction::Horizontal, 2) => {
                     map_ref(&self.horizontal_knob, Cow::Borrowed("   \n   "))
@@ -512,6 +515,7 @@ where
                     map_ref(&self.horizontal_knob, Cow::Owned(tmp))
                 }
 
+                (Direction::Vertical, 0) => map_ref(&self.vertical_knob, Cow::Borrowed("")),
                 (Direction::Vertical, 1) => map_ref(&self.vertical_knob, Cow::Borrowed(" ")),
                 (Direction::Vertical, 2) => map_ref(&self.vertical_knob, Cow::Borrowed("  ")),
                 (Direction::Vertical, 3) => map_ref(&self.vertical_knob, Cow::Borrowed("   ")),
