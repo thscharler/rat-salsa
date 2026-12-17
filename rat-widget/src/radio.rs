@@ -41,7 +41,7 @@ use crate::_private::NonExhaustive;
 use crate::choice::core::ChoiceCore;
 use crate::event::RadioOutcome;
 use crate::text::HasScreenCursor;
-use crate::util::{block_size, fill_buf_area, revert_style, union_non_empty};
+use crate::util::{block_size, fill_buf_area, revert_style, union_all_non_empty, union_non_empty};
 use rat_event::util::{MouseFlags, item_at};
 use rat_event::{HandleEvent, MouseOnly, Regular, ct_event};
 use rat_focus::{FocusBuilder, FocusFlag, HasFocus};
@@ -131,9 +131,6 @@ where
     /// __read only__. renewed for each render.
     pub inner: Rect,
 
-    /// Area for the focus marker.
-    /// __read only__. renewed for each render.
-    pub marker_area: Rect,
     /// Area for a continue marker.
     /// This is displayed if not all items can be displayed.
     pub continue_area: Rect,
@@ -423,7 +420,6 @@ where
     fn horizontal_size(&self) -> Size {
         let block_size = block_size(&self.block);
         let check_len = self.check_len();
-        let marker_len = 2;
 
         if self.layout == RadioLayout::Spaced {
             let (max_width, max_height) = self
@@ -436,7 +432,7 @@ where
             let spacing = n.saturating_sub(1);
 
             Size::new(
-                marker_len + n * (check_len + 1 + max_width) + spacing + block_size.width,
+                n * (check_len + 1 + max_width) + spacing + block_size.width,
                 max_height + block_size.height,
             )
         } else {
@@ -456,7 +452,7 @@ where
             let spacing = n.saturating_sub(1);
 
             Size::new(
-                marker_len + n * (check_len + 1) + sum_width + spacing + block_size.width,
+                n * (check_len + 1) + sum_width + spacing + block_size.width,
                 max_height + block_size.height,
             )
         }
@@ -465,7 +461,6 @@ where
     fn vertical_size(&self) -> Size {
         let block_size = block_size(&self.block);
         let check_len = self.check_len();
-        let marker_len = 2;
 
         if self.layout == RadioLayout::Spaced {
             let (max_width, max_height) = self
@@ -478,7 +473,7 @@ where
             let n = self.items.len() as u16;
 
             Size::new(
-                marker_len + check_len + 1 + max_width + block_size.width,
+                check_len + 1 + max_width + block_size.width,
                 n * max_height + block_size.height,
             )
         } else {
@@ -496,7 +491,7 @@ where
                 .sum::<u16>();
 
             Size::new(
-                marker_len + check_len + 1 + max_width + block_size.width,
+                check_len + 1 + max_width + block_size.width,
                 sum_height + block_size.height,
             )
         }
@@ -511,7 +506,7 @@ where
         let text_width = if n == 0 {
             0
         } else {
-            let width = state.inner.width.saturating_sub(2); // subtract focus marker
+            let width = state.inner.width;
             let per_item = width.saturating_sub(n * check_len) / n;
             let with_spacing = per_item.saturating_sub(1);
             max(5, with_spacing)
@@ -526,14 +521,6 @@ where
         )
         .intersection(state.inner);
 
-        state.marker_area = Rect::new(
-            state.inner.x, //
-            state.inner.y,
-            1,
-            state.inner.height,
-        )
-        .intersection(state.inner);
-
         state.check_areas.clear();
         state.text_areas.clear();
 
@@ -543,7 +530,7 @@ where
 
             state.check_areas.push(
                 Rect::new(
-                    state.inner.x + 2 + (i * item_width),
+                    state.inner.x + (i * item_width),
                     state.inner.y,
                     check_len,
                     item.height() as u16,
@@ -553,7 +540,7 @@ where
 
             state.text_areas.push(
                 Rect::new(
-                    state.inner.x + 2 + (i * item_width) + check_len + 1,
+                    state.inner.x + (i * item_width) + check_len + 1,
                     state.inner.y,
                     text_width,
                     item.height() as u16,
@@ -587,15 +574,6 @@ where
             1,
         )
         .intersection(state.inner);
-
-        state.marker_area = Rect::new(
-            x, //
-            state.inner.y,
-            1,
-            state.inner.height,
-        )
-        .intersection(state.inner);
-        x += 2;
 
         let mut need_continue = false;
         for item in self.items.iter() {
@@ -644,18 +622,10 @@ where
         };
 
         state.continue_area = Rect::new(
-            state.inner.x + 2,
+            state.inner.x,
             state.inner.bottom().saturating_sub(1),
             state.inner.width.saturating_sub(2),
             1,
-        )
-        .intersection(state.inner);
-
-        state.marker_area = Rect::new(
-            state.inner.x, //
-            state.inner.y,
-            1,
-            state.inner.height,
         )
         .intersection(state.inner);
 
@@ -668,7 +638,7 @@ where
 
             state.check_areas.push(
                 Rect::new(
-                    state.inner.x + 2,
+                    state.inner.x,
                     state.inner.y + (i * text_height),
                     check_len,
                     text_height,
@@ -678,7 +648,7 @@ where
 
             state.text_areas.push(
                 Rect::new(
-                    state.inner.x + 2 + check_len + 1,
+                    state.inner.x + check_len + 1,
                     state.inner.y + (i * text_height),
                     item.width() as u16,
                     text_height,
@@ -700,18 +670,10 @@ where
         let check_len = self.check_len();
 
         state.continue_area = Rect::new(
-            state.inner.x + 2,
+            state.inner.x,
             state.inner.bottom().saturating_sub(1),
             state.inner.width.saturating_sub(2),
             1,
-        )
-        .intersection(state.inner);
-
-        state.marker_area = Rect::new(
-            state.inner.x, //
-            state.inner.y,
-            1,
-            state.inner.height,
         )
         .intersection(state.inner);
 
@@ -723,7 +685,7 @@ where
         for item in self.items.iter() {
             state.check_areas.push(
                 Rect::new(
-                    state.inner.x + 2, //
+                    state.inner.x, //
                     y,
                     check_len,
                     item.height() as u16,
@@ -733,7 +695,7 @@ where
 
             state.text_areas.push(
                 Rect::new(
-                    state.inner.x + 2 + check_len + 1,
+                    state.inner.x + check_len + 1,
                     y,
                     item.width() as u16,
                     item.height() as u16,
@@ -799,8 +761,24 @@ where
             buf.set_style(state.area, style);
         }
 
-        if state.is_focused() {
-            buf.set_style(state.marker_area, focus_style);
+        if state.core.selected().is_none() {
+            let focus_area = if state.check_areas.len() > 0 {
+                union_non_empty(
+                    union_all_non_empty(&state.check_areas),
+                    union_all_non_empty(&state.text_areas),
+                )
+            } else {
+                state.inner
+            };
+
+            buf.set_style(
+                focus_area,
+                if state.is_focused() {
+                    focus_style
+                } else {
+                    select_style
+                },
+            );
         }
 
         for (i, item) in self.items.iter().enumerate() {
@@ -813,6 +791,9 @@ where
                         select_style
                     },
                 );
+            }
+
+            if Some(i) == state.core.selected() {
                 (&self.true_str).render(state.check_areas[i], buf);
             } else {
                 (&self.false_str).render(state.check_areas[i], buf);
@@ -835,7 +816,6 @@ where
         Self {
             area: self.area,
             inner: self.inner,
-            marker_area: self.marker_area,
             continue_area: self.continue_area,
             check_areas: self.check_areas.clone(),
             text_areas: self.text_areas.clone(),
@@ -855,7 +835,6 @@ where
         Self {
             area: Default::default(),
             inner: Default::default(),
-            marker_area: Default::default(),
             continue_area: Default::default(),
             check_areas: Default::default(),
             text_areas: Default::default(),
@@ -900,7 +879,6 @@ where
     fn relocate(&mut self, shift: (i16, i16), clip: Rect) {
         self.area.relocate(shift, clip);
         self.inner.relocate(shift, clip);
-        self.marker_area.relocate(shift, clip);
         self.continue_area.relocate(shift, clip);
         relocate_areas(self.check_areas.as_mut_slice(), shift, clip);
         relocate_areas(self.text_areas.as_mut_slice(), shift, clip);
