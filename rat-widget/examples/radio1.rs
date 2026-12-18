@@ -5,7 +5,7 @@ use rat_menu::event::MenuOutcome;
 use rat_menu::menuline::{MenuLine, MenuLineState};
 use rat_theme4::WidgetStyle;
 use rat_widget::event::Outcome;
-use rat_widget::radio::{Radio, RadioLayout, RadioState};
+use rat_widget::radio::{Radio, RadioState};
 use ratatui_core::buffer::Buffer;
 use ratatui_core::layout::{Constraint, Direction, Flex, Layout, Rect};
 use ratatui_core::widgets::StatefulWidget;

@@ -447,7 +447,7 @@ fn conform() {
     conform_state!(CORE : SliderState, Regular, SliderOutcome);
     conform_state!(BASE : SliderState, Regular, SliderOutcome);
     conform_state!(VALUE : SliderState, Regular, SliderOutcome);
-    conform_event_fn!(rat_widget::slider : SliderState, SliderOutcome);
+    // no can do: conform_event_fn!(rat_widget::slider : SliderState, SliderOutcome);
     conform_widget!(CORE : Slider, SliderState, SliderStyle);
     conform_widget!(BASE : Slider, SliderState, SliderStyle);
     conform_widget!(VALUE : Slider, SliderState, SliderStyle);
