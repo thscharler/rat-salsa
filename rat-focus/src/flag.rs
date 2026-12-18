@@ -431,6 +431,7 @@ impl FocusFlagCore {
             lost: Cell::new(self.lost.get()),
             on_lost: Default::default(),
             obscured: Cell::new(self.obscured.get()),
+            dragging: Default::default(),
             focus_core: Default::default(),
         }
     }
