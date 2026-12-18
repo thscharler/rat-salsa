@@ -53,9 +53,8 @@ where
     fn prev_step(self, step: Self, range: (Self, Self)) -> Self;
 }
 
-/// Slider widget for a type T.
 ///
-/// T has to implement [RangeOp] and [MapRange] to and from u16.
+/// Slider widget for a value type T.
 ///
 #[derive(Debug, Clone)]
 pub struct Slider<'a, T = usize>
@@ -598,6 +597,7 @@ where
                     );
                     state.knob =
                         Rect::new(state.track.x + knob_pos, inner.y, knob_width, inner.height)
+                            .intersection(state.track);
                 } else {
                     state.knob = Rect::new(state.track.x, inner.y, 0, inner.height);
                 }
@@ -884,6 +884,8 @@ macro_rules! slider_new {
                 if step >= 0 {
                     if self < range.0 {
                         range.0
+                    } else if self > range.1 {
+                        range.1
                     } else if range.1.abs_diff(self) < step as $ut {
                         range.1
                     } else {
@@ -900,6 +902,8 @@ macro_rules! slider_new {
                 if step >= 0 {
                     if self > range.1 {
                         range.1
+                    } else if self < range.0 {
+                        range.0
                     } else if self.abs_diff(range.0) < step as $ut {
                         range.0
                     } else {
@@ -952,6 +956,8 @@ macro_rules! slider_new_f {
                 if step >= 0.0 {
                     if self < range.0 {
                         range.0
+                    } else if self > range.1 {
+                        range.1
                     } else if range.1 - self < step {
                         range.1
                     } else {
@@ -966,6 +972,8 @@ macro_rules! slider_new_f {
                 if step >= 0.0 {
                     if self > range.1 {
                         range.1
+                    } else if self < range.0 {
+                        range.0
                     } else if self - range.0 < step {
                         range.0
                     } else {
@@ -1133,36 +1141,30 @@ where
     /// Clicked in the range or at the boundary.
     /// Transforms the relative screen position to a value.
     pub fn clicked_at(&mut self, x: u16, y: u16) -> bool {
+        let old_value = self.value;
         match self.direction {
             Direction::Horizontal => {
                 let x_pos = x.saturating_sub(self.track.x);
                 if x_pos >= self.track.width {
                     self.value = self.range.1;
-                    true
                 } else if let Some(value) =
                     x_pos.map_range((0, self.track.width.saturating_sub(1)), self.range)
                 {
                     self.value = value;
-                    true
-                } else {
-                    false
                 }
             }
             Direction::Vertical => {
                 let y_pos = y.saturating_sub(self.track.y);
                 if y_pos >= self.track.height {
                     self.value = self.range.1;
-                    true
                 } else if let Some(value) =
                     y_pos.map_range((0, self.track.height.saturating_sub(1)), self.range)
                 {
                     self.value = value;
-                    true
-                } else {
-                    false
                 }
             }
         }
+        old_value != self.value
     }
 }
 
