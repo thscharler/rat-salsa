@@ -136,6 +136,10 @@ pub(crate) struct FocusFlagCore {
     /// The purpose is to disable mouse-event handling where a
     /// popup is covering some widget.
     pub(crate) obscured: Cell<bool>,
+    /// The widget can set this flag.
+    /// As long as this flag is set the widget will not
+    /// be obscured.
+    pub(crate) dragging: Cell<bool>,
     /// Holds the active FocusCore.
     pub(crate) focus_core: Cell<Option<Rc<RefCell<FocusCore>>>>,
 }
@@ -351,6 +355,20 @@ impl FocusFlag {
     #[inline]
     pub fn obscured(&self) -> bool {
         self.0.obscured.get()
+    }
+
+    /// The widget can set this flag while a drag is active.
+    /// Then the widget will not be obscured.
+    #[inline]
+    pub fn set_dragging(&self, dragging: bool) {
+        self.0.dragging.set(dragging);
+    }
+
+    /// The widget is currently observing drag events.
+    /// These should never be shadowed by setting the
+    /// window obscured.
+    pub fn dragging(&self) -> bool {
+        self.0.dragging.get()
     }
 
     /// Reset all flags to false.

@@ -601,7 +601,11 @@ impl FocusCore {
             c.container_flag.set_obscured(true);
         }
         for w in self.focus_flags.iter() {
-            w.set_obscured(true);
+            if !w.dragging() {
+                w.set_obscured(true);
+            } else {
+                w.set_obscured(false);
+            }
         }
         let mut r = false;
         for (idx, _) in z_container.iter().copied() {

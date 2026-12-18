@@ -25,9 +25,6 @@ use std::rc::Rc;
 ///
 /// Use [FocusBuilder] to construct the current Focus.
 ///
-/// This is usually quick enough to do it for each event.
-/// It has to be rebuilt if any area has changed, so
-/// rebuilding it after a render() is fine.
 #[derive(Default)]
 pub struct Focus {
     pub(crate) last: Rc<RefCell<FocusCore>>,
@@ -732,6 +729,8 @@ impl HandleEvent<Event, MouseOnly, Outcome> for Focus {
                     crossterm::event::MouseEventKind::Moved
                     | crossterm::event::MouseEventKind::Down(_)
                     | crossterm::event::MouseEventKind::Up(_)
+                    // todo: enable when all widgets use 'dragging'.
+                    // | crossterm::event::MouseEventKind::Drag(_)
                     | crossterm::event::MouseEventKind::ScrollDown
                     | crossterm::event::MouseEventKind::ScrollUp
                     | crossterm::event::MouseEventKind::ScrollLeft
