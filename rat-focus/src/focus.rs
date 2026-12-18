@@ -6,7 +6,22 @@ use std::cell::RefCell;
 use std::fmt::{Debug, Formatter};
 use std::rc::Rc;
 
-/// Focus deals with all focus-related issues.
+/// Focus holds the application wide state of all widgets
+/// that take part in keyboard or mouse navigation.
+///
+/// * It can query and change the current overall focus state.
+/// * It has its own event-handling to make some of the
+///   changes (focus next/prev, click) for key-focus.
+/// * It has a second lane for a mouse-pointer-focus,
+///   which handles things like widgets partially overlapping
+///   other widgets.
+///
+/// It is necessary to rebuild the Focus
+/// * whenever your application structure changes.
+/// * whenever the visual areas for any widget changes.
+/// That can be hard to track, so
+/// * it is usually fast enough to rebuild it for every event.
+/// * it is probably sufficient to rebuild after a render.
 ///
 /// Use [FocusBuilder] to construct the current Focus.
 ///

@@ -15,7 +15,26 @@ macro_rules! focus_debug4 {
     }
 }
 
-/// Builder for the Focus.
+/// Builder for Focus.
+///
+/// Feed it with the widgets in order of focus traversal, with `a widget`
+/// is everything that implements [HasFocus].
+///
+/// It will call [HasFocus::build] which allows widgets to act as containers
+/// and recursively build the structure.
+///
+/// * containers can view a summary of all their widgets.
+///   By using [start](Self::start) and [end](Self::end) they can
+///   establish the scope.
+/// * there are few variations of 'add a widget'.
+///
+/// __Note__
+///
+/// FocusBuilder::new() takes the previous [Focus] instance and
+/// resets any widgets that are no longer part of the new [Focus].
+///
+/// There is [rebuild_for](Self::rebuild_for) for the common case
+/// that your main widget itself implements [HasFocus].
 #[derive(Debug, Default)]
 pub struct FocusBuilder {
     last: Option<FocusCore>,
@@ -109,6 +128,7 @@ impl FocusBuilder {
     /// structure have their focus flag reset properly. If you
     /// don't have some logic to conditionally add widgets to
     /// the focus, this function is probably fine.
+    #[deprecated(since = "2.4.1", note = "might leave stale state, use rebuild_for()")]
     pub fn build_for(container: &dyn HasFocus) -> Focus {
         let mut b = FocusBuilder::new(None);
         b.widget(container);
@@ -116,6 +136,10 @@ impl FocusBuilder {
     }
 
     /// The same as rebuild_for but with logs enabled.
+    #[deprecated(
+        since = "2.4.1",
+        note = "might leave stale state, use log_rebuild_for()"
+    )]
     pub fn log_rebuild_for(container: &dyn HasFocus, old: Option<Focus>) -> Focus {
         let mut b = FocusBuilder::new(old);
         b.enable_log();

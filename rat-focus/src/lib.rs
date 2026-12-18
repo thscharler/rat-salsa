@@ -97,6 +97,11 @@ pub enum Navigation {
 
 /// Trait for a widget that takes part of focus handling.
 ///
+/// It's main concern is building up the focus structure
+/// of the application by means of [build](Self::build) or
+/// [build_nav](Self::build_nav). Secondary is giving
+/// convenient access to part of the FocusFlag's state.
+///
 /// When used for a simple widget implement
 /// - build()
 /// - focus()

@@ -6,10 +6,20 @@ use std::hash::{Hash, Hasher};
 use std::ptr;
 use std::rc::Rc;
 
-/// Holds the flags for the focus.
+/// Holds the state shared between the widget and Focus.
 ///
-/// Add this to the widget state and implement [HasFocus] to
-/// manage your widgets focus state.
+/// When implementing a widget, add this to your widget-state
+/// and implement [HasFocus] to build the widget structure.
+///
+/// It contains flags about the current focus-state that
+/// Focus builds/changes.
+/// * focus, gained, lost are the components for key-focus.
+/// * obscured communicates the focus of the mouse-pointer.
+///     * it is influenced by dragging, by which the widget
+///       communicates the scope of its attention to
+///       mouse-events.
+/// * and part_of_focus gives the widget access to the
+///   complete picture.
 ///
 /// __Note__
 ///
