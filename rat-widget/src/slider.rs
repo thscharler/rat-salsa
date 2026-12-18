@@ -1128,16 +1128,15 @@ macro_rules! slider_handle_event {
                     return SliderOutcome::Continue;
                 }
 
+                self.focus.set_dragging(false);
+
                 match event {
                     ct_event!(mouse any for m) if self.mouse.drag(self.inner, m) => {
-                        if self.inner.contains(Position::new(m.column, m.row)) {
-                            if self.clicked_at(m.column, m.row) {
-                                SliderOutcome::Value
-                            } else {
-                                SliderOutcome::Unchanged
-                            }
+                        self.focus.set_dragging(true);
+                        if self.clicked_at(m.column, m.row) {
+                            SliderOutcome::Value
                         } else {
-                            SliderOutcome::Continue
+                            SliderOutcome::Unchanged
                         }
                     }
                     ct_event!(mouse down Left for x,y) => {
