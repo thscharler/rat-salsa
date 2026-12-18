@@ -656,7 +656,7 @@ impl MenuLineState {
     /// The menuline needs to be part of a [Focus][rat_focus::Focus]
     /// for this.
     pub fn flip_focus(&mut self) {
-        let Some(focus) = self.focus.focus() else {
+        let Some(focus) = self.focus.part_of() else {
             return;
         };
         focus.flip_focus(&self.focus, &mut self.flip);

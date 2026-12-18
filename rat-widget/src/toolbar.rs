@@ -801,7 +801,7 @@ impl HandleEvent<Event, Regular, ToolbarOutcome> for ToolbarState {
                         return {
                             if event.code == hotkey.code && event.modifiers == hotkey.modifiers {
                                 if event.kind == KeyEventKind::Press {
-                                    if let Some(focus) = self.container.focus() {
+                                    if let Some(focus) = self.container.part_of() {
                                         focus.flip_focus(w, &mut self.focus_before);
                                     } else {
                                         self.container.set(true);
@@ -852,7 +852,7 @@ impl HandleEvent<Event, Regular, ToolbarOutcome> for ToolbarState {
                         let r = match w.handle(event, Regular) {
                             ChoiceOutcome::Value | ChoiceOutcome::Changed => {
                                 if !w.is_popup_active() {
-                                    if let Some(focus) = self.container.focus() {
+                                    if let Some(focus) = self.container.part_of() {
                                         if let Some(focus_before) = self.focus_before.as_ref() {
                                             focus.focus(focus_before);
                                         } else {
@@ -914,7 +914,7 @@ impl HandleEvent<Event, MouseOnly, ToolbarOutcome> for ToolbarState {
                         let r = match w.handle(event, MouseOnly) {
                             ChoiceOutcome::Value | ChoiceOutcome::Changed => {
                                 if !w.is_popup_active() {
-                                    if let Some(focus) = self.container.focus() {
+                                    if let Some(focus) = self.container.part_of() {
                                         if let Some(focus_before) = self.focus_before.as_ref() {
                                             focus.focus(focus_before);
                                         } else {
