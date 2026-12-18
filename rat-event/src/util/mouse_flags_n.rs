@@ -21,6 +21,7 @@ pub struct MouseFlagsN {
     pub drag: Cell<Option<usize>>,
     /// Hover detect.
     pub hover: Cell<Option<usize>>,
+
     pub non_exhaustive: NonExhaustive,
 }
 
@@ -95,6 +96,11 @@ impl MouseFlagsN {
         column_at_drag(encompassing, areas, x_pos)
     }
 
+    /// Hover is active?
+    pub fn is_hover(&self) -> bool {
+        self.hover.get().is_some()
+    }
+
     /// Resets the hover flags.
     pub fn clear_hover(&self) -> bool {
         let hover = self.hover.get();
@@ -103,6 +109,8 @@ impl MouseFlagsN {
     }
 
     /// Checks if this is a hover event for the widget.
+    ///
+    /// Returns true if the hover state changes.
     pub fn hover(&self, areas: &[Rect], event: &MouseEvent) -> bool {
         match event {
             MouseEvent {
@@ -121,6 +129,35 @@ impl MouseFlagsN {
             }
             _ => false,
         }
+    }
+
+    /// Checks if this is a hover event for the widget.
+    ///
+    /// Returns true as long as the current hover state is true,
+    /// and fires once more when it goes to false.
+    pub fn hover2(&self, areas: &[Rect], event: &MouseEvent) -> bool {
+        match event {
+            MouseEvent {
+                kind: MouseEventKind::Moved,
+                column,
+                row,
+                modifiers: KeyModifiers::NONE,
+            } => {
+                let old_hover = self.hover.get();
+                if let Some(n) = self.item_at(areas, *column, *row) {
+                    self.hover.set(Some(n));
+                } else {
+                    self.hover.set(None);
+                }
+                old_hover != self.hover.get() || self.hover.get().is_some()
+            }
+            _ => false,
+        }
+    }
+
+    /// Drag is active?
+    pub fn is_drag(&self) -> bool {
+        self.drag.get().is_some()
     }
 
     /// Resets the drag flags.
