@@ -128,7 +128,11 @@ impl FocusBuilder {
     /// structure have their focus flag reset properly. If you
     /// don't have some logic to conditionally add widgets to
     /// the focus, this function is probably fine.
-    #[deprecated(since = "2.4.1", note = "might leave stale state, use rebuild_for()")]
+    ///
+    /// __Note__
+    ///
+    /// This doesn't clean up stale widgets that were part
+    /// of the Focus before.
     pub fn build_for(container: &dyn HasFocus) -> Focus {
         let mut b = FocusBuilder::new(None);
         b.widget(container);
@@ -136,10 +140,6 @@ impl FocusBuilder {
     }
 
     /// The same as rebuild_for but with logs enabled.
-    #[deprecated(
-        since = "2.4.1",
-        note = "might leave stale state, use log_rebuild_for()"
-    )]
     pub fn log_rebuild_for(container: &dyn HasFocus, old: Option<Focus>) -> Focus {
         let mut b = FocusBuilder::new(old);
         b.enable_log();
