@@ -382,7 +382,7 @@ impl FocusFlag {
     /// Get access to the [Focus][crate::Focus] that this
     /// widget is part of.
     #[inline]
-    pub fn focus(&self) -> Option<Focus> {
+    pub fn part_of_focus(&self) -> Option<Focus> {
         if let Some(core) = self.0.focus_core.take() {
             let core_clone = Rc::clone(&core);
             self.0.focus_core.set(Some(core));
