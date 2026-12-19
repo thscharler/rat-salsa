@@ -3,7 +3,7 @@
 use crate::mini_salsa::endless_scroll::{EndlessScroll, EndlessScrollState};
 use crate::mini_salsa::{MiniSalsaState, mock_init, run_ui, setup_logging};
 use rat_event::{HandleEvent, Regular, ct_event, event_flow};
-use rat_focus::{Focus, FocusBuilder, HasFocus, Navigation};
+use rat_focus::{Focus, FocusBuilder, HasFocus};
 use rat_menu::event::MenuOutcome;
 use rat_menu::menuline::{MenuLine, MenuLineState};
 use rat_scrolled::Scroll;
@@ -268,8 +268,9 @@ fn focus(state: &mut State) -> Focus {
     // rebuild, using the old focus for storage and to reset
     // widgets no longer in the focus loop.
     let mut builder = FocusBuilder::new(None);
-    builder.widget_navigate(&state.split, Navigation::Mouse);
+    builder.widget(&state.split);
     if !state.split.is_hidden(0) {
+        // extra: take the widget out the loop if it's hidden.
         builder.widget(&state.left);
     }
     builder.widget(&state.right0);
