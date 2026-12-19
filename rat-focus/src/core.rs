@@ -47,6 +47,9 @@ pub(crate) struct FocusCore {
     /// List of focus-ids.
     pub(crate) focus_ids: HashSet<usize, FxBuildHasher>,
     /// List of flags.
+    ///
+    /// Can hold duplicate entries. Every entry but the first
+    /// has a corresponding entry in `duplicate` set to true.
     pub(crate) focus_flags: Vec<FocusFlag>,
     /// Is the flag the primary flag, or just a duplicate
     /// to allow for multiple areas.
@@ -600,11 +603,23 @@ impl FocusCore {
         for (c, _) in self.containers.iter() {
             c.container_flag.set_obscured(true);
         }
-        for w in self.focus_flags.iter() {
-            if !w.dragging() {
+        for (idx, w) in self.focus_flags.iter().enumerate() {
+            if !self.duplicate[idx] {
                 w.set_obscured(true);
-            } else {
-                w.set_obscured(false);
+            }
+        }
+        for (c, _) in self.containers.iter() {
+            if c.container_flag.dragging() {
+                focus_debug2!(self, "    -> dragging {:?}", c.container_flag.name(),);
+                c.container_flag.set_obscured(false);
+            }
+        }
+        for (idx, w) in self.focus_flags.iter().enumerate() {
+            if w.dragging() {
+                if !self.duplicate[idx] {
+                    focus_debug2!(self, "    -> dragging {:?}", w.name());
+                    w.set_obscured(false);
+                }
             }
         }
         let mut r = false;

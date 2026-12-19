@@ -358,15 +358,26 @@ impl FocusFlag {
     }
 
     /// The widget can set this flag while a drag is active.
-    /// Then the widget will not be obscured.
+    ///
+    /// Then the widget will not be marked obscured and
+    /// will receive all mouse-events.
+    ///
+    /// __Note__
+    ///
+    /// This flag is useful for hover too.
     #[inline]
     pub fn set_dragging(&self, dragging: bool) {
         self.0.dragging.set(dragging);
     }
 
     /// The widget is currently observing drag events.
-    /// These should never be shadowed by setting the
-    /// window obscured.
+    ///
+    /// This means the widget will not be marked obscured and
+    /// will receive all mouse-events.
+    ///
+    /// __Note__
+    ///
+    /// This flag is useful for hover too.
     pub fn dragging(&self) -> bool {
         self.0.dragging.get()
     }
