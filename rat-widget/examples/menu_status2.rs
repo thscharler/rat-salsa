@@ -16,7 +16,6 @@ use ratatui_core::style::{Color, Style};
 use ratatui_core::text::{Line, Span};
 use ratatui_core::widgets::{StatefulWidget, Widget};
 use ratatui_crossterm::crossterm::event::Event;
-use std::iter::repeat_with;
 
 mod mini_salsa;
 
@@ -72,12 +71,14 @@ fn render(
         .item_parsed(mtxt("STATE\u{FF3F}_1", 0, state).as_str())
         .item_parsed(mtxt("STATE\u{FF3F}_2", 1, state).as_str())
         .item_parsed(mtxt("STATE\u{FF3F}_3", 2, state).as_str())
-        .item_parsed(mtxt2("_MESSAGE|F1", "_MESSAGE", 3, state).as_str())
+        .item_parsed(mtxt2("_MESSAGE", "F1", 3, state).as_str())
         .item_parsed(mtxt("_STYLE", 4, state).as_str())
         .item_parsed(mtxt("_QUIT", 5, state).as_str())
         .styles(ctx.theme.style(WidgetStyle::MENU))
         .focus_style(ctx.theme.p.primary(7))
         .render(l1[0], buf, &mut state.menu);
+
+    buf.set_style(l1[1], ctx.theme.style_style(Style::CONTAINER_BASE));
 
     match state.status_styling {
         0 => stacked_1(buf, l1[2], ctx, state),
@@ -95,6 +96,8 @@ fn render(
         );
         MsgDialog::new()
             .styles(ctx.theme.style(WidgetStyle::MSG_DIALOG))
+            .hide_paragraph_focus(true)
+            .markdown(true)
             .render(l_msg, buf, &mut state.msg);
     }
 
@@ -105,15 +108,15 @@ fn mtxt(txt: &str, idx: usize, state: &mut State) -> String {
     if state.menu.selected == Some(idx) {
         format!("[{}]", txt).to_string()
     } else {
-        txt.to_string()
+        format!(" {} ", txt).to_string()
     }
 }
 
-fn mtxt2(txt: &str, txt_sel: &str, idx: usize, state: &mut State) -> String {
+fn mtxt2(txt: &str, hk: &str, idx: usize, state: &mut State) -> String {
     if state.menu.selected == Some(idx) {
-        format!("[{}]", txt_sel).to_string()
+        format!("[{}]|{}", txt, hk).to_string()
     } else {
-        txt.to_string()
+        format!(" {} |{}", txt, hk).to_string()
     }
 }
 
@@ -161,18 +164,18 @@ fn stacked_1(buf: &mut Buffer, area: Rect, ctx: &mut MiniSalsaState, state: &mut
 
     StatusLineStacked::new()
         .style(ctx.theme.style(Style::STATUS_BASE))
-        .start_bare(Span::from(" WESTINGHOUSE[STATUS]2 ").style(start_style_1))
-        .start_gap(slant_start(color_0, color_1))
-        .start_bare(Span::from(mode_str).style(start_style_2))
-        .start_gap(slant_start(color_1, pal.color_alias(Color::STATUS_BASE_BG)))
+        .start(Span::from(" WESTINGHOUSE[STATUS]2 ").style(start_style_1))
+        .start(slant_start(color_0, color_1))
+        .start(Span::from(mode_str).style(start_style_2))
+        .start(slant_start(color_1, pal.color_alias(Color::STATUS_BASE_BG)))
         .center_margin(1)
         .center(ctx.status[0].as_str())
-        .end_bare(end_1.style(end_style))
-        .end_gap(slant_end(color_3, color_4))
-        .end_bare(end_2.style(end_style))
-        .end_gap(slant_end(color_3, color_4))
-        .end_bare(end_3.style(Style::new().fg(pal.color(Colors::TextDark, 3)).bg(color_3)))
-        .end_gap(slant_end2(color_3, color_4))
+        .end(end_1.style(end_style))
+        .end(slant_end(color_3, color_4))
+        .end(end_2.style(end_style))
+        .end(slant_end(color_3, color_4))
+        .end(end_3.style(Style::new().fg(pal.color(Colors::TextDark, 3)).bg(color_3)))
+        .end(slant_end2(color_3, color_4))
         .render(area, buf);
 }
 
@@ -197,24 +200,24 @@ fn stacked_2(buf: &mut Buffer, area: Rect, ctx: &mut MiniSalsaState, state: &mut
 
     StatusLineStacked::new()
         .style(Style::new().fg(pal.color(Colors::TextLight, 0)).bg(color_4))
-        .start_bare(
+        .start(
             Span::from(" WESTINGHOUSE[STATUS]2 ")
                 .style(Style::new().fg(pal.color(Colors::TextLight, 0)).bg(color_0)),
         )
-        .start_bare(
+        .start(
             Span::from(mode_str).style(Style::new().fg(pal.color(Colors::TextDark, 3)).bg(color_1)),
         )
         .center_margin(1)
         .center(ctx.status[0].as_str())
-        .end_bare(
+        .end(
             Span::from(format!("R[{}][{:.0?}] ", ctx.frame, ctx.last_render))
                 .style(Style::new().fg(pal.color(Colors::TextDark, 3)).bg(color_3)),
         )
-        .end_bare(
+        .end(
             Span::from(format!("E[{}][{:.0?}] ", ctx.event_cnt, ctx.last_event))
                 .style(Style::new().fg(pal.color(Colors::TextDark, 3)).bg(color_3)),
         )
-        .end_bare(
+        .end(
             Span::from(format!(" MSG[{}] ", state.msg_count))
                 .style(Style::new().fg(pal.color(Colors::TextDark, 3)).bg(color_3)),
         )
@@ -231,12 +234,11 @@ fn event(
     try_flow!(match event {
         ct_event!(keycode press F(1)) => {
             state.msg_count += 1;
-            state.msg.append(
-                &repeat_with(|| "ПРИВІТ РЕАКТОР!\n------------\n")
-                    .take(20)
-                    .collect::<String>(),
-            );
-            state.msg.set_active(true);
+            state.msg.append("# REACTOR-LOG");
+            state
+                .msg
+                .append(format!("## DAY {}", state.msg_count).as_str());
+            state.msg.append("ПРИВІТ РЕАКТОР!");
             Outcome::Changed
         }
         _ => Outcome::Continue,
@@ -264,13 +266,12 @@ fn event(
                 ctx.status[0] = format!("ACTIVATE {}", v);
                 match v {
                     3 => {
-                        state.msg.append(
-                            &repeat_with(|| "HELLO REACTOR!\n------------\n")
-                                .take(20)
-                                .collect::<String>(),
-                        );
                         state.msg_count += 1;
-                        state.msg.set_active(true);
+                        state.msg.append("# REACTOR-LOG");
+                        state
+                            .msg
+                            .append(format!("## DAY {}", state.msg_count).as_str());
+                        state.msg.append("HELLO REACTOR!");
                         return Ok(Outcome::Changed);
                     }
                     4 => {
