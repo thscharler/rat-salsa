@@ -110,7 +110,7 @@ impl MouseFlags {
 
     /// Checks if this is a hover event for the widget.
     ///
-    /// Returns true if the hover state changes.
+    /// Returns true if the hover state **changes**.
     pub fn hover(&self, area: Rect, event: &MouseEvent) -> bool {
         match event {
             MouseEvent {
@@ -160,7 +160,7 @@ impl MouseFlags {
         self.drag.get()
     }
 
-    /// Resets the drag flags.
+    /// Resets the drag flag.
     pub fn clear_drag(&self) -> bool {
         let drag = self.drag.get();
         self.drag.set(false);

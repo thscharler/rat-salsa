@@ -101,7 +101,12 @@ impl MouseFlagsN {
         self.hover.get().is_some()
     }
 
-    /// Resets the hover flags.
+    /// Which of the areas is being hovered above.
+    pub fn hover_n(&self) -> Option<usize> {
+        self.hover.get()
+    }
+
+    /// Resets the hover flag.
     pub fn clear_hover(&self) -> bool {
         let hover = self.hover.get();
         self.hover.set(None);
@@ -110,7 +115,7 @@ impl MouseFlagsN {
 
     /// Checks if this is a hover event for the widget.
     ///
-    /// Returns true if the hover state changes.
+    /// Returns true if the hover state **changes**.
     pub fn hover(&self, areas: &[Rect], event: &MouseEvent) -> bool {
         match event {
             MouseEvent {
@@ -160,7 +165,12 @@ impl MouseFlagsN {
         self.drag.get().is_some()
     }
 
-    /// Resets the drag flags.
+    /// Which of the areas is being dragged.
+    pub fn drag_n(&self) -> Option<usize> {
+        self.drag.get()
+    }
+
+    /// Resets the drag flag.
     pub fn clear_drag(&self) -> bool {
         let drag = self.drag.get();
         self.drag.set(None);
