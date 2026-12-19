@@ -230,6 +230,7 @@ impl HandleEvent<Event, MouseOnly, Outcome> for EndlessScrollState {
         match ScrollAreaState::new()
             .area(self.area)
             .v_scroll(&mut self.vscroll)
+            .focus(&self.focus)
             .handle(event, MouseOnly)
         {
             ScrollOutcome::Up(n) => {

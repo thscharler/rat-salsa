@@ -38,7 +38,7 @@ fn main() -> Result<(), anyhow::Error> {
     };
     state.menu.focus.set(true);
 
-    run_ui("pager1", mock_init, event, render, &mut state)
+    run_ui("form1", mock_init, event, render, &mut state)
 }
 
 struct Data {}
