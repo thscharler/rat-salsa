@@ -741,6 +741,52 @@ where
         Some(remainder)
     }
 
+    /// Render a widget like [Splitter] or [Tabbed] that needs an extra run
+    /// to render the actual content.
+    ///
+    /// This expects a pair of StatefulWidgets, of which the first
+    /// will be rendered and the second will be returned.
+    ///
+    /// __render_content_fn__
+    ///
+    /// render_content_fn is called before the state of the main widget is
+    /// relocated and thus unusable to render to the temp buffer.
+    /// render_content_fn returns an array of all the states it needs to
+    /// have relocated.
+    #[inline(always)]
+    pub fn render_with_content2<'c, FN, WW, SS, R, CFN, const N_CFN: usize>(
+        &mut self,
+        widget: W,
+        render_fn: FN,
+        render_content_fn: CFN,
+        state: &mut SS,
+    ) -> Option<R>
+    where
+        FN: FnOnce() -> (WW, R),
+        CFN: FnOnce(Rect, &mut Buffer, &mut SS) -> [&'c mut dyn RelocatableState; N_CFN],
+        WW: StatefulWidget<State = SS>,
+        SS: RelocatableState,
+    {
+        let Some(idx) = self.layout.try_index_of(widget) else {
+            state.relocate_hidden();
+            return None;
+        };
+        if self.auto_label {
+            self.render_auto_label(idx);
+        }
+        let Some(widget_area) = self.locate_area(self.layout.widget(idx)) else {
+            state.relocate_hidden();
+            return None;
+        };
+        let (w, r) = render_fn();
+        w.render(widget_area, self.buffer, state);
+        for _ in render_content_fn(widget_area, self.buffer, state) {
+            // renders directly, no relocation necessary.
+            // only here to have the same api as View and Clipper.
+        }
+        Some(r)
+    }
+
     /// Render an optional stateful widget and its label, if any.
     #[inline(always)]
     #[deprecated(since = "2.3.0", note = "use render_popup() for popups")]
