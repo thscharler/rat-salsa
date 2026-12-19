@@ -624,7 +624,7 @@ impl TabbedState {
 
         if let Some(selected) = self.selected() {
             self.selected = Some(min(
-                selected + 1,
+                selected.saturating_add(1),
                 self.tab_title_areas.len().saturating_sub(1),
             ));
         }

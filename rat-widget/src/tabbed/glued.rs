@@ -28,8 +28,13 @@ impl TabWidget for GluedTabs {
 
         match tabbed.placement {
             TabPlacement::Top => {
-                state.block_area = Rect::new(area.x, area.y + 1, area.width, area.height - 1);
-                state.tab_title_area = Rect::new(area.x, area.y, area.width, 1);
+                state.block_area = Rect::new(
+                    area.x,
+                    area.y.saturating_sub(1),
+                    area.width,
+                    area.height.saturating_sub(1),
+                );
+                state.tab_title_area = Rect::new(area.x, area.y, area.width, 1).intersection(area);
                 if let Some(block) = &tabbed.block {
                     state.widget_area = block.inner(state.block_area);
                 } else {
@@ -44,7 +49,8 @@ impl TabWidget for GluedTabs {
                     area.y + area.height.saturating_sub(1),
                     area.width,
                     1,
-                );
+                )
+                .intersection(area);
                 if let Some(block) = &tabbed.block {
                     state.widget_area = block.inner(state.block_area);
                 } else {
@@ -55,11 +61,13 @@ impl TabWidget for GluedTabs {
                 state.block_area = Rect::new(
                     area.x + max_width + 2 + close_width,
                     area.y,
-                    area.width - (max_width + 2 + close_width),
+                    area.width.saturating_sub(max_width + 2 + close_width),
                     area.height,
-                );
+                )
+                .intersection(area);
                 state.tab_title_area =
-                    Rect::new(area.x, area.y, max_width + 2 + close_width, area.height);
+                    Rect::new(area.x, area.y, max_width + 2 + close_width, area.height)
+                        .intersection(area);
                 if let Some(block) = &tabbed.block {
                     state.widget_area = block.inner(state.block_area);
                 } else {
@@ -70,15 +78,17 @@ impl TabWidget for GluedTabs {
                 state.block_area = Rect::new(
                     area.x,
                     area.y,
-                    area.width - (max_width + 2 + close_width),
+                    area.width.saturating_sub(max_width + 2 + close_width),
                     area.height,
-                );
+                )
+                .intersection(area);
                 state.tab_title_area = Rect::new(
-                    area.x + area.width - (max_width + 2 + close_width),
+                    (area.x + area.width).saturating_sub(max_width + 2 + close_width),
                     area.y,
                     max_width + 2 + close_width,
                     area.height,
-                );
+                )
+                .intersection(area);
                 if let Some(block) = &tabbed.block {
                     state.widget_area = block.inner(state.block_area);
                 } else {
@@ -133,6 +143,7 @@ impl TabWidget for GluedTabs {
                             if tabbed.closeable { 3 } else { 0 },
                             1,
                         )
+                        .intersection(*v)
                     })
                     .collect::<Vec<_>>();
             }
@@ -147,6 +158,7 @@ impl TabWidget for GluedTabs {
                             if tabbed.closeable { 3 } else { 0 },
                             1,
                         )
+                        .intersection(*v)
                     })
                     .collect::<Vec<_>>();
             }
@@ -163,6 +175,7 @@ impl TabWidget for GluedTabs {
                             if tabbed.closeable { 3 } else { 0 },
                             1,
                         )
+                        .intersection(*v)
                     })
                     .collect::<Vec<_>>();
             }
@@ -218,7 +231,7 @@ impl TabWidget for GluedTabs {
                         Rect::new(
                             tab_area.x + 3,
                             tab_area.y,
-                            tab_area.width - 4,
+                            tab_area.width.saturating_sub(4),
                             tab_area.height,
                         )
                     } else {

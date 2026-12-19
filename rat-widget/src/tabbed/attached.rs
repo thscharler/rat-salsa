@@ -77,7 +77,7 @@ impl TabWidget for AttachedTabs {
         match tabbed.placement {
             TabPlacement::Top => {
                 state.block_area = Rect::new(area.x, area.y, area.width, area.height);
-                state.tab_title_area = Rect::new(area.x, area.y, area.width, 1);
+                state.tab_title_area = Rect::new(area.x, area.y, area.width, 1).intersection(area);
                 state.widget_area = block.inner(state.block_area);
             }
             TabPlacement::Bottom => {
@@ -87,7 +87,8 @@ impl TabWidget for AttachedTabs {
                     area.y + area.height.saturating_sub(1),
                     area.width,
                     1,
-                );
+                )
+                .intersection(area);
                 state.widget_area = block.inner(state.block_area);
             }
             TabPlacement::Left => {
@@ -96,9 +97,11 @@ impl TabWidget for AttachedTabs {
                     area.y,
                     area.width.saturating_sub(max_width + 2 + close_width),
                     area.height,
-                );
+                )
+                .intersection(area);
                 state.tab_title_area =
-                    Rect::new(area.x, area.y, max_width + 2 + close_width, area.height);
+                    Rect::new(area.x, area.y, max_width + 2 + close_width, area.height)
+                        .intersection(area);
                 state.widget_area = block.inner(state.block_area);
             }
             TabPlacement::Right => {
@@ -107,13 +110,15 @@ impl TabWidget for AttachedTabs {
                     area.y,
                     area.width.saturating_sub(max_width + 2 + close_width),
                     area.height,
-                );
+                )
+                .intersection(area);
                 state.tab_title_area = Rect::new(
                     (area.x + area.width).saturating_sub(max_width + 2 + close_width),
                     area.y,
                     max_width + 2 + close_width,
                     area.height,
-                );
+                )
+                .intersection(area);
                 state.widget_area = block.inner(state.block_area);
             }
         }
@@ -164,6 +169,7 @@ impl TabWidget for AttachedTabs {
                             if tabbed.closeable { 3 } else { 0 },
                             1,
                         )
+                        .intersection(*v)
                     })
                     .collect::<Vec<_>>();
             }
@@ -178,6 +184,7 @@ impl TabWidget for AttachedTabs {
                             if tabbed.closeable { 3 } else { 0 },
                             1,
                         )
+                        .intersection(*v)
                     })
                     .collect::<Vec<_>>();
             }
@@ -194,6 +201,7 @@ impl TabWidget for AttachedTabs {
                             if tabbed.closeable { 3 } else { 0 },
                             1,
                         )
+                        .intersection(*v)
                     })
                     .collect::<Vec<_>>();
             }
@@ -268,7 +276,7 @@ impl TabWidget for AttachedTabs {
                         Rect::new(
                             tab_area.x + 3,
                             tab_area.y,
-                            tab_area.width - 4,
+                            tab_area.width.saturating_sub(4),
                             tab_area.height,
                         )
                     } else {
@@ -290,7 +298,7 @@ impl TabWidget for AttachedTabs {
                     }
                 }
                 TabPlacement::Right => {
-                    if let Some(cell) = buf.cell_mut((tab_area.x - 1, tab_area.y)) {
+                    if let Some(cell) = buf.cell_mut((tab_area.x.saturating_sub(1), tab_area.y)) {
                         if let Some(sym) = self.get_link(tabbed.placement, block) {
                             cell.set_symbol(sym);
                         }
