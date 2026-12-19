@@ -715,22 +715,21 @@ impl HandleEvent<Event, MouseOnly, Outcome> for Focus {
     #[inline(always)]
     fn handle(&mut self, event: &Event, _keymap: MouseOnly) -> Outcome {
         match event {
-            Event::Mouse(crossterm::event::MouseEvent {
-                kind: crossterm::event::MouseEventKind::Drag(_),
-                ..
-            }) => {
-                // drag needs to be visible to every widget.
-                // otherwise dragging outside the originating widget
-                // is more complicated.
-                self.clear_obscured();
-            }
+            // Event::Mouse(crossterm::event::MouseEvent {
+            //     kind: crossterm::event::MouseEventKind::Drag(_),
+            //     ..
+            // }) => {
+            //     // drag needs to be visible to every widget.
+            //     // otherwise dragging outside the originating widget
+            //     // is more complicated.
+            //     self.clear_obscured();
+            // }
             Event::Mouse(crossterm::event::MouseEvent {
                 kind:
                     crossterm::event::MouseEventKind::Moved
                     | crossterm::event::MouseEventKind::Down(_)
                     | crossterm::event::MouseEventKind::Up(_)
-                    // todo: enable when all widgets use 'dragging'.
-                    // | crossterm::event::MouseEventKind::Drag(_)
+                    | crossterm::event::MouseEventKind::Drag(_)
                     | crossterm::event::MouseEventKind::ScrollDown
                     | crossterm::event::MouseEventKind::ScrollUp
                     | crossterm::event::MouseEventKind::ScrollLeft
