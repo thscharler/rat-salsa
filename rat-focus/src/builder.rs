@@ -290,6 +290,13 @@ impl FocusBuilder {
             panic!("Can't add the same container twice.");
         }
 
+        if self.focus_ids.contains(&container_flag.widget_id()) {
+            panic!(
+                "You try to start a container with a widget flag. {:?}",
+                container_flag
+            );
+        }
+
         self.z_base += area_z;
 
         let len = self.focus_flags.len();
@@ -322,7 +329,7 @@ impl FocusBuilder {
         focus_debug4!(self, "end container {:#?}", tag.name());
 
         if !self.container_ids.contains(&tag.widget_id()) {
-            panic!("Container has not been started");
+            panic!("Container has not been started. {:?}", tag);
         }
 
         for (c, r) in self.containers.iter_mut().rev() {
@@ -396,6 +403,10 @@ impl FocusBuilder {
         navigable: Navigation,
     ) {
         let duplicate = self.focus_ids.contains(&focus.widget_id());
+
+        if self.container_ids.contains(&focus.widget_id()) {
+            panic!("You try to add a container as a widget. {:?}", focus);
+        }
 
         // there can be a second entry for the same focus-flag
         // if it is only for mouse interactions.
