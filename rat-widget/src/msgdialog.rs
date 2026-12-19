@@ -329,9 +329,13 @@ impl MsgDialogState {
     /// Show the dialog.
     pub fn set_active(&self, active: bool) {
         self.active.set(active);
-        self.build_focus().focus(&*self.paragraph.borrow());
-        self.paragraph.borrow_mut().set_line_offset(0);
-        self.paragraph.borrow_mut().set_col_offset(0);
+
+        let mut paragraph = self.paragraph.borrow_mut();
+        paragraph.focus.set(true);
+        paragraph.set_line_offset(0);
+        paragraph.set_col_offset(0);
+
+        self.button.borrow().focus.set(false);
     }
 
     /// Dialog is active.
@@ -438,8 +442,12 @@ fn render_ref(widget: &MsgDialog<'_>, area: Rect, buf: &mut Buffer, state: &mut 
     state.area = l_dlg.area();
     state.inner = l_dlg.widget_for(DialogItem::Inner);
 
-    let header_1 = widget.markdown_header_1.unwrap_or_default();
-    let header_n = widget.markdown_header_n.unwrap_or_default();
+    let header_1 = widget
+        .markdown_header_1
+        .unwrap_or(Style::new().bold().underlined());
+    let header_n = widget
+        .markdown_header_n
+        .unwrap_or(Style::new().underlined());
 
     reset_buf_area(state.area, buf);
     block.render(state.area, buf);
@@ -469,7 +477,7 @@ fn render_ref(widget: &MsgDialog<'_>, area: Rect, buf: &mut Buffer, state: &mut 
             }
         }
 
-        let text = Text::from(lines).alignment(Alignment::Center);
+        let text = Text::from(lines).alignment(Alignment::Left);
 
         Paragraph::new(text)
             .scroll(scroll)
