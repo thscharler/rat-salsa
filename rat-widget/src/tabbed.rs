@@ -276,6 +276,12 @@ impl<'a> Tabbed<'a> {
         self
     }
 
+    /// Add one more tab.
+    pub fn tab(mut self, tab: impl Into<Line<'a>>) -> Self {
+        self.tabs.push(tab.into());
+        self
+    }
+
     /// Closeable tabs?
     ///
     /// Renders a close symbol and reacts with [TabbedOutcome::Close].
@@ -362,11 +368,17 @@ impl<'a> Tabbed<'a> {
     /// doesn't actually render anything, it just calculates
     /// the layout for the tab regions.
     ///
-    /// Use [TabbedState::widget_area] to render the selected tab.
+    /// Use [TabbedState::widget_area](TabbedState::widget_area)
+    /// to render the selected tab.
     ///
     /// The TabbedWidget actually renders the tabs.
     /// Render it after you finished with the content.
-    #[deprecated(since = "3.4.0", note = "not useful, just render Tabbed")]
+    ///
+    /// __Note__
+    ///
+    /// Use this if you need to render the splitter inside a Clipper
+    /// or Form. The result fits in with [Clipper::render2][crate::Clipper::render2].
+    ///
     pub fn into_widgets(self) -> (LayoutWidget<'a>, TabbedWidget<'a>) {
         let rc = Rc::new(self);
         (
@@ -590,10 +602,18 @@ impl TabbedState {
         z
     }
 
+    /// Selected tab.
+    ///
+    /// The selection is not cross-checked with the
+    /// actual number of tabs.
     pub fn selected(&self) -> Option<usize> {
         self.selected
     }
 
+    /// Select a tab.
+    ///
+    /// The selection can be any value, not bound to the
+    /// number of tabs.
     pub fn select(&mut self, selected: Option<usize>) {
         self.selected = selected;
     }
