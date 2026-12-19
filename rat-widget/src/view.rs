@@ -100,8 +100,8 @@ pub struct ViewBuffer<'a> {
 }
 
 /// Clips and copies the temp buffer to the frame buffer.
-// todo: deprecate
 #[derive(Debug)]
+#[deprecated(since = "3.8.0", note = "use ViewBuffer::finish() instead")]
 pub struct ViewWidget<'a> {
     // Scroll offset into the view.
     offset: Position,
@@ -424,16 +424,86 @@ impl<'a> ViewBuffer<'a> {
         }
     }
 
-    /// Render an additional popup widget for the given main widget.
+    /// Render a widget to the temp buffer.
     ///
-    /// This calls into state.relocate_popup() instead of state.relocate().
+    /// This expects a pair of StatefulWidgets, of which the first
+    /// will be rendered and the second will be returned.
+    ///
+    /// This expects that the state is a [RelocatableState].
     #[inline(always)]
     #[allow(deprecated)]
-    pub fn render_popup<W, S>(&mut self, widget: W, area: Rect, state: &mut S) -> bool
+    pub fn render2<W, S, R>(&mut self, widget: (W, R), area: Rect, state: &mut S) -> Option<R>
     where
         W: StatefulWidget<State = S>,
         S: RelocatableState,
     {
+        if area.intersects(self.buffer.area) {
+            // render the actual widget.
+            widget.0.render(area, self.buffer(), state);
+            // shift and clip the output areas.
+            state.relocate(self.shift(), self.widget_area);
+            Some(widget.1)
+        } else {
+            state.relocate_hidden();
+            None
+        }
+    }
+
+    /// Render a widget like [Splitter] or [Tabbed] that needs an extra run
+    /// to render the actual content.
+    ///
+    /// This expects a pair of StatefulWidgets, of which the first
+    /// will be rendered and the second will be returned.
+    ///
+    /// __render_content_fn__
+    ///
+    /// render_content_fn is called before the state of the main widget is
+    /// relocated and thus unusable to render to the temp buffer.
+    /// render_content_fn returns an array of all the states it needs to
+    /// have relocated.
+    #[inline(always)]
+    #[allow(deprecated)]
+    pub fn render_with_content2<'c, W, S, R, CFN, const N_CFN: usize>(
+        &mut self,
+        widget: (W, R),
+        render_content_fn: CFN,
+        area: Rect,
+        state: &mut S,
+    ) -> Option<R>
+    where
+        W: StatefulWidget<State = S>,
+        CFN: FnOnce(Rect, &mut Buffer, &mut S) -> [&'c mut dyn RelocatableState; N_CFN],
+        S: RelocatableState,
+    {
+        if area.intersects(self.buffer.area) {
+            // render the actual widget.
+            widget.0.render(area, self.buffer(), state);
+            // render content of the widget.
+            // important to do this before relocating.
+            for rel in render_content_fn(area, &mut self.buffer, state) {
+                rel.relocate(self.shift(), self.widget_area);
+            }
+            // shift and clip the output areas.
+            state.relocate(self.shift(), self.widget_area);
+            Some(widget.1)
+        } else {
+            state.relocate_hidden();
+            None
+        }
+    }
+
+    /// Render an additional popup widget for the given main widget.
+    ///
+    /// This calls into state.relocate_popup() instead of state.relocate().
+    #[inline(always)]
+    pub fn render_popup<W, S>(&mut self, widget: Option<W>, area: Rect, state: &mut S) -> bool
+    where
+        W: StatefulWidget<State = S>,
+        S: RelocatableState,
+    {
+        let Some(widget) = widget else {
+            return false;
+        };
         if area.intersects(self.buffer.area) {
             // render the actual widget.
             widget.render(area, self.buffer(), state);
