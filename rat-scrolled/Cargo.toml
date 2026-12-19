@@ -25,6 +25,7 @@ ratatui-widgets = { version = "0.3", features = ["std", "unstable-rendered-line-
 ratatui-crossterm = { version = "0.1" }
 
 rat-event = { workspace = true }
+rat-focus = { workspace = true }
 rat-reloc = { workspace = true }
 
 [dev-dependencies]

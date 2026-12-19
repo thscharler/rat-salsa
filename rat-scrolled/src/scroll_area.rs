@@ -1,6 +1,7 @@
 use crate::event::ScrollOutcome;
 use crate::{Scroll, ScrollState, ScrollbarPolicy};
-use rat_event::{HandleEvent, MouseOnly, ct_event, flow};
+use rat_event::{HandleEvent, MouseOnly, ct_event, event_flow};
+use rat_focus::FocusFlag;
 use ratatui_core::buffer::Buffer;
 use ratatui_core::layout::{Position, Rect};
 use ratatui_core::style::Style;
@@ -33,6 +34,9 @@ pub struct ScrollAreaState<'a> {
     h_scroll: Option<&'a mut ScrollState>,
     /// Vertical scroll state.
     v_scroll: Option<&'a mut ScrollState>,
+    /// The focus-flag of the main widget.
+    /// Used to track dragging events.
+    focus: Option<&'a FocusFlag>,
 }
 
 impl<'a> ScrollArea<'a> {
@@ -352,28 +356,42 @@ impl<'a> ScrollAreaState<'a> {
         Self::default()
     }
 
+    /// Full area of the widget.
     pub fn area(mut self, area: Rect) -> Self {
         self.area = area;
         self
     }
 
+    /// State of the vertical scroll.
     pub fn v_scroll(mut self, v_scroll: &'a mut ScrollState) -> Self {
         self.v_scroll = Some(v_scroll);
         self
     }
 
+    /// State of the horizontal scroll.
     pub fn v_scroll_opt(mut self, v_scroll: Option<&'a mut ScrollState>) -> Self {
         self.v_scroll = v_scroll;
         self
     }
 
+    /// State of the horizontal scroll.
     pub fn h_scroll(mut self, h_scroll: &'a mut ScrollState) -> Self {
         self.h_scroll = Some(h_scroll);
         self
     }
 
+    /// State of the vertical scroll.
     pub fn h_scroll_opt(mut self, h_scroll: Option<&'a mut ScrollState>) -> Self {
         self.h_scroll = h_scroll;
+        self
+    }
+
+    /// FocusFlag of the widget.
+    /// Will set the `dragging` flag if one of the scrollbars
+    /// is being dragged. This will enable dragging outside
+    /// the widget area.
+    pub fn focus(mut self, focus: &'a FocusFlag) -> Self {
+        self.focus = Some(focus);
         self
     }
 }
@@ -384,46 +402,70 @@ impl<'a> ScrollAreaState<'a> {
 impl HandleEvent<Event, MouseOnly, ScrollOutcome> for ScrollAreaState<'_> {
     fn handle(&mut self, event: &Event, _qualifier: MouseOnly) -> ScrollOutcome {
         if let Some(h_scroll) = &mut self.h_scroll {
-            flow!(match event {
-                // right scroll with ALT down. shift doesn't work?
-                ct_event!(scroll ALT down for column, row) => {
-                    if self.area.contains(Position::new(*column, *row)) {
-                        ScrollOutcome::Right(h_scroll.scroll_by())
-                    } else {
-                        ScrollOutcome::Continue
+            event_flow!(
+                return match event {
+                    // right scroll with ALT down. shift doesn't work?
+                    ct_event!(scroll ALT down for column, row) => {
+                        if self.area.contains(Position::new(*column, *row)) {
+                            ScrollOutcome::Right(h_scroll.scroll_by())
+                        } else {
+                            ScrollOutcome::Continue
+                        }
                     }
-                }
-                // left scroll with ALT up. shift doesn't work?
-                ct_event!(scroll ALT up for column, row) => {
-                    if self.area.contains(Position::new(*column, *row)) {
-                        ScrollOutcome::Left(h_scroll.scroll_by())
-                    } else {
-                        ScrollOutcome::Continue
+                    // left scroll with ALT up. shift doesn't work?
+                    ct_event!(scroll ALT up for column, row) => {
+                        if self.area.contains(Position::new(*column, *row)) {
+                            ScrollOutcome::Left(h_scroll.scroll_by())
+                        } else {
+                            ScrollOutcome::Continue
+                        }
                     }
+                    _ => ScrollOutcome::Continue,
                 }
-                _ => ScrollOutcome::Continue,
-            });
-            flow!(h_scroll.handle(event, MouseOnly));
+            );
+            event_flow!(
+                return {
+                    let r = h_scroll.handle(event, MouseOnly);
+                    if let Some(focus) = &self.focus
+                        && h_scroll.mouse.is_drag()
+                    {
+                        focus.set_dragging(true);
+                    }
+                    r
+                }
+            );
         }
         if let Some(v_scroll) = &mut self.v_scroll {
-            flow!(match event {
-                ct_event!(scroll down for column, row) => {
-                    if self.area.contains(Position::new(*column, *row)) {
-                        ScrollOutcome::Down(v_scroll.scroll_by())
-                    } else {
-                        ScrollOutcome::Continue
+            event_flow!(
+                return match event {
+                    ct_event!(scroll down for column, row) => {
+                        if self.area.contains(Position::new(*column, *row)) {
+                            ScrollOutcome::Down(v_scroll.scroll_by())
+                        } else {
+                            ScrollOutcome::Continue
+                        }
                     }
-                }
-                ct_event!(scroll up for column, row) => {
-                    if self.area.contains(Position::new(*column, *row)) {
-                        ScrollOutcome::Up(v_scroll.scroll_by())
-                    } else {
-                        ScrollOutcome::Continue
+                    ct_event!(scroll up for column, row) => {
+                        if self.area.contains(Position::new(*column, *row)) {
+                            ScrollOutcome::Up(v_scroll.scroll_by())
+                        } else {
+                            ScrollOutcome::Continue
+                        }
                     }
+                    _ => ScrollOutcome::Continue,
                 }
-                _ => ScrollOutcome::Continue,
-            });
-            flow!(v_scroll.handle(event, MouseOnly));
+            );
+            event_flow!(
+                return {
+                    let r = v_scroll.handle(event, MouseOnly);
+                    if let Some(focus) = self.focus
+                        && v_scroll.mouse.is_drag()
+                    {
+                        focus.set_dragging(true);
+                    }
+                    r
+                }
+            );
         }
 
         ScrollOutcome::Continue
