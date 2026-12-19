@@ -211,7 +211,10 @@ fn render_ref(widget: &StatusLine, area: Rect, buf: &mut Buffer, state: &mut Sta
 
     let layout = Layout::horizontal(widget.widths.iter()).split(state.area);
 
+    state.areas.clear();
     for (i, rect) in layout.iter().enumerate() {
+        state.areas.push(rect.clone());
+
         let style = widget.style.get(i).copied().unwrap_or_default();
         let txt = state.status.get(i).map(|v| v.as_str()).unwrap_or("");
 
