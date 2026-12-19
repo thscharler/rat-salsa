@@ -659,14 +659,12 @@ impl HandleEvent<Event, Regular, TabbedOutcome> for TabbedState {
 impl HandleEvent<Event, MouseOnly, TabbedOutcome> for TabbedState {
     fn handle(&mut self, event: &Event, _qualifier: MouseOnly) -> TabbedOutcome {
         if self.is_obscured() {
-            if self.mouse.clear_hover() {
-                return TabbedOutcome::Changed;
-            } else {
-                return TabbedOutcome::Continue;
-            }
+            return TabbedOutcome::Continue;
         }
 
-        match event {
+        self.focus.set_dragging(false);
+
+        let r = match event {
             ct_event!(mouse any for e) if self.mouse.hover(&self.tab_title_close_areas, e) => {
                 TabbedOutcome::Changed
             }
@@ -692,7 +690,12 @@ impl HandleEvent<Event, MouseOnly, TabbedOutcome> for TabbedState {
             }
 
             _ => TabbedOutcome::Continue,
-        }
+        };
+
+        self.focus
+            .set_dragging(self.mouse.is_hover() || self.mouse.is_drag());
+
+        r
     }
 }
 

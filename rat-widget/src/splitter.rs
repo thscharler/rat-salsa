@@ -780,6 +780,7 @@ impl HasFocus for SplitState {
 
     fn build_nav(&self, navigable: Navigation, builder: &mut FocusBuilder) -> bool {
         let z = if matches!(self.split_type, SplitType::Scroll | SplitType::Widget) {
+            // for SplitType::Scroll | Widget: act as a layer above the widgets.
             1
         } else {
             0
@@ -799,6 +800,7 @@ impl HasFocus for SplitState {
             Navigation::None
         };
 
+        // add each split area.
         for (n, area) in self.splitline_areas.iter().enumerate() {
             if n == 0 {
                 builder.leaf_with_flags(self.focus(), *area, z, navigable_base);
@@ -1289,10 +1291,9 @@ impl SplitState {
                 self.inner.width
             };
 
-            let split_pos = self.split_pos(n);
+            let old_split_pos = self.split_pos(n);
             self.set_split_pos(n, pos);
-
-            split_pos != self.split_pos(n)
+            old_split_pos != self.split_pos(n)
         } else {
             let pos = if pos.1 < self.inner.top() {
                 0
@@ -1302,10 +1303,9 @@ impl SplitState {
                 self.inner.height
             };
 
-            let split_pos = self.split_pos(n);
+            let old_split_pos = self.split_pos(n);
             self.set_split_pos(n, pos);
-
-            split_pos != self.split_pos(n)
+            old_split_pos != self.split_pos(n)
         }
     }
 
@@ -1570,53 +1570,42 @@ impl HandleEvent<Event, Regular, Outcome> for SplitState {
 impl HandleEvent<Event, MouseOnly, Outcome> for SplitState {
     fn handle(&mut self, event: &Event, _qualifier: MouseOnly) -> Outcome {
         if self.is_obscured() {
-            if self.mouse.clear_hover() || self.mouse.clear_drag() {
-                return Outcome::Changed;
-            } else {
-                return Outcome::Continue;
-            }
+            return Outcome::Continue;
         }
 
+        self.focus.set_dragging(false);
+
+        let mut r = Outcome::Continue;
         if let ct_event!(mouse any for m) = event
             && self.mouse.hover(&self.splitline_areas, m)
         {
-            event_flow!(return { Outcome::Changed })
+            r = Outcome::Changed;
         }
-
         if let ct_event!(mouse any for m) = event
             && self.mouse.drag(&self.splitline_areas, m)
         {
-            event_flow!(
-                return {
-                    if let Some(n) = self.mouse.drag.get() {
-                        if self.set_screen_split_pos(n, self.mouse.pos_of(m)) {
-                            Outcome::Changed
-                        } else {
-                            Outcome::Unchanged
-                        }
-                    } else {
-                        Outcome::Continue
-                    }
+            if let Some(n) = self.mouse.drag.get() {
+                if self.set_screen_split_pos(n, self.mouse.pos_of(m)) {
+                    r = Outcome::Changed;
+                } else {
+                    r = r.max(Outcome::Unchanged);
                 }
-            )
-        }
-
-        if self.is_focused() {
-            if let ct_event!(mouse down Left for x,y) = event {
-                event_flow!(
-                    return {
-                        if let Some(idx) = item_at(&self.splitline_areas, *x, *y) {
-                            self.focus_marker = Some(idx);
-                            Outcome::Changed
-                        } else {
-                            Outcome::Continue
-                        }
-                    }
-                )
             }
         }
 
-        Outcome::Continue
+        self.focus
+            .set_dragging(self.mouse.is_hover() || self.mouse.is_drag());
+
+        if self.is_focused() {
+            if let ct_event!(mouse down Left for x,y) = event {
+                if let Some(idx) = item_at(&self.splitline_areas, *x, *y) {
+                    self.focus_marker = Some(idx);
+                    r = Outcome::Changed;
+                }
+            }
+        }
+
+        r
     }
 }
 

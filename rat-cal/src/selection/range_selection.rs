@@ -422,6 +422,8 @@ impl HandleEvent<Event, MouseOnly, CalOutcome> for MonthState<RangeSelection> {
             return CalOutcome::Continue;
         }
 
+        self.focus.set_dragging(false);
+
         let mut r = match event {
             ct_event!(mouse any for m)
                 if self.mouse.drag(
@@ -429,6 +431,7 @@ impl HandleEvent<Event, MouseOnly, CalOutcome> for MonthState<RangeSelection> {
                     m,
                 ) =>
             {
+                self.focus.set_dragging(true);
                 let r = if self.mouse.drag.get() == Some(0) {
                     if let Some(sel) = item_at(&self.area_days, m.column, m.row) {
                         self.select_day(sel, true)

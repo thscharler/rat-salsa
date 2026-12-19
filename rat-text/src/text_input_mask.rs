@@ -2401,7 +2401,9 @@ impl HandleEvent<Event, MouseOnly, TextOutcome> for MaskedInputState {
             return TextOutcome::Continue;
         }
 
-        match event {
+        self.focus.set_dragging(false);
+
+        let r = match event {
             ct_event!(mouse any for m) if self.mouse.drag(self.inner, m) => {
                 let c = (m.column as i16) - (self.inner.x as i16);
                 self.set_overwrite(false);
@@ -2477,7 +2479,11 @@ impl HandleEvent<Event, MouseOnly, TextOutcome> for MaskedInputState {
                 }
             }
             _ => TextOutcome::Continue,
-        }
+        };
+
+        self.focus.set_dragging(self.mouse.is_drag());
+
+        r
     }
 }
 

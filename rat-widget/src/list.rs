@@ -1793,7 +1793,8 @@ pub mod selection {
 
             let mut sas = ScrollAreaState::new()
                 .area(self.inner)
-                .v_scroll(&mut self.scroll);
+                .v_scroll(&mut self.scroll)
+                .focus(&self.focus);
             let r = match sas.handle(event, MouseOnly) {
                 ScrollOutcome::Up(v) => self.scroll_up(v),
                 ScrollOutcome::Down(v) => self.scroll_down(v),
@@ -1915,9 +1916,12 @@ pub mod selection {
                 return Outcome::Continue;
             }
 
+            self.focus.set_dragging(false);
+
             event_flow!(
                 return match event {
                     ct_event!(mouse any for m) if self.mouse.drag(self.inner, m) => {
+                        self.focus.set_dragging(true);
                         if self.move_to(self.row_at_drag((m.column, m.row))) {
                             Outcome::Changed
                         } else {
@@ -1946,7 +1950,8 @@ pub mod selection {
 
             let mut sas = ScrollAreaState::new()
                 .area(self.inner)
-                .v_scroll(&mut self.scroll);
+                .v_scroll(&mut self.scroll)
+                .focus(&self.focus);
             let r = match sas.handle(event, MouseOnly) {
                 ScrollOutcome::Up(v) => {
                     if ListSelection::scroll_selected(&self.selection) {
@@ -2128,6 +2133,7 @@ pub mod selection {
                         if self.mouse.drag(self.inner, m)
                             || self.mouse.drag2(self.inner, m, KeyModifiers::CONTROL) =>
                     {
+                        self.focus.set_dragging(true);
                         if self.move_to(self.row_at_drag((m.column, m.row)), true) {
                             Outcome::Changed
                         } else {
@@ -2190,7 +2196,8 @@ pub mod selection {
 
             let mut sas = ScrollAreaState::new()
                 .area(self.inner)
-                .v_scroll(&mut self.scroll);
+                .v_scroll(&mut self.scroll)
+                .focus(&self.focus);
             let r = match sas.handle(event, MouseOnly) {
                 ScrollOutcome::Up(v) => self.scroll_up(v),
                 ScrollOutcome::Down(v) => self.scroll_down(v),

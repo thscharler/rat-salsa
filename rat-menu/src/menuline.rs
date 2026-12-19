@@ -800,7 +800,9 @@ impl HandleEvent<Event, MouseOnly, MenuOutcome> for MenuLineState {
             return MenuOutcome::Continue;
         }
 
-        match event {
+        self.focus.set_dragging(false);
+
+        let r = match event {
             ct_event!(mouse any for m) if self.mouse.doubleclick(self.area, m) => {
                 let idx = self.item_at(self.mouse.pos_of(m));
                 if self.selected() == idx {
@@ -832,7 +834,11 @@ impl HandleEvent<Event, MouseOnly, MenuOutcome> for MenuLineState {
                 }
             }
             _ => MenuOutcome::Continue,
-        }
+        };
+
+        self.focus.set_dragging(self.mouse.is_drag());
+
+        r
     }
 }
 

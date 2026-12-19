@@ -868,7 +868,8 @@ impl HandleEvent<Event, MouseOnly, Outcome> for ViewState {
         let mut sas = ScrollAreaState::new()
             .area(self.widget_area)
             .h_scroll(&mut self.hscroll)
-            .v_scroll(&mut self.vscroll);
+            .v_scroll(&mut self.vscroll)
+            .focus(&self.focus);
         match sas.handle(event, MouseOnly) {
             ScrollOutcome::Up(v) => {
                 if self.scroll_up(v) {

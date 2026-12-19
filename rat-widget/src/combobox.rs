@@ -842,7 +842,8 @@ fn handle_select(state: &mut ComboboxState, event: &Event) -> ComboboxOutcome {
         ChoiceSelect::MouseScroll => {
             let mut sas = ScrollAreaState::new()
                 .area(state.choice.popup.area)
-                .v_scroll(&mut state.choice.popup_scroll);
+                .v_scroll(&mut state.choice.popup_scroll)
+                .focus(&state.focus);
             let mut r = match sas.handle(event, MouseOnly) {
                 ScrollOutcome::Up(n) => state.move_up(n),
                 ScrollOutcome::Down(n) => state.move_down(n),
@@ -879,7 +880,8 @@ fn handle_select(state: &mut ComboboxState, event: &Event) -> ComboboxOutcome {
                 let rel_sel = selected.saturating_sub(state.offset());
                 let mut sas = ScrollAreaState::new()
                     .area(state.choice.popup.area)
-                    .v_scroll(&mut state.choice.popup_scroll);
+                    .v_scroll(&mut state.choice.popup_scroll)
+                    .focus(&state.focus);
                 match sas.handle(event, MouseOnly) {
                     ScrollOutcome::Up(n) => {
                         state.choice.popup_scroll.scroll_up(n);
@@ -928,7 +930,8 @@ fn handle_select(state: &mut ComboboxState, event: &Event) -> ComboboxOutcome {
             // effect: move the content below the mouse and keep visible selection.
             let mut sas = ScrollAreaState::new()
                 .area(state.choice.popup.area)
-                .v_scroll(&mut state.choice.popup_scroll);
+                .v_scroll(&mut state.choice.popup_scroll)
+                .focus(&state.focus);
             let mut r = match sas.handle(event, MouseOnly) {
                 ScrollOutcome::Up(n) => {
                     if state.choice.popup_scroll.scroll_up(n) {

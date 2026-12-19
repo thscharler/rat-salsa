@@ -1168,7 +1168,8 @@ where
         let mut sas = ScrollAreaState::new()
             .area(self.widget_area)
             .h_scroll(&mut self.hscroll)
-            .v_scroll(&mut self.vscroll);
+            .v_scroll(&mut self.vscroll)
+            .focus(&self.container);
         match sas.handle(event, MouseOnly) {
             ScrollOutcome::Up(v) => {
                 if self.scroll_up(v) {

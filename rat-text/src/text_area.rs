@@ -15,7 +15,7 @@ use crate::text_store::text_rope::TextRope;
 use crate::undo_buffer::{UndoBuffer, UndoEntry, UndoVec};
 use crate::{HasScreenCursor, TextError, TextPosition, TextRange, TextStyle, ipos_type, upos_type};
 use rat_event::util::MouseFlags;
-use rat_event::{HandleEvent, MouseOnly, Regular, ct_event, flow};
+use rat_event::{HandleEvent, MouseOnly, Regular, ct_event};
 use rat_focus::{FocusBuilder, FocusFlag, HasFocus, Navigation};
 use rat_reloc::{RelocatableState, relocate_dark_offset, relocate_pos_tuple};
 use rat_scrolled::event::ScrollOutcome;
@@ -3189,7 +3189,9 @@ impl HandleEvent<Event, MouseOnly, TextOutcome> for TextAreaState {
             return TextOutcome::Continue;
         }
 
-        flow!(match event {
+        self.focus.set_dragging(false);
+
+        let r = match event {
             ct_event!(mouse any for m) if self.mouse.drag(self.inner, m) => {
                 let cx = m.column as i16 - self.inner.x as i16;
                 let cy = m.row as i16 - self.inner.y as i16;
@@ -3274,26 +3276,62 @@ impl HandleEvent<Event, MouseOnly, TextOutcome> for TextAreaState {
                 }
             }
             _ => TextOutcome::Continue,
-        });
+        };
+
+        self.focus.set_dragging(self.mouse.is_drag());
 
         let mut sas = ScrollAreaState::new()
             .area(self.inner)
             .h_scroll(&mut self.hscroll)
-            .v_scroll(&mut self.vscroll);
-        let r = match sas.handle(event, MouseOnly) {
-            ScrollOutcome::Up(v) => self.scroll_up(v as upos_type),
-            ScrollOutcome::Down(v) => self.scroll_down(v as upos_type),
-            ScrollOutcome::Left(v) => self.scroll_left(v as upos_type),
-            ScrollOutcome::Right(v) => self.scroll_right(v as upos_type),
-            ScrollOutcome::VPos(v) => self.scroll_to_row(v as upos_type),
-            ScrollOutcome::HPos(v) => self.scroll_to_col(v as upos_type),
-            _ => false,
+            .v_scroll(&mut self.vscroll)
+            .focus(&self.focus);
+        let s = match sas.handle(event, MouseOnly) {
+            ScrollOutcome::Up(v) => {
+                if self.scroll_up(v as upos_type) {
+                    TextOutcome::Changed
+                } else {
+                    TextOutcome::Continue
+                }
+            }
+            ScrollOutcome::Down(v) => {
+                if self.scroll_down(v as upos_type) {
+                    TextOutcome::Changed
+                } else {
+                    TextOutcome::Continue
+                }
+            }
+            ScrollOutcome::Left(v) => {
+                if self.scroll_left(v as upos_type) {
+                    TextOutcome::Changed
+                } else {
+                    TextOutcome::Continue
+                }
+            }
+            ScrollOutcome::Right(v) => {
+                if self.scroll_right(v as upos_type) {
+                    TextOutcome::Changed
+                } else {
+                    TextOutcome::Continue
+                }
+            }
+            ScrollOutcome::VPos(v) => {
+                if self.scroll_to_row(v as upos_type) {
+                    TextOutcome::Changed
+                } else {
+                    TextOutcome::Continue
+                }
+            }
+            ScrollOutcome::HPos(v) => {
+                if self.scroll_to_col(v as upos_type) {
+                    TextOutcome::Changed
+                } else {
+                    TextOutcome::Continue
+                }
+            }
+            _ => TextOutcome::Continue,
         };
-        if r {
-            return TextOutcome::Changed;
-        }
 
-        TextOutcome::Continue
+        max(r, s)
     }
 }
 

@@ -83,7 +83,7 @@ use crate::layout::GenericLayout;
 use event::FormOutcome;
 use rat_event::util::MouseFlagsN;
 use rat_event::{ConsumedEvent, HandleEvent, MouseOnly, Regular, ct_event};
-use rat_focus::{Focus, FocusBuilder, FocusFlag, HasFocus};
+use rat_focus::{Focus, FocusBuilder, FocusFlag, HasFocus, Navigation};
 use rat_reloc::RelocatableState;
 use ratatui_core::buffer::Buffer;
 use ratatui_core::layout::{Alignment, Rect, Size};
@@ -869,8 +869,8 @@ impl<W> HasFocus for FormState<W>
 where
     W: Eq + Hash + Clone,
 {
-    fn build(&self, _builder: &mut FocusBuilder) {
-        // not a widget, just a container.
+    fn build(&self, builder: &mut FocusBuilder) {
+        builder.leaf_with_flags(self.focus(), self.area(), self.area_z(), Navigation::None);
     }
 
     fn focus(&self) -> FocusFlag {
@@ -1088,14 +1088,12 @@ where
 {
     fn handle(&mut self, event: &Event, _qualifier: MouseOnly) -> FormOutcome {
         if self.is_obscured() {
-            if self.mouse.clear_hover() {
-                return FormOutcome::Changed;
-            } else {
-                return FormOutcome::Continue;
-            }
+            return FormOutcome::Continue;
         }
 
-        if !self.layout.is_endless() {
+        self.container.set_dragging(false);
+
+        let r = if !self.layout.is_endless() {
             match event {
                 ct_event!(mouse down Left for x,y) if self.prev_area.contains((*x, *y).into()) => {
                     if self.prev_page() {
@@ -1142,7 +1140,11 @@ where
             }
         } else {
             FormOutcome::Continue
-        }
+        };
+
+        self.container.set_dragging(self.mouse.is_hover());
+
+        r
     }
 }
 

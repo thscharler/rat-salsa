@@ -502,13 +502,12 @@ impl HandleEvent<Event, Regular, ButtonOutcome> for ButtonState {
 impl HandleEvent<Event, MouseOnly, ButtonOutcome> for ButtonState {
     fn handle(&mut self, event: &Event, _keymap: MouseOnly) -> ButtonOutcome {
         if self.is_obscured() {
-            if self.mouse.clear_hover() {
-                return ButtonOutcome::Changed;
-            } else {
-                return ButtonOutcome::Continue;
-            }
+            return ButtonOutcome::Continue;
         }
-        match event {
+
+        self.focus.set_dragging(false);
+
+        let r = match event {
             ct_event!(mouse down Left for column, row) => {
                 if self.area.contains((*column, *row).into()) {
                     self.armed = true;
@@ -536,7 +535,11 @@ impl HandleEvent<Event, MouseOnly, ButtonOutcome> for ButtonState {
             }
             ct_event!(mouse any for m) if self.mouse.hover(self.area, m) => ButtonOutcome::Changed,
             _ => ButtonOutcome::Continue,
-        }
+        };
+
+        self.focus.set_dragging(self.mouse.is_hover());
+
+        r
     }
 }
 

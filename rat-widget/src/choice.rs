@@ -1755,7 +1755,8 @@ fn handle_select<T: PartialEq + Clone + Default>(
         ChoiceSelect::MouseScroll => {
             let mut sas = ScrollAreaState::new()
                 .area(state.popup.area)
-                .v_scroll(&mut state.popup_scroll);
+                .v_scroll(&mut state.popup_scroll)
+                .focus(&state.focus);
             let mut r = match sas.handle(event, MouseOnly) {
                 ScrollOutcome::Up(n) => state.move_up(n),
                 ScrollOutcome::Down(n) => state.move_down(n),
@@ -1792,7 +1793,8 @@ fn handle_select<T: PartialEq + Clone + Default>(
                 let rel_sel = selected.saturating_sub(state.offset());
                 let mut sas = ScrollAreaState::new()
                     .area(state.popup.area)
-                    .v_scroll(&mut state.popup_scroll);
+                    .v_scroll(&mut state.popup_scroll)
+                    .focus(&state.focus);
                 match sas.handle(event, MouseOnly) {
                     ScrollOutcome::Up(n) => {
                         state.popup_scroll.scroll_up(n);
@@ -1839,7 +1841,8 @@ fn handle_select<T: PartialEq + Clone + Default>(
             // effect: move the content below the mouse and keep visible selection.
             let mut sas = ScrollAreaState::new()
                 .area(state.popup.area)
-                .v_scroll(&mut state.popup_scroll);
+                .v_scroll(&mut state.popup_scroll)
+                .focus(&state.focus);
             let mut r = match sas.handle(event, MouseOnly) {
                 ScrollOutcome::Up(n) => {
                     if state.popup_scroll.scroll_up(n) {

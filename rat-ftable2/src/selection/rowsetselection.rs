@@ -153,6 +153,8 @@ impl HandleEvent<Event, MouseOnly, TableOutcome> for TableState<RowSetSelection>
             return TableOutcome::Continue;
         }
 
+        self.focus.set_dragging(false);
+
         flow!(match event {
             ct_event!(mouse any for m) | ct_event!(mouse any CONTROL for m)
                 if self.mouse.drag(self.table_area, m)
@@ -229,11 +231,13 @@ impl HandleEvent<Event, MouseOnly, TableOutcome> for TableState<RowSetSelection>
             _ => TableOutcome::Continue,
         });
 
+        self.focus.set_dragging(self.mouse.is_drag());
+
         let mut sas = ScrollAreaState::new()
             .area(self.inner)
             .h_scroll(&mut self.hscroll)
-            .v_scroll(&mut self.vscroll);
-
+            .v_scroll(&mut self.vscroll)
+            .focus(&self.focus);
         match sas.handle(event, MouseOnly) {
             ScrollOutcome::Up(v) => {
                 if self.scroll_up(v) {

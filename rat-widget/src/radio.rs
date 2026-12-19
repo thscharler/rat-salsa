@@ -986,7 +986,9 @@ where
             return RadioOutcome::Continue;
         }
 
-        match event {
+        self.focus.set_dragging(false);
+
+        let r = match event {
             ct_event!(mouse any for m) if self.mouse.drag(self.area, m) => {
                 if let Some(sel) = item_at(self.text_areas.as_slice(), m.column, m.row)
                     .or_else(|| item_at(self.check_areas.as_slice(), m.column, m.row))
@@ -1014,7 +1016,11 @@ where
                 }
             }
             _ => RadioOutcome::Continue,
-        }
+        };
+
+        self.focus.set_dragging(self.mouse.is_drag());
+
+        r
     }
 }
 
