@@ -384,6 +384,46 @@ impl<'a> ViewBuffer<'a> {
         }
     }
 
+    /// Render a widget like [Splitter] or [Tabbed] that needs an extra run
+    /// to render the actual content.
+    ///
+    /// __render_content_fn__
+    ///
+    /// render_content_fn is called before the state of the main widget is
+    /// relocated and thus unusable to render to the temp buffer.
+    /// render_content_fn returns an array of all the states it needs to
+    /// have relocated.
+    #[inline(always)]
+    #[allow(deprecated)]
+    pub fn render_with_content<'c, W, S, CFN, const N_CFN: usize>(
+        &mut self,
+        widget: W,
+        render_content_fn: CFN,
+        area: Rect,
+        state: &mut S,
+    ) -> bool
+    where
+        W: StatefulWidget<State = S>,
+        CFN: FnOnce(Rect, &mut Buffer, &mut S) -> [&'c mut dyn RelocatableState; N_CFN],
+        S: RelocatableState,
+    {
+        if area.intersects(self.buffer.area) {
+            // render the actual widget.
+            widget.render(area, self.buffer(), state);
+            // render content of the widget.
+            // important to do this before relocating.
+            for rel in render_content_fn(area, &mut self.buffer, state) {
+                rel.relocate(self.shift(), self.widget_area);
+            }
+            // shift and clip the output areas.
+            state.relocate(self.shift(), self.widget_area);
+            true
+        } else {
+            state.relocate_hidden();
+            false
+        }
+    }
+
     /// Render an additional popup widget for the given main widget.
     ///
     /// This calls into state.relocate_popup() instead of state.relocate().

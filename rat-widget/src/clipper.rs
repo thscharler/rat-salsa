@@ -628,6 +628,50 @@ where
         true
     }
 
+    /// Render a widget like [Splitter] or [Tabbed] that needs an extra run
+    /// to render the actual content.
+    ///
+    /// __render_content_fn__
+    ///
+    /// render_content_fn is called before the state of the main widget is
+    /// relocated and thus unusable to render to the temp buffer.
+    /// render_content_fn returns an array of all the states it needs to
+    /// have relocated.
+    #[inline(always)]
+    pub fn render_with_content<'c, FN, WW, SS, CFN, const N_CFN: usize>(
+        &mut self,
+        widget: W,
+        render_fn: FN,
+        render_content_fn: CFN,
+        state: &mut SS,
+    ) -> bool
+    where
+        FN: FnOnce() -> WW,
+        CFN: FnOnce(Rect, &mut Buffer, &mut SS) -> [&'c mut dyn RelocatableState; N_CFN],
+        WW: StatefulWidget<State = SS>,
+        SS: RelocatableState,
+    {
+        let Some(idx) = self.layout.borrow().try_index_of(widget) else {
+            state.relocate_hidden();
+            return false;
+        };
+        if !self.manual_label {
+            self.render_auto_label(idx);
+        }
+        let Some(widget_area) = self.locate_area(self.layout.borrow().widget(idx)) else {
+            state.relocate_hidden();
+            return false;
+        };
+        render_fn().render(widget_area, &mut self.buffer, state);
+        // render content of the widget.
+        // important to do this before relocating.
+        for rel in render_content_fn(widget_area, &mut self.buffer, state) {
+            rel.relocate(self.shift(), self.widget_area);
+        }
+        state.relocate(self.shift(), self.widget_area);
+        true
+    }
+
     /// Render a stateful widget and its label.
     ///
     /// This expects a pair of StatefulWidgets, of which the first
