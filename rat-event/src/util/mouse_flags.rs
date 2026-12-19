@@ -131,30 +131,6 @@ impl MouseFlags {
         }
     }
 
-    /// Checks if this is a hover event for the widget.
-    ///
-    /// Returns true as long as the current hover state is true,
-    /// and fires once more when it goes to false.
-    pub fn hover2(&self, area: Rect, event: &MouseEvent) -> bool {
-        match event {
-            MouseEvent {
-                kind: MouseEventKind::Moved,
-                column,
-                row,
-                modifiers: KeyModifiers::NONE,
-            } => {
-                let old_hover = self.hover.get();
-                if area.contains((*column, *row).into()) {
-                    self.hover.set(true);
-                } else {
-                    self.hover.set(false);
-                }
-                old_hover != self.hover.get() || self.hover.get()
-            }
-            _ => false,
-        }
-    }
-
     /// Drag is active?
     pub fn is_drag(&self) -> bool {
         self.drag.get()
