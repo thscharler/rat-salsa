@@ -64,18 +64,26 @@ pub enum FormWidget {
     /// No widget, just a label.
     #[default]
     None,
+
     /// Widget aligned with the label.
     ///
     /// Will create an area with the given width and height 1.
     ///
     /// __unit: cols__
     Width(u16),
+
     /// Widget aligned with the label.
     ///
     /// Will create an area with the given width and height.
     ///
     /// __unit: cols,rows__
     Size(u16, u16),
+
+    /// Widget stretched horizontally to match the widest widget.
+    ///
+    /// __unit: cols,rows__
+    StretchX(u16, u16),
+
     /// Widget aligned with the label.
     ///
     /// The widget will start with the given number of rows.
@@ -85,21 +93,7 @@ pub enum FormWidget {
     ///
     /// __unit: cols,rows__
     StretchY(u16, u16),
-    /// Widget stacked below the label.
-    ///
-    /// Any label that is not FormLabel::None will be placed above
-    /// the widget.
-    ///
-    /// __unit: cols,rows__
-    Wide(u16, u16),
-    /// Widget filling the maximum width.
-    ///
-    /// __unit: cols,rows__
-    StretchX(u16, u16),
-    /// Widget stacked below the label, with the maximum width.
-    ///
-    /// __unit: cols,rows__
-    WideStretchX(u16, u16),
+
     /// Stretch the widget to the maximum width and height.
     ///
     /// The widget will start with the given number of rows.
@@ -107,8 +101,57 @@ pub enum FormWidget {
     /// widget will get it. If there are more than one such widget
     /// the remainder will be evenly distributed.
     ///
+    /// The widget will be stretched horizontally to match the widest
+    /// widget.
+    ///
     /// __unit: cols,rows__
     StretchXY(u16, u16),
+
+    /// Widget stretched horizontally to fill the full width.
+    /// You'll need to use Flex::Legacy to make it fill the full
+    /// width. Otherwise, this will stretch to the widest widget
+    /// and rest will be consumed by Flex.
+    ///
+    /// __unit: rows__
+    FillX(u16),
+
+    /// Widget stretched horizontally to fill the full width.
+    ///
+    /// The widget will start with the given number of rows.
+    /// If there is remaining vertical space left after a page-break this
+    /// widget will get it. If there are more than one such widget
+    /// the remainder will be evenly distributed.
+    ///
+    /// You'll need to use Flex::Legacy to make it fill the full
+    /// width. Otherwise, this will stretch to the widest widget
+    /// and rest will be consumed by Flex.
+    ///
+    /// __unit: rows__
+    FillXStretchY(u16),
+
+    /// Widget stacked below the label.
+    ///
+    /// Any label that is not FormLabel::None will be placed above
+    /// the widget.
+    ///
+    /// __unit: cols,rows__
+    Wide(u16, u16),
+
+    /// Widget stacked below the label, stretched horizontally to
+    /// match the widest widget.
+    ///
+    /// __unit: cols,rows__
+    WideStretchX(u16, u16),
+
+    /// Widget stacked below the label.
+    ///
+    /// The widget will start with the given number of rows.
+    /// If there is remaining vertical space left after a page-break this
+    /// widget will get it. If there are more than one such widget
+    /// the remainder will be evenly distributed.
+    ///
+    /// __unit: cols,rows__
+    WideStretchY(u16, u16),
 
     /// Widget stacked below the label, with the maximum width and height.
     ///
@@ -117,8 +160,36 @@ pub enum FormWidget {
     /// widget will get it. If there are more than one such widget
     /// the remainder will be evenly distributed.
     ///
+    /// The widget will be stretched horizontally to match the widest
+    /// widget.
+    ///
     /// __unit: rows__
     WideStretchXY(u16, u16),
+
+    /// Widget stacked below the lable, stretched horizontally to
+    /// fill the full width.
+    ///
+    /// You'll need to use Flex::Legacy to make it fill the full
+    /// width. Otherwise, this will stretch to the widest widget
+    /// and rest will be consumed by Flex.
+    ///
+    /// __unit: rows__
+    WideFillX(u16),
+
+    /// Widget stacked below the label, stretched horizontally to
+    /// fill the full width.
+    ///
+    /// The widget will start with the given number of rows.
+    /// If there is remaining vertical space left after a page-break this
+    /// widget will get it. If there are more than one such widget
+    /// the remainder will be evenly distributed.
+    ///
+    /// You'll need to use Flex::Legacy to make it fill the full
+    /// width. Otherwise, this will stretch to the widest widget
+    /// and rest will be consumed by Flex.
+    ///
+    /// __unit: rows__
+    WideFillXStretchY(u16),
 }
 
 /// Create layouts for input widgets.
@@ -262,9 +333,9 @@ where
     page_breaks: Vec<usize>,
 
     /// maximum width
-    min_label: u16,
-    min_widget: u16,
-    min_widget_wide: u16,
+    max_label: u16,
+    max_widget: u16,
+    max_widget_wide: u16,
 
     /// maximum padding due to containers.
     max_left_padding: u16,
@@ -422,12 +493,17 @@ impl FormWidget {
             FormWidget::None => false,
             FormWidget::Width(_) => false,
             FormWidget::Size(_, _) => false,
-            FormWidget::Wide(_, _) => false,
             FormWidget::StretchX(_, _) => false,
-            FormWidget::WideStretchX(_, _) => false,
-            FormWidget::StretchXY(_, _) => true,
-            FormWidget::WideStretchXY(_, _) => true,
             FormWidget::StretchY(_, _) => true,
+            FormWidget::StretchXY(_, _) => true,
+            FormWidget::FillX(_) => false,
+            FormWidget::FillXStretchY(_) => true,
+            FormWidget::Wide(_, _) => false,
+            FormWidget::WideStretchX(_, _) => false,
+            FormWidget::WideStretchY(_, _) => true,
+            FormWidget::WideStretchXY(_, _) => true,
+            FormWidget::WideFillX(_) => false,
+            FormWidget::WideFillXStretchY(_) => true,
         }
     }
 }
@@ -447,9 +523,9 @@ where
             flex: Default::default(),
             widgets: Default::default(),
             page_breaks: Default::default(),
-            min_label: Default::default(),
-            min_widget: Default::default(),
-            min_widget_wide: Default::default(),
+            max_label: Default::default(),
+            max_widget: Default::default(),
+            max_widget_wide: Default::default(),
             blocks: Default::default(),
             max_left_padding: Default::default(),
             max_right_padding: Default::default(),
@@ -523,15 +599,21 @@ where
         self
     }
 
-    /// Set a reference label width
+    /// Set a reference label width.
+    ///
+    /// Sets a minimum width for labels.
+    /// The label-constraints can exceed this value.
     pub fn min_label(mut self, width: u16) -> Self {
-        self.min_label = width;
+        self.max_label = width;
         self
     }
 
-    /// Set a reference widget width
+    /// Set a reference widget width.
+    ///
+    /// Sets a minimum width for widgets.
+    /// The widget-constraints can exceed this value.
     pub fn min_widget(mut self, width: u16) -> Self {
-        self.min_widget = width;
+        self.max_widget = width;
         self
     }
 
@@ -640,21 +722,26 @@ where
             FormLabel::Width(w) => *w,
             FormLabel::Size(w, _) => *w,
         };
-        self.min_label = max(self.min_label, w);
+        self.max_label = max(self.max_label, w);
 
         let (w, ww) = match &widget {
             FormWidget::None => (0, 0),
             FormWidget::Width(w) => (*w, 0),
             FormWidget::Size(w, _) => (*w, 0),
-            FormWidget::StretchY(w, _) => (*w, 0),
-            FormWidget::Wide(w, _) => (0, *w),
             FormWidget::StretchX(w, _) => (*w, 0),
-            FormWidget::WideStretchX(w, _) => (0, *w),
+            FormWidget::StretchY(w, _) => (*w, 0),
             FormWidget::StretchXY(w, _) => (*w, 0),
+            FormWidget::FillX(_) => (0, 0),
+            FormWidget::FillXStretchY(_) => (0, 0),
+            FormWidget::Wide(w, _) => (0, *w),
+            FormWidget::WideStretchX(w, _) => (0, *w),
+            FormWidget::WideStretchY(w, _) => (0, *w),
             FormWidget::WideStretchXY(w, _) => (0, *w),
+            FormWidget::WideFillX(_) => (0, 0),
+            FormWidget::WideFillXStretchY(_) => (0, 0),
         };
-        self.min_widget = max(self.min_widget, w);
-        self.min_widget_wide = max(self.min_widget_wide, ww);
+        self.max_widget = max(self.max_widget, w);
+        self.max_widget_wide = max(self.max_widget_wide, ww);
 
         self.widgets.push(WidgetDef {
             id: key,
@@ -867,23 +954,23 @@ impl Page {
         let column_width =
             layout_width.saturating_sub(layout.column_spacing * n_col_spacers) / layout.columns;
 
-        let mut min_label = layout.min_label;
-        let mut min_widget = max(
-            layout.min_widget,
+        let mut max_label = layout.max_label;
+        let mut max_widget = max(
+            layout.max_widget,
             layout
-                .min_widget_wide
-                .saturating_sub(layout.min_label)
+                .max_widget_wide
+                .saturating_sub(layout.max_label)
                 .saturating_sub(layout.spacing),
         );
         let mut spacing = layout.spacing;
 
         let nominal =
-            layout.max_left_padding + min_label + spacing + min_widget + layout.max_right_padding;
+            layout.max_left_padding + max_label + spacing + max_widget + layout.max_right_padding;
 
         if nominal > column_width {
             let mut reduce = nominal - column_width;
 
-            if min_label > 5 && min_label - 5 > reduce {
+            if max_label > 5 && max_label - 5 > reduce {
                 // keep a minimum spacing of 1 as long as there
                 // is more than 5 char of label
                 if spacing.saturating_sub(1) > reduce {
@@ -902,41 +989,41 @@ impl Page {
                     spacing = 0;
                 }
             }
-            if min_label > 5 {
-                if min_label - 5 > reduce {
-                    min_label -= reduce;
+            if max_label > 5 {
+                if max_label - 5 > reduce {
+                    max_label -= reduce;
                     reduce = 0;
                 } else {
-                    reduce -= min_label - 5;
-                    min_label = 5;
+                    reduce -= max_label - 5;
+                    max_label = 5;
                 }
             }
-            if min_widget > 5 {
-                if min_widget - 5 > reduce {
-                    min_widget -= reduce;
+            if max_widget > 5 {
+                if max_widget - 5 > reduce {
+                    max_widget -= reduce;
                     reduce = 0;
                 } else {
-                    reduce -= min_widget - 5;
-                    min_widget = 5;
+                    reduce -= max_widget - 5;
+                    max_widget = 5;
                 }
             }
-            if min_label > reduce {
-                min_label -= reduce;
+            if max_label > reduce {
+                max_label -= reduce;
                 reduce = 0;
             } else {
-                reduce -= min_label;
-                min_label = 0;
+                reduce -= max_label;
+                max_label = 0;
             }
-            if min_widget > reduce {
-                min_widget -= reduce;
+            if max_widget > reduce {
+                max_widget -= reduce;
                 // reduce = 0;
             } else {
                 // reduce -= max_widget;
-                min_widget = 0;
+                max_widget = 0;
             }
         }
 
-        (min_label, spacing, min_widget)
+        (max_label, spacing, max_widget)
     }
 
     fn new<W>(layout: &LayoutForm<W>, page_size: Size) -> Self
@@ -1298,7 +1385,12 @@ fn areas_and_advance<W: Debug + Clone>(
     // [label] [widget]
     let stacked = matches!(
         widget.widget,
-        FormWidget::Wide(_, _) | FormWidget::WideStretchX(_, _) | FormWidget::WideStretchXY(_, _)
+        FormWidget::Wide(_, _)
+            | FormWidget::WideStretchX(_, _)
+            | FormWidget::WideStretchXY(_, _)
+            | FormWidget::WideStretchY(_, _)
+            | FormWidget::WideFillX(_)
+            | FormWidget::WideFillXStretchY(_)
     );
 
     let mut label_height = match &widget.label {
@@ -1312,12 +1404,17 @@ fn areas_and_advance<W: Debug + Clone>(
         FormWidget::None => 0,
         FormWidget::Width(_) => 1,
         FormWidget::Size(_, h) => *h,
-        FormWidget::StretchY(_, h) => *h,
-        FormWidget::Wide(_, h) => *h,
         FormWidget::StretchX(_, h) => *h,
-        FormWidget::WideStretchX(_, h) => *h,
+        FormWidget::StretchY(_, h) => *h,
         FormWidget::StretchXY(_, h) => *h,
+        FormWidget::FillX(h) => *h,
+        FormWidget::FillXStretchY(h) => *h,
+        FormWidget::Wide(_, h) => *h,
+        FormWidget::WideStretchX(_, h) => *h,
+        FormWidget::WideStretchY(_, h) => *h,
         FormWidget::WideStretchXY(_, h) => *h,
+        FormWidget::WideFillX(h) => *h,
+        FormWidget::WideFillXStretchY(h) => *h,
     };
 
     let gap_height = widget.gap;
@@ -1326,9 +1423,17 @@ fn areas_and_advance<W: Debug + Clone>(
         .x_pos
         .widget_right
         .saturating_sub(page.x_pos.widget_left);
+    let full_width = page
+        .x_pos
+        .container_right
+        .saturating_sub(page.x_pos.widget_left);
     let total_stretch_width = page
         .x_pos
         .widget_right
+        .saturating_sub(page.x_pos.label_left);
+    let full_total_stretch_width = page
+        .x_pos
+        .container_right
         .saturating_sub(page.x_pos.label_left);
 
     let max_height = if !must_fit {
@@ -1381,36 +1486,68 @@ fn areas_and_advance<W: Debug + Clone>(
                 label_height,
             ),
         };
+
+        // For Wide* make the label as wide as the widget.
         match &widget.widget {
+            FormWidget::None => { /*noop*/ }
+            FormWidget::Width(_) => { /*noop*/ }
+            FormWidget::Size(_, _) => { /*noop*/ }
+            FormWidget::StretchX(_, _) => { /*noop*/ }
+            FormWidget::StretchY(_, _) => { /*noop*/ }
+            FormWidget::StretchXY(_, _) => { /*noop*/ }
+            FormWidget::FillX(_) => { /*noop*/ }
+            FormWidget::FillXStretchY(_) => { /*noop*/ }
             FormWidget::Wide(_, _) => label_area.width = page.x_pos.total_width,
             FormWidget::WideStretchX(_, _) => label_area.width = total_stretch_width,
+            FormWidget::WideStretchY(_, _) => label_area.width = page.x_pos.total_width,
             FormWidget::WideStretchXY(_, _) => label_area.width = total_stretch_width,
-            _ => {}
+            FormWidget::WideFillX(_) => label_area.width = full_total_stretch_width,
+            FormWidget::WideFillXStretchY(_) => label_area.width = full_total_stretch_width,
         }
 
         let widget_area = match &widget.widget {
             FormWidget::None => unreachable!(),
             FormWidget::Width(_) => unreachable!(),
             FormWidget::Size(_, _) => unreachable!(),
+            FormWidget::StretchX(_, _) => unreachable!(),
             FormWidget::StretchY(_, _) => unreachable!(),
+            FormWidget::StretchXY(_, _) => unreachable!(),
+            FormWidget::FillX(_) => unreachable!(),
+            FormWidget::FillXStretchY(_) => unreachable!(),
             FormWidget::Wide(w, _) => Rect::new(
                 page.x_pos.label_left,
                 page.y + label_height,
                 min(*w, page.x_pos.total_width),
                 widget_height,
             ),
-            FormWidget::StretchX(_, _) => unreachable!(),
             FormWidget::WideStretchX(_, _) => Rect::new(
                 page.x_pos.label_left,
                 page.y + label_height,
                 total_stretch_width,
                 widget_height,
             ),
-            FormWidget::StretchXY(_, _) => unreachable!(),
+            FormWidget::WideStretchY(w, _) => Rect::new(
+                page.x_pos.label_left,
+                page.y + label_height,
+                min(*w, page.x_pos.total_width),
+                widget_height,
+            ),
             FormWidget::WideStretchXY(_, _) => Rect::new(
                 page.x_pos.label_left,
                 page.y + label_height,
                 total_stretch_width,
+                widget_height,
+            ),
+            FormWidget::WideFillX(_) => Rect::new(
+                page.x_pos.label_left,
+                page.y + label_height,
+                full_total_stretch_width,
+                widget_height,
+            ),
+            FormWidget::WideFillXStretchY(_) => Rect::new(
+                page.x_pos.label_left,
+                page.y + label_height,
+                full_total_stretch_width,
                 widget_height,
             ),
         };
@@ -1462,27 +1599,43 @@ fn areas_and_advance<W: Debug + Clone>(
                 min(*w, page.x_pos.widget_width),
                 height,
             ),
-            FormWidget::StretchY(w, _) => Rect::new(
-                page.x_pos.widget_left,
-                page.y,
-                min(*w, page.x_pos.widget_width),
-                height,
-            ),
-            FormWidget::Wide(_, _) => unreachable!(),
+
             FormWidget::StretchX(_, _) => Rect::new(
                 page.x_pos.widget_left, //
                 page.y,
                 stretch_width,
                 height,
             ),
-            FormWidget::WideStretchX(_, _) => unreachable!(),
+            FormWidget::StretchY(w, _) => Rect::new(
+                page.x_pos.widget_left,
+                page.y,
+                min(*w, page.x_pos.widget_width),
+                height,
+            ),
             FormWidget::StretchXY(_, _) => Rect::new(
                 page.x_pos.widget_left, //
                 page.y,
                 stretch_width,
                 height,
             ),
+            FormWidget::FillX(_) => Rect::new(
+                page.x_pos.widget_left, //
+                page.y,
+                full_width,
+                height,
+            ),
+            FormWidget::FillXStretchY(_) => Rect::new(
+                page.x_pos.widget_left, //
+                page.y,
+                full_width,
+                height,
+            ),
+            FormWidget::Wide(_, _) => unreachable!(),
+            FormWidget::WideStretchX(_, _) => unreachable!(),
+            FormWidget::WideStretchY(_, _) => unreachable!(),
             FormWidget::WideStretchXY(_, _) => unreachable!(),
+            FormWidget::WideFillX(_) => unreachable!(),
+            FormWidget::WideFillXStretchY(_) => unreachable!(),
         };
 
         (
