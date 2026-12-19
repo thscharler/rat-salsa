@@ -1,12 +1,10 @@
 use crate::mini_salsa::{MiniSalsaState, layout_grid, mock_init, run_ui, setup_logging};
-use map_range_int::MapRange;
 use rat_event::{HandleEvent, Regular, ct_event, try_flow};
 use rat_focus::{Focus, FocusBuilder};
 use rat_menu::event::MenuOutcome;
 use rat_menu::menuline::{MenuLine, MenuLineState};
 use rat_theme4::WidgetStyle;
 use rat_widget::event::Outcome;
-use rat_widget::range_op::RangeOp;
 use rat_widget::slider::{Slider, SliderState};
 use ratatui_core::buffer::Buffer;
 use ratatui_core::layout::{Alignment, Constraint, Direction, Flex, Layout, Rect};
@@ -26,7 +24,7 @@ fn main() -> Result<(), anyhow::Error> {
         alignment: Alignment::Center,
         v_width: 3,
         c1: SliderState::<u8>::new(),
-        c2: SliderState::<EnumSlide>::new_range((EnumSlide::A, EnumSlide::K), 1),
+        c2: SliderState::<u8>::new_range((0, 10), 1),
         r: SliderState::default(),
         g: SliderState::default(),
         b: SliderState::default(),
@@ -34,7 +32,7 @@ fn main() -> Result<(), anyhow::Error> {
     };
     state.c1.set_value(0);
     state.c1.set_long_step(10);
-    state.c2.set_value(EnumSlide::C);
+    state.c2.set_value(0);
 
     run_ui("slider1", mock_init, event, render, &mut state)
 }
@@ -69,7 +67,7 @@ impl From<u8> for EnumSlide {
             8 => EnumSlide::I,
             9 => EnumSlide::J,
             10 => EnumSlide::K,
-            _ => panic!("oob"),
+            v => panic!("oob {}", v),
         }
     }
 }
@@ -80,59 +78,13 @@ impl From<EnumSlide> for u8 {
     }
 }
 
-impl MapRange<u16> for EnumSlide {
-    fn map_range_unchecked(self, bounds: (Self, Self), o_range: (u16, u16)) -> u16 {
-        let v = u8::from(self);
-        let l = u8::from(bounds.0);
-        let u = u8::from(bounds.1);
-        v.map_range_unchecked((l, u), o_range)
-    }
-}
-
-impl MapRange<EnumSlide> for u16 {
-    fn map_range_unchecked(
-        self,
-        bounds: (Self, Self),
-        o_range: (EnumSlide, EnumSlide),
-    ) -> EnumSlide {
-        let l = u8::from(o_range.0);
-        let u = u8::from(o_range.1);
-        let o = self.map_range_unchecked(bounds, (l, u));
-        EnumSlide::from(o)
-    }
-}
-
-impl RangeOp for EnumSlide {
-    type Step = u8;
-
-    fn add_clamp(self, delta: Self::Step, bounds: (Self, Self)) -> Self {
-        let v = u8::from(self);
-        let l = u8::from(bounds.0);
-        let u = u8::from(bounds.1);
-
-        let v2 = v.add_clamp(delta, (l, u));
-
-        Self::from(v2)
-    }
-
-    fn sub_clamp(self, delta: Self::Step, bounds: (Self, Self)) -> Self {
-        let v = u8::from(self);
-        let l = u8::from(bounds.0);
-        let u = u8::from(bounds.1);
-
-        let v2 = v.sub_clamp(delta, (l, u));
-
-        Self::from(v2)
-    }
-}
-
 struct State {
     direction: Direction,
     alignment: Alignment,
     v_width: u16,
 
     c1: SliderState<u8>,
-    c2: SliderState<EnumSlide>,
+    c2: SliderState<u8>,
 
     r: SliderState<u8>,
     g: SliderState<u8>,
@@ -191,7 +143,7 @@ fn render(
 
     let mut slider_area = lg[2][1];
     slider_area.height = 3;
-    let knob = format!("||{:?}||", state.c2.value);
+    let knob = format!("||{:?}||", EnumSlide::from(state.c2.value));
     Slider::new()
         .styles(ctx.theme.style(WidgetStyle::SLIDER))
         .track_char("-")
