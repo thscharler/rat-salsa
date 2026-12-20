@@ -1,6 +1,10 @@
+# 0.9.0
+
+* fix dependencies
+
 # 0.8.0
 
-docs: fix 
+docs: fix
 
 # 0.7.3
 
