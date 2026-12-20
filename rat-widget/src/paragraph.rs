@@ -340,7 +340,10 @@ fn render_paragraph(
         );
 
         if y as u16 >= state.inner.y {
-            buf.set_style(Rect::new(state.inner.x, y as u16, 1, 1), focus_style);
+            buf.set_style(
+                Rect::new(state.inner.x, y as u16, 1, 1).intersection(state.inner),
+                focus_style,
+            );
         }
     }
 
