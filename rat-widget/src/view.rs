@@ -621,6 +621,7 @@ impl<'a> ViewBuffer<'a> {
     ///
     /// Convert to the output widget that can be rendered in the target area.
     #[deprecated(since = "2.3.0", note = "use finish() instead")]
+    #[allow(deprecated)]
     pub fn into_widget(mut self) -> ViewWidget<'a> {
         self.destruct = true;
 
@@ -697,6 +698,7 @@ impl<'a> ViewBuffer<'a> {
     }
 }
 
+#[allow(deprecated)]
 impl StatefulWidget for ViewWidget<'_> {
     type State = ViewState;
 
