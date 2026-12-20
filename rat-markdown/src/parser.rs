@@ -54,10 +54,10 @@ pub fn parse_md_header(relocate: usize, txt: &str) -> Option<MDHeader<'_>> {
             }
         } else if state == It::Tag {
             if c == b'#' {
-                mark_tag_end = idx;
+                mark_tag_end = idx + 1;
                 mark_text_start = idx + 1;
             } else {
-                mark_tag_end = idx;
+                mark_tag_end = idx + 1;
                 mark_text_start = idx + 1;
                 state = It::LeadingText;
             }

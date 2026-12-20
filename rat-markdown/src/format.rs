@@ -555,7 +555,11 @@ fn reformat_list_item<'a>(
     arg.enter_frame();
 
     if let Some(nr) = item.mark_nr {
-        let len = (nr.ilog10() + 1) as usize + 2;
+        let len = if nr == 0 {
+            1
+        } else {
+            (nr.ilog10() + 1) as usize + 2
+        };
         arg.indent(
             CowStr::Boxed(format!("{}{} ", nr, item.mark_suffix).into_boxed_str()),
             CowStr::Boxed(" ".repeat(len).into_boxed_str()),
@@ -603,7 +607,7 @@ fn reformat_codeblock<'a>(
     arg.enter_frame();
 
     let fence = if matches!(kind, CodeBlockKind::Fenced(_)) {
-        &arg.txt[code_range.start..code_range.start + 3]
+        &arg.txt[code_range.start..code_range.end]
     } else {
         ""
     };
@@ -644,15 +648,15 @@ fn reformat_codeblock<'a>(
             out.txt.push_str(line);
             out.txt.push_str(arg.newline);
         }
+    }
 
-        match &kind {
-            CodeBlockKind::Indented => {}
-            CodeBlockKind::Fenced(_lang) => {
-                arg.first_out(out);
-                out.txt.push_str(fence);
-                // todo: last line-break not included in the reformat text ?!
-                // out.txt.push_str(arg.newline);
-            }
+    match &kind {
+        CodeBlockKind::Indented => {}
+        CodeBlockKind::Fenced(_lang) => {
+            arg.first_out(out);
+            out.txt.push_str(fence);
+            // todo: last line-break not included in the reformat text ?!
+            // out.txt.push_str(arg.newline);
         }
     }
 
