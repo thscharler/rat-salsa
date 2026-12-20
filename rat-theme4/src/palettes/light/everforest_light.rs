@@ -4,7 +4,7 @@ use std::borrow::Cow;
 const DARKNESS: u8 = 172;
 
 /// EverForest
-/// Credits to original https://github.com/sainnhe/everforest
+/// Credits to original <https://github.com/sainnhe/everforest>
 pub const EVERFOREST_LIGHT: Palette = Palette {
     theme_name: Cow::Borrowed("EverForest Light"),
     theme: Cow::Borrowed("Light"),

@@ -4,7 +4,7 @@ use std::borrow::Cow;
 const DARKNESS: u8 = 64;
 
 /// Monochrome.
-/// credit to original theme: https://github.com/kdheepak/monochrome.nvim
+/// credit to original theme: <https://github.com/kdheepak/monochrome.nvim>
 pub const MONOCHROME: Palette = Palette {
     theme_name: Cow::Borrowed("Monochrome"),
     theme: Cow::Borrowed("Dark"),

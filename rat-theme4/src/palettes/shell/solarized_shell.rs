@@ -4,7 +4,7 @@ use std::borrow::Cow;
 const DARKNESS: u8 = 64;
 
 /// Solarized
-/// Credits to original https://github.com/altercation/solarized
+/// Credits to original <https://github.com/altercation/solarized>
 pub const SOLARIZED_SHELL: Palette = Palette {
     theme_name: Cow::Borrowed("Solarized Shell"),
     theme: Cow::Borrowed("Shell"),

@@ -8,7 +8,7 @@
 //!
 //! ## Naming styles
 //!
-//! * It has an extension trait for [Style](ratatui::style::Style) that
+//! * It has an extension trait for [Style] that
 //!   adds constants for known styles. In the same manner you can add your
 //!   application specific styles and have them with code completion.
 //!
@@ -213,7 +213,7 @@ impl WidgetStyle {
     pub const VIEW: &'static str = "view";
 }
 
-/// Extension trait for [Style](ratatui::style::Style) that defines
+/// Extension trait for [Style] that defines
 /// some standard names used by rat-theme/rat-widget
 ///
 /// Use as
@@ -270,7 +270,7 @@ pub trait StyleName {
 impl StyleName for Style {}
 
 ///
-/// Extension trait for [Color](ratatui::style::Color) that defines
+/// Extension trait for [Color] that defines
 /// standard names used by rat-theme to define color-aliases.
 ///
 /// Use as

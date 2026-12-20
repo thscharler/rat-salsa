@@ -12,16 +12,16 @@ This crate is a part of [rat-salsa][refRatSalsa].
 
 Calendar widgets for ratatui.
 
-* Month
+* `Month`
 
 Widget for a single month.
 
-* Calendar<N>
+* `Calendar<N>`
 
 A calendar widget with very flexible layout.
 N is the number of months it will display.
 
-* Calendar3
+* `Calendar3`
 
 A specialized calendar for 3 months in a row or column.
 
@@ -32,3 +32,5 @@ crossterm is included.
 ## Selection
 
 There are selection models for a single day or a range of days.
+
+[refRatSalsa]: https://docs.rs/rat-salsa/

@@ -4,7 +4,7 @@ use std::borrow::Cow;
 const DARKNESS: u8 = 64;
 
 /// Nord
-/// Credits to original https://github.com/arcticicestudio/nord-vim
+/// Credits to original <https://github.com/arcticicestudio/nord-vim>
 pub const NORD_SHELL: Palette = Palette {
     theme_name: Cow::Borrowed("Nord Shell"),
     theme: Cow::Borrowed("Shell"),

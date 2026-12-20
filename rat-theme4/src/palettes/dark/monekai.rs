@@ -4,7 +4,7 @@ use std::borrow::Cow;
 const DARKNESS: u8 = 64;
 
 /// Monekai.
-/// Credits to original theme https://monokai.pro/
+/// Credits to original theme <https://monokai.pro/>
 pub const MONEKAI: Palette = Palette {
     theme_name: Cow::Borrowed("Monekai"),
     theme: Cow::Borrowed("Dark"),

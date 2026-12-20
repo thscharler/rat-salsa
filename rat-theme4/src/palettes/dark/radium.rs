@@ -4,7 +4,7 @@ use std::borrow::Cow;
 const DARKNESS: u8 = 64;
 
 /// Radium.
-/// credits to original radium theme from https://github.com/dharmx
+/// credits to original radium theme from <https://github.com/dharmx>
 pub const RADIUM: Palette = Palette {
     theme_name: Cow::Borrowed("Radium"),
     theme: Cow::Borrowed("Dark"),

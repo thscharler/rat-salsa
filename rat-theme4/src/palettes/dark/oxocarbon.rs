@@ -4,7 +4,7 @@ use std::borrow::Cow;
 const DARKNESS: u8 = 64;
 
 /// OxoCarbon.
-/// Credits to original theme for existing https://github.com/shaunsingh/oxocarbon.nvim
+/// Credits to original theme for existing <https://github.com/shaunsingh/oxocarbon.nvim>
 pub const OXOCARBON: Palette = Palette {
     theme_name: Cow::Borrowed("OxoCarbon"),
     theme: Cow::Borrowed("Dark"),

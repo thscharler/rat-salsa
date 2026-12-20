@@ -53,7 +53,7 @@ type Modify = Box<dyn Fn(Box<dyn Any>, &SalsaTheme) -> Box<dyn StyleValue> + 'st
 ///
 /// SalsaTheme holds any predefined styles for the UI.  
 ///
-/// The foremost usage is as a store of named [Style](ratatui::style::Style)s.
+/// The foremost usage is as a store of named [Style]s.
 /// It can also hold the structured styles used by rat-widget's.
 /// Or really any value that can be produced by a closure.
 ///
@@ -225,9 +225,9 @@ impl SalsaTheme {
 
     /// Get one of the defined ratatui-Styles.
     ///
-    /// This is the same as the single [style] function, it just
-    /// fixes the return-type to [Style]. This is useful if the
-    /// receiver is defined as `impl Into<Style>`.
+    /// This is the same as the single [style](Self::style) function, it just
+    /// fixes the return-type to [Style].
+    /// This is useful if the receiver is defined as `impl Into<Style>`.
     ///
     /// This may fail:
     ///

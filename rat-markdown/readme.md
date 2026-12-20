@@ -8,9 +8,9 @@
 This crate is a part of [rat-salsa][refRatSalsa].
 
 This adds an event-handler that supports Markdown editing
-for a [TextArea][rat-text::TextArea].
+for a [TextArea](rat_text::text_area::TextArea).
 
-* Alt-1..6 - Change the header 
+* Alt-1..6 - Change the header
 * '*', '_', '~' - Envelop selection with markup.
 * Alt-C - Insert code block.
 * Alt-I - Insert image link.
