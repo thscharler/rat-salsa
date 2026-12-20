@@ -1,6 +1,6 @@
 [package]
 name = "rat-popup"
-version = "3.2.0"
+version = "3.3.1"
 edition = "2024"
 authors = ["thscharler <thscharler@gmail.com>"]
 description = "ratatui popup semi-window widget"
@@ -34,4 +34,4 @@ fern = "0.7"
 anyhow = "1.0"
 unicode-segmentation = "1.11"
 
-rat-theme4 = { workspace = true }
+#rat-theme4 = { workspace = true }

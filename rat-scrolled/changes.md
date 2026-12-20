@@ -1,3 +1,7 @@
+# 2.2.1
+
+* dependencies
+
 # 2.2.0
 
 * feat: add a FocusFlag to ScrollAreaState. This allows it to set the

@@ -1,3 +1,7 @@
+# 3.3.0
+
+* update dependencies
+
 # 3.2.0
 
 * feat: wrote tests for alignment calculations.
@@ -57,7 +61,8 @@ ratatui 0.30
 
 # 1.1.0
 
-* simplify active to a boolean flag. really replace it in a future iteration.
+* simplify active to a boolean flag. really replace it in a future
+  iteration.
 
 # 1.0.2
 
@@ -132,7 +137,8 @@ ratatui 0.30
 * break: split current Placement into Placement and PopupConstraint.  
   The first contains only the flags. Can be used by other widgets now.
 
-* feature: Add new Placement variants: Left,Right,Above,Below - just synonyms.
+* feature: Add new Placement variants: Left,Right,Above,Below - just
+  synonyms.
   AboveOrBelow, BelowOrAbove: Switch places depending on available space.
 
 * feature: add PopupStyle
