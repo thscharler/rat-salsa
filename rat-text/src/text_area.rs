@@ -232,16 +232,6 @@ impl<'a> TextArea<'a> {
 
     /// Set the combined style.
     #[inline]
-    pub fn styles_opt(self, styles: Option<TextStyle>) -> Self {
-        if let Some(styles) = styles {
-            self.styles(styles)
-        } else {
-            self
-        }
-    }
-
-    /// Set the combined style.
-    #[inline]
     pub fn styles(mut self, styles: TextStyle) -> Self {
         self.style = styles.style;
         if styles.block.is_some() {

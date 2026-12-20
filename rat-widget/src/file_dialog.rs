@@ -59,10 +59,10 @@ use sysinfo::Disks;
 pub struct FileDialog<'a> {
     style: Style,
     block: Option<Block<'a>>,
-    list_style: Option<ListStyle>,
-    roots_style: Option<ListStyle>,
-    text_style: Option<TextStyle>,
-    button_style: Option<ButtonStyle>,
+    list_style: ListStyle,
+    roots_style: ListStyle,
+    text_style: TextStyle,
+    button_style: ButtonStyle,
 
     layout: LayoutOuter,
 
@@ -235,12 +235,12 @@ impl FileStateMode {
 }
 
 /// State & event-handling.
-#[expect(clippy::type_complexity)]
-#[derive(Default)]
 pub struct FileDialogState {
     /// Area
     /// __read only__ renewed with each render.
     pub area: Rect,
+    /// No inner.
+    pub inner: (),
     /// Dialog is active.
     pub active: bool,
 
@@ -263,6 +263,8 @@ pub struct FileDialogState {
     new_state: ButtonState,
     cancel_state: ButtonState,
     ok_state: ButtonState,
+
+    pub non_exhaustive: NonExhaustive,
 }
 
 pub(crate) mod event {
@@ -320,10 +322,39 @@ pub(crate) mod event {
     }
 }
 
+impl Default for FileDialogState {
+    fn default() -> Self {
+        Self {
+            area: Default::default(),
+            inner: Default::default(),
+            active: Default::default(),
+            mode: Default::default(),
+            path: Default::default(),
+            save_name: Default::default(),
+            save_ext: Default::default(),
+            dirs: Default::default(),
+            filter: Default::default(),
+            files: Default::default(),
+            no_default_roots: Default::default(),
+            roots: Default::default(),
+            path_state: Default::default(),
+            root_state: Default::default(),
+            dir_state: Default::default(),
+            file_state: Default::default(),
+            save_name_state: Default::default(),
+            new_state: Default::default(),
+            cancel_state: Default::default(),
+            ok_state: Default::default(),
+            non_exhaustive: NonExhaustive,
+        }
+    }
+}
+
 impl Clone for FileDialogState {
     fn clone(&self) -> Self {
         Self {
             area: self.area,
+            inner: (),
             active: self.active,
             mode: self.mode,
             path: self.path.clone(),
@@ -342,6 +373,7 @@ impl Clone for FileDialogState {
             new_state: self.new_state.clone(),
             cancel_state: self.cancel_state.clone(),
             ok_state: self.ok_state.clone(),
+            non_exhaustive: NonExhaustive,
         }
     }
 }
@@ -435,25 +467,25 @@ impl<'a> FileDialog<'a> {
 
     /// Style for the lists.
     pub fn list_style(mut self, style: ListStyle) -> Self {
-        self.list_style = Some(style);
+        self.list_style = style;
         self
     }
 
     /// Filesystem roots style.
     pub fn roots_style(mut self, style: ListStyle) -> Self {
-        self.roots_style = Some(style);
+        self.roots_style = style;
         self
     }
 
     /// Textfield style.
     pub fn text_style(mut self, style: TextStyle) -> Self {
-        self.text_style = Some(style);
+        self.text_style = style;
         self
     }
 
     /// Button style.
     pub fn button_style(mut self, style: ButtonStyle) -> Self {
-        self.button_style = Some(style);
+        self.button_style = style;
         self
     }
 
@@ -521,17 +553,17 @@ impl<'a> FileDialog<'a> {
         if let Some(layout) = styles.layout {
             self.layout = layout;
         }
-        if styles.list.is_some() {
-            self.list_style = styles.list;
+        if let Some(style) = styles.list {
+            self.list_style = style;
         }
-        if styles.roots.is_some() {
-            self.roots_style = styles.roots;
+        if let Some(style) = styles.roots {
+            self.roots_style = style;
         }
-        if styles.text.is_some() {
-            self.text_style = styles.text;
+        if let Some(style) = styles.text {
+            self.text_style = style;
         }
-        if styles.button.is_some() {
-            self.button_style = styles.button;
+        if let Some(style) = styles.button {
+            self.button_style = style;
         }
         self
     }
@@ -662,7 +694,7 @@ impl StatefulWidget for FileDialog<'_> {
         let mut l_n = layout.widget_for(DialogItem::Button(1));
         l_n.width = 10;
         Button::new(Text::from("New").alignment(Alignment::Center))
-            .styles_opt(self.button_style.clone())
+            .styles(self.button_style.clone())
             .render(l_n, buf, &mut state.new_state);
 
         let l_oc = Layout::horizontal([Constraint::Length(10), Constraint::Length(10)])
@@ -671,11 +703,11 @@ impl StatefulWidget for FileDialog<'_> {
             .split(layout.widget_for(DialogItem::Button(2)));
 
         Button::new(Text::from(self.cancel_text).alignment(Alignment::Center))
-            .styles_opt(self.button_style.clone())
+            .styles(self.button_style.clone())
             .render(l_oc[0], buf, &mut state.cancel_state);
 
         Button::new(Text::from(self.ok_text).alignment(Alignment::Center))
-            .styles_opt(self.button_style.clone())
+            .styles(self.button_style.clone())
             .render(l_oc[1], buf, &mut state.ok_state);
     }
 }
@@ -702,7 +734,7 @@ fn render_open_dir(
     let mut l_path = l_grid.widget_for((1, 0));
     l_path.width = l_path.width.saturating_sub(1);
     TextInput::new()
-        .styles_opt(widget.text_style.clone())
+        .styles(widget.text_style.clone())
         .render(l_path, buf, &mut state.path_state);
 
     List::default()
@@ -711,7 +743,7 @@ fn render_open_dir(
             ListItem::from(format!("{}", s))
         }))
         .scroll(Scroll::new())
-        .styles_opt(widget.roots_style.clone())
+        .styles(widget.roots_style.clone())
         .render(l_grid.widget_for((0, 1)), buf, &mut state.root_state);
 
     EditList::new(
@@ -721,9 +753,9 @@ fn render_open_dir(
                 ListItem::from(s)
             }))
             .scroll(Scroll::new())
-            .styles_opt(widget.list_style.clone()),
+            .styles(widget.list_style.clone()),
         EditDirName {
-            edit_dir: TextInput::new().styles_opt(widget.text_style.clone()),
+            edit_dir: TextInput::new().styles(widget.text_style.clone()),
         },
     )
     .render(l_grid.widget_for((1, 1)), buf, &mut state.dir_state);
@@ -747,7 +779,7 @@ fn render_open(widget: &FileDialog<'_>, area: Rect, buf: &mut Buffer, state: &mu
     let mut l_path = l_grid.widget_for((1, 0)).union(l_grid.widget_for((2, 0)));
     l_path.width = l_path.width.saturating_sub(1);
     TextInput::new()
-        .styles_opt(widget.text_style.clone())
+        .styles(widget.text_style.clone())
         .render(l_path, buf, &mut state.path_state);
 
     List::default()
@@ -756,7 +788,7 @@ fn render_open(widget: &FileDialog<'_>, area: Rect, buf: &mut Buffer, state: &mu
             ListItem::from(format!("{}", s))
         }))
         .scroll(Scroll::new())
-        .styles_opt(widget.roots_style.clone())
+        .styles(widget.roots_style.clone())
         .render(l_grid.widget_for((0, 1)), buf, &mut state.root_state);
 
     EditList::new(
@@ -766,9 +798,9 @@ fn render_open(widget: &FileDialog<'_>, area: Rect, buf: &mut Buffer, state: &mu
                 ListItem::from(s)
             }))
             .scroll(Scroll::new())
-            .styles_opt(widget.list_style.clone()),
+            .styles(widget.list_style.clone()),
         EditDirName {
-            edit_dir: TextInput::new().styles_opt(widget.text_style.clone()),
+            edit_dir: TextInput::new().styles(widget.text_style.clone()),
         },
     )
     .render(l_grid.widget_for((1, 1)), buf, &mut state.dir_state);
@@ -782,7 +814,7 @@ fn render_open(widget: &FileDialog<'_>, area: Rect, buf: &mut Buffer, state: &mu
             ListItem::from(s)
         }))
         .scroll(Scroll::new())
-        .styles_opt(widget.list_style.clone())
+        .styles(widget.list_style.clone())
         .render(l_grid.widget_for((2, 1)), buf, file_state);
 }
 
@@ -809,7 +841,7 @@ fn render_open_many(
     let mut l_path = l_grid.widget_for((1, 0)).union(l_grid.widget_for((2, 0)));
     l_path.width = l_path.width.saturating_sub(1);
     TextInput::new()
-        .styles_opt(widget.text_style.clone())
+        .styles(widget.text_style.clone())
         .render(l_path, buf, &mut state.path_state);
 
     List::default()
@@ -818,7 +850,7 @@ fn render_open_many(
             ListItem::from(format!("{}", s))
         }))
         .scroll(Scroll::new())
-        .styles_opt(widget.roots_style.clone())
+        .styles(widget.roots_style.clone())
         .render(l_grid.widget_for((0, 1)), buf, &mut state.root_state);
 
     EditList::new(
@@ -828,9 +860,9 @@ fn render_open_many(
                 ListItem::from(s)
             }))
             .scroll(Scroll::new())
-            .styles_opt(widget.list_style.clone()),
+            .styles(widget.list_style.clone()),
         EditDirName {
-            edit_dir: TextInput::new().styles_opt(widget.text_style.clone()),
+            edit_dir: TextInput::new().styles(widget.text_style.clone()),
         },
     )
     .render(l_grid.widget_for((1, 1)), buf, &mut state.dir_state);
@@ -844,7 +876,7 @@ fn render_open_many(
             ListItem::from(s)
         }))
         .scroll(Scroll::new())
-        .styles_opt(widget.list_style.clone())
+        .styles(widget.list_style.clone())
         .render(l_grid.widget_for((2, 1)), buf, file_state);
 }
 
@@ -870,7 +902,7 @@ fn render_save(widget: &FileDialog<'_>, area: Rect, buf: &mut Buffer, state: &mu
     let mut l_path = l_grid.widget_for((1, 0)).union(l_grid.widget_for((2, 0)));
     l_path.width = l_path.width.saturating_sub(1);
     TextInput::new()
-        .styles_opt(widget.text_style.clone())
+        .styles(widget.text_style.clone())
         .render(l_path, buf, &mut state.path_state);
 
     List::default()
@@ -879,7 +911,7 @@ fn render_save(widget: &FileDialog<'_>, area: Rect, buf: &mut Buffer, state: &mu
             ListItem::from(format!("{}", s))
         }))
         .scroll(Scroll::new())
-        .styles_opt(widget.roots_style.clone())
+        .styles(widget.roots_style.clone())
         .render(l_grid.widget_for((0, 1)), buf, &mut state.root_state);
 
     EditList::new(
@@ -889,9 +921,9 @@ fn render_save(widget: &FileDialog<'_>, area: Rect, buf: &mut Buffer, state: &mu
                 ListItem::from(s)
             }))
             .scroll(Scroll::new())
-            .styles_opt(widget.list_style.clone()),
+            .styles(widget.list_style.clone()),
         EditDirName {
-            edit_dir: TextInput::new().styles_opt(widget.text_style.clone()),
+            edit_dir: TextInput::new().styles(widget.text_style.clone()),
         },
     )
     .render(l_grid.widget_for((1, 1)), buf, &mut state.dir_state);
@@ -905,16 +937,22 @@ fn render_save(widget: &FileDialog<'_>, area: Rect, buf: &mut Buffer, state: &mu
             ListItem::from(s)
         }))
         .scroll(Scroll::new())
-        .styles_opt(widget.list_style.clone())
+        .styles(widget.list_style.clone())
         .render(l_grid.widget_for((2, 1)), buf, file_state);
 
-    TextInput::new()
-        .styles_opt(widget.text_style.clone())
-        .render(l_grid.widget_for((2, 2)), buf, &mut state.save_name_state);
+    TextInput::new().styles(widget.text_style.clone()).render(
+        l_grid.widget_for((2, 2)),
+        buf,
+        &mut state.save_name_state,
+    );
 }
 
 impl FileDialogState {
     pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn named(_name: &str) -> Self {
         Self::default()
     }
 
@@ -1710,10 +1748,6 @@ fn find_next_by_key(c: char, start: usize, names: &[OsString]) -> Option<usize> 
 /// Handle events for the popup.
 /// Call before other handlers to deal with intersections
 /// with other widgets.
-pub fn handle_events(
-    state: &mut FileDialogState,
-    _focus: bool,
-    event: &Event,
-) -> Result<FileOutcome, io::Error> {
+pub fn handle_events(state: &mut FileDialogState, event: &Event) -> Result<FileOutcome, io::Error> {
     HandleEvent::handle(state, event, Dialog)
 }

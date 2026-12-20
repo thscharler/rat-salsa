@@ -70,7 +70,7 @@ pub struct MsgDialog<'a> {
     style: Style,
     block: Option<Block<'a>>,
     scroll_style: Option<ScrollStyle>,
-    button_style: Option<ButtonStyle>,
+    button_style: ButtonStyle,
     markdown: bool,
     markdown_header_1: Option<Style>,
     markdown_header_n: Option<Style>,
@@ -240,8 +240,8 @@ impl<'a> MsgDialog<'a> {
             self.scroll_style = styles.scroll;
         }
 
-        if styles.button.is_some() {
-            self.button_style = styles.button;
+        if let Some(style) = styles.button.clone() {
+            self.button_style = style;
         }
 
         self
@@ -262,7 +262,7 @@ impl<'a> MsgDialog<'a> {
 
     /// Button style.
     pub fn button_style(mut self, style: ButtonStyle) -> Self {
-        self.button_style = Some(style);
+        self.button_style = style;
         self
     }
 }
@@ -497,7 +497,7 @@ fn render_ref(widget: &MsgDialog<'_>, area: Rect, buf: &mut Buffer, state: &mut 
     }
 
     Button::new("Ok")
-        .styles_opt(widget.button_style.clone())
+        .styles(widget.button_style.clone())
         .render(
             l_dlg.widget_for(DialogItem::Button(0)),
             buf,

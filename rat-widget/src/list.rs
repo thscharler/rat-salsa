@@ -507,16 +507,6 @@ impl<'a, Selection> List<'a, Selection> {
 
     /// Set all styles.
     #[inline]
-    pub fn styles_opt(self, styles: Option<ListStyle>) -> Self {
-        if let Some(styles) = styles {
-            self.styles(styles)
-        } else {
-            self
-        }
-    }
-
-    /// Set all styles.
-    #[inline]
     pub fn styles(mut self, styles: ListStyle) -> Self {
         self.style = styles.style;
         if styles.block.is_some() {
