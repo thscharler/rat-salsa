@@ -16,7 +16,7 @@ pub use table::{RowHeights, Table, TableState};
 pub use vec::{TableVec, TableVecState};
 
 /// Width for the table-layout.
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Copy, Default)]
 pub enum LayoutWidth {
     /// Fixed width. Columns are layout for this size.
     Length(u16),
