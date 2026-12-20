@@ -290,6 +290,9 @@ impl<'a> Toolbar<'a> {
         }
         self.block = self.block.map(|v| v.style(self.style));
 
+        if let Some(horizontal_margin) = styles.horizontal_margin {
+            self.horizontal_margin = horizontal_margin;
+        }
         if let Some(spacing) = styles.spacing {
             self.spacing = spacing;
         }
@@ -651,9 +654,7 @@ impl HasFocus for ToolbarState {
 }
 
 impl RelocatableState for ToolbarState {
-    fn relocate(&mut self, _shift: (i16, i16), _clip: Rect) {}
-
-    fn relocate_popup(&mut self, shift: (i16, i16), clip: Rect) {
+    fn relocate(&mut self, shift: (i16, i16), clip: Rect) {
         self.area.relocate(shift, clip);
         self.inner.relocate(shift, clip);
         for w in &mut self.tools {
@@ -663,6 +664,24 @@ impl RelocatableState for ToolbarState {
                 }
                 ToolState::BasicCheckbox(w, _) => {
                     w.relocate(shift, clip);
+                }
+                ToolState::BasicChoice(w, _) => {
+                    w.relocate_popup(shift, clip);
+                }
+                ToolState::None => {}
+                ToolState::Text => {}
+            }
+        }
+    }
+
+    fn relocate_popup(&mut self, shift: (i16, i16), clip: Rect) {
+        for w in &mut self.tools {
+            match w {
+                ToolState::BasicButton(w, _) => {
+                    w.relocate_popup(shift, clip);
+                }
+                ToolState::BasicCheckbox(w, _) => {
+                    w.relocate_popup(shift, clip);
                 }
                 ToolState::BasicChoice(w, _) => {
                     w.relocate_popup(shift, clip);
@@ -758,37 +777,42 @@ impl HandleEvent<Event, Regular, ToolbarOutcome> for ToolbarState {
             let mut n_button = 0;
             let mut n_checkbox = 0;
             for tool in self.tools.iter_mut() {
-                let Some(hotkey) = tool.hotkey() else {
-                    continue;
-                };
                 match tool {
                     ToolState::None => {}
-                    ToolState::BasicButton(w, _) => event_flow!(
+                    ToolState::BasicButton(w, hk) => event_flow!(
                         return {
-                            let r = if event.code == hotkey.code
-                                && event.modifiers == hotkey.modifiers
-                            {
-                                match w.pressed(event.kind == KeyEventKind::Press) {
-                                    ButtonOutcome::Pressed => ToolbarOutcome::Pressed(n_button),
-                                    r => ToolbarOutcome::from(Outcome::from(r)),
+                            let r = if let Some(hotkey) = hk {
+                                if event.code == hotkey.code && event.modifiers == hotkey.modifiers
+                                {
+                                    match w.pressed(event.kind == KeyEventKind::Press) {
+                                        ButtonOutcome::Pressed => ToolbarOutcome::Pressed(n_button),
+                                        r => ToolbarOutcome::from(Outcome::from(r)),
+                                    }
+                                } else {
+                                    ToolbarOutcome::Continue
                                 }
                             } else {
                                 ToolbarOutcome::Continue
                             };
+
                             n_button += 1;
+
                             r
                         }
                     ),
-                    ToolState::BasicCheckbox(w, _) => event_flow!(
+                    ToolState::BasicCheckbox(w, hk) => event_flow!(
                         return {
-                            let r = if event.code == hotkey.code
-                                && event.modifiers == hotkey.modifiers
-                            {
-                                if event.kind == KeyEventKind::Press {
-                                    w.flip_checked();
-                                    ToolbarOutcome::Checked(n_checkbox, w.value())
+                            let r = if let Some(hotkey) = hk {
+                                if event.code == hotkey.code && event.modifiers == hotkey.modifiers
+                                {
+                                    if event.kind == KeyEventKind::Press {
+                                        w.flip_checked();
+                                        ToolbarOutcome::Checked(n_checkbox, w.value())
+                                    } else {
+                                        ToolbarOutcome::Unchanged
+                                    }
                                 } else {
-                                    ToolbarOutcome::Unchanged
+                                    ToolbarOutcome::Continue
                                 }
                             } else {
                                 ToolbarOutcome::Continue
@@ -797,19 +821,24 @@ impl HandleEvent<Event, Regular, ToolbarOutcome> for ToolbarState {
                             r
                         }
                     ),
-                    ToolState::BasicChoice(w, _) => event_flow!(
+                    ToolState::BasicChoice(w, hk) => event_flow!(
                         return {
-                            if event.code == hotkey.code && event.modifiers == hotkey.modifiers {
-                                if event.kind == KeyEventKind::Press {
-                                    if let Some(focus) = self.container.part_of() {
-                                        focus.flip_focus(w, &mut self.focus_before);
+                            if let Some(hotkey) = hk {
+                                if event.code == hotkey.code && event.modifiers == hotkey.modifiers
+                                {
+                                    if event.kind == KeyEventKind::Press {
+                                        if let Some(focus) = self.container.part_of() {
+                                            focus.flip_focus(w, &mut self.focus_before);
+                                        } else {
+                                            self.container.set(true);
+                                            w.focus.set(true);
+                                        }
+                                        ToolbarOutcome::Changed
                                     } else {
-                                        self.container.set(true);
-                                        w.focus.set(true);
+                                        ToolbarOutcome::Unchanged
                                     }
-                                    ToolbarOutcome::Changed
                                 } else {
-                                    ToolbarOutcome::Unchanged
+                                    ToolbarOutcome::Continue
                                 }
                             } else {
                                 ToolbarOutcome::Continue
@@ -920,6 +949,9 @@ impl HandleEvent<Event, MouseOnly, ToolbarOutcome> for ToolbarState {
                                         } else {
                                             focus.next();
                                         }
+                                    } else {
+                                        self.container.set(false);
+                                        w.focus.set(false);
                                     }
                                     ToolbarOutcome::Selected(n_choice, w.value())
                                 } else {
@@ -941,9 +973,13 @@ impl HandleEvent<Event, MouseOnly, ToolbarOutcome> for ToolbarState {
 }
 
 /// Handle all events.
-/// Key events are only processed if focus is true.
+///
+/// Key events are only processed if focus is true, but with this one
+/// you have to set the focus for the correct *tool* state.
+/// Just hotkeys will work regardless of focus.
+///
 /// Mouse events are processed if they are in range.
-pub fn handle_events(state: &mut ToolbarState, _focus: bool, event: &Event) -> ToolbarOutcome {
+pub fn handle_events(state: &mut ToolbarState, event: &Event) -> ToolbarOutcome {
     HandleEvent::handle(state, event, Regular)
 }
 
