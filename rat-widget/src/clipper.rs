@@ -96,6 +96,7 @@
 
 use crate::_private::NonExhaustive;
 use crate::layout::GenericLayout;
+use rat_cursor::HasScreenCursor;
 use rat_event::{ConsumedEvent, HandleEvent, MouseOnly, Outcome, Regular, ct_event};
 use rat_focus::{Focus, FocusBuilder, FocusFlag, HasFocus};
 use rat_reloc::RelocatableState;
@@ -962,6 +963,15 @@ where
             buffer: None,
             non_exhaustive: NonExhaustive,
         }
+    }
+}
+
+impl<W> HasScreenCursor for ClipperState<W>
+where
+    W: Eq + Clone + Hash,
+{
+    fn screen_cursor(&self) -> Option<(u16, u16)> {
+        None
     }
 }
 
