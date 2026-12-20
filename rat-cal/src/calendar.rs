@@ -54,16 +54,20 @@ impl Default for TodayPolicy {
 /// ```
 /// # use ratatui_core::buffer::Buffer;
 /// # use ratatui_core::layout::{Alignment, Constraint, Direction, Layout, Rect, Flex};
-/// # use ratatui_core::style::Style;
+/// # use ratatui_core::style::{Style, Color};
 /// # use ratatui_core::text::Line;
 /// # use pure_rust_locales::Locale;
 /// # use ratatui_core::widgets::{StatefulWidget, Widget};
 /// # use ratatui_crossterm::crossterm::event::Event;
 /// # use ratatui_widgets::block::Block;
 /// # use ratatui_widgets::borders::Borders;
-/// # use rat_cal::{Calendar3, CalendarState, CalendarStyle, TodayPolicy};
+/// # use rat_cal::{Calendar, CalendarState, CalendarStyle, TodayPolicy};
+/// # use rat_cal::selection::SingleSelection;
+/// # use std::collections::HashMap;
+/// # use chrono::{Datelike, Local, NaiveDate};
 ///
 /// # let mut buf = Buffer::empty(Rect::new(0, 0, 24, 24));
+/// # let buf = &mut buf;
 ///
 /// let mut style = CalendarStyle::default();
 ///
@@ -72,9 +76,9 @@ impl Default for TodayPolicy {
 ///     NaiveDate::from_ymd_opt(2024, 9, 1).expect("some"),
 ///     Style::default().red(),
 /// );
-/// date_styles.insert(Local::now().date_naive(), ctx.theme.p.redpink(3));
+/// date_styles.insert(Local::now().date_naive(), Style::new().on_red());
 ///
-/// let mut calendar_state = CalendarState::<12>::default();
+/// let mut calendar_state = CalendarState::<12, SingleSelection>::default();
 ///
 /// Calendar::new()
 ///         .grid(4, 3)
