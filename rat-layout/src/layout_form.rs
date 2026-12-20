@@ -570,13 +570,6 @@ where
         self
     }
 
-    /// Page border.
-    #[deprecated(since = "2.0.0", note = "use padding. is clearer.")]
-    pub fn border(mut self, border: Padding) -> Self {
-        self.page_border = border;
-        self
-    }
-
     /// Mirror the border given to layout between even and odd pages.
     /// The layout starts with page 0 which is even.
     #[inline]

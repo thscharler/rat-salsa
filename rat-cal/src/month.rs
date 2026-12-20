@@ -229,13 +229,6 @@ impl<'a, Selection> Month<'a, Selection> {
         self
     }
 
-    #[inline]
-    #[deprecated(since = "2.3.0", note = "typo, use show_month()")]
-    pub fn show_show_month(mut self) -> Self {
-        self.hide_month = false;
-        self
-    }
-
     /// Show month in title.
     #[inline]
     pub fn show_month(mut self) -> Self {
@@ -709,7 +702,6 @@ impl<Selection> Default for MonthState<Selection>
 where
     Selection: Default,
 {
-    #[allow(deprecated)]
     fn default() -> Self {
         Self {
             area: Default::default(),

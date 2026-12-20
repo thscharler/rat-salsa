@@ -15,7 +15,6 @@ use rat_widget::splitter::{ResizeConstraint, Split, SplitState, SplitType};
 use rat_widget::tabbed::{Tabbed, TabbedState};
 use ratatui_core::buffer::Buffer;
 use ratatui_core::layout::{Constraint, Flex, Layout, Rect};
-use ratatui_core::style::Style;
 use ratatui_core::widgets::StatefulWidget;
 use ratatui_crossterm::crossterm::event::Event;
 use ratatui_widgets::block::{Block, Padding};

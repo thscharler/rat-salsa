@@ -288,7 +288,6 @@ impl<'a> PopupMenu<'a> {
     }
 
     /// Set a style-set.
-    #[allow(deprecated)]
     pub fn styles(mut self, styles: MenuStyle) -> Self {
         self.popup = self.popup.styles(styles.popup.clone());
 
@@ -298,9 +297,6 @@ impl<'a> PopupMenu<'a> {
             self.style = styles.style;
         }
 
-        if styles.block.is_some() {
-            self.block = styles.block;
-        }
         if styles.popup_block.is_some() {
             self.block = styles.popup_block;
         }

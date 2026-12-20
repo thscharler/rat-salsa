@@ -128,9 +128,6 @@ pub struct MenuStyle {
     /// Styling for the popup menus.
     pub popup_style: Option<Style>,
     /// Block for the popup-menu.
-    #[deprecated(since = "2.1.0", note = "use popup_block instead")]
-    pub block: Option<Block<'static>>,
-    /// Block for the popup-menu.
     pub popup_block: Option<Block<'static>>,
     /// Border style for the popup-menu.
     pub popup_border: Option<Style>,
@@ -153,7 +150,6 @@ pub struct MenuStyle {
 }
 
 impl Default for MenuStyle {
-    #[allow(deprecated)]
     fn default() -> Self {
         Self {
             style: Default::default(),
@@ -166,7 +162,6 @@ impl Default for MenuStyle {
             right: Default::default(),
             focus: Default::default(),
             popup_style: Default::default(),
-            block: Default::default(),
             popup_block: Default::default(),
             popup_border: Default::default(),
             popup_title: Default::default(),

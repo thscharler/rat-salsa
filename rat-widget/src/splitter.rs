@@ -539,29 +539,6 @@ impl<'a> Split<'a> {
 
     /// Constructs the widgets for rendering.
     ///
-    /// Returns the SplitWidget that actually renders the split.
-    /// Returns a `Vec<Rect>` with the regions for each split.
-    ///
-    /// Render your content first, using the layout information.
-    /// And the SplitWidget as last to allow rendering over
-    /// the content widgets.
-    #[deprecated(since = "2.4.0", note = "use into_widget() instead")]
-    pub fn into_widget_layout(
-        self,
-        area: Rect,
-        state: &mut SplitState,
-    ) -> (SplitWidget<'a>, Vec<Rect>) {
-        layout_split(&self, area, state);
-        (
-            SplitWidget {
-                split: Rc::new(self),
-            },
-            state.widget_areas.clone(),
-        )
-    }
-
-    /// Constructs the widgets for rendering.
-    ///
     /// Returns the LayoutWidget that must run first. It
     /// doesn't actually render anything, it just calculates
     /// the layout for the split regions.

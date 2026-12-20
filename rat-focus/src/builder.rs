@@ -174,14 +174,6 @@ impl FocusBuilder {
         self.log.set(0b111);
     }
 
-    /// Enable insta-panic for certain failures.
-    #[deprecated(since = "2.3.0", note = "no longer in use")]
-    pub fn enable_panic(&self) {}
-
-    /// Disable insta-panic for certain failures.
-    #[deprecated(since = "2.3.0", note = "no longer in use")]
-    pub fn disable_panic(&self) {}
-
     /// Add a widget by calling its `build` function.
     pub fn widget(&mut self, widget: &dyn HasFocus) -> &mut Self {
         widget.build_nav(widget.navigable(), self);
@@ -369,17 +361,6 @@ impl FocusBuilder {
             widget.navigable(),
         );
         self
-    }
-
-    #[deprecated(since = "2.0.2", note = "use leaf_with_flags instead")]
-    pub fn widget_with_flags(
-        &mut self,
-        focus: FocusFlag,
-        area: Rect,
-        area_z: u16,
-        navigable: Navigation,
-    ) {
-        self.leaf_with_flags(focus, area, area_z, navigable)
     }
 
     /// Directly adds the given widgets flags.

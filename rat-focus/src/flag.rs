@@ -200,17 +200,6 @@ impl FocusFlag {
         Rc::as_ptr(&self.0) as usize
     }
 
-    /// Create a named flag.
-    ///
-    /// The name is only used for debugging.
-    #[deprecated(
-        since = "1.4.0",
-        note = "to dangerous, use FocusFlag::new().with_name(..) or FocusFlag::fake_clone(..) for a clone."
-    )]
-    pub fn named(name: impl AsRef<str>) -> Self {
-        Self(Rc::new(FocusFlagCore::default().named(name.as_ref())))
-    }
-
     /// Set a name for a FocusFlag.
     pub fn with_name(self, name: &str) -> Self {
         self.set_name(name);
@@ -422,12 +411,6 @@ impl FocusFlag {
 }
 
 impl FocusFlagCore {
-    #[inline(always)]
-    pub(crate) fn named(self, name: &str) -> Self {
-        self.name.set(Some(Box::from(name)));
-        self
-    }
-
     /// Create a deep clone.
     pub(crate) fn new_instance(&self) -> Self {
         let name = self.name.take();

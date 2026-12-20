@@ -139,10 +139,6 @@ pub struct CalendarState<const N: usize, Selection> {
     /// __read only__. renewed for each render, but
     /// only set by the rendering widget.
     pub inner: Rect,
-    /// Area inside the block.
-    /// __read only__. renewed for each render.
-    #[deprecated(since = "2.3.0", note = "use inner instead")]
-    pub widget_area: Rect,
     /// Step-size when navigating outside the displayed
     /// calendar.
     ///
@@ -603,7 +599,6 @@ impl<const N: usize, Selection> Default for CalendarState<N, Selection>
 where
     Selection: Default,
 {
-    #[allow(deprecated)]
     fn default() -> Self {
         assert!(N > 0);
 
@@ -613,7 +608,6 @@ where
         Self {
             area: Default::default(),
             inner: Default::default(),
-            widget_area: Default::default(),
             step: 1,
             months: array::from_fn(|_| {
                 let mut state = MonthState::new();
@@ -659,11 +653,9 @@ impl<const N: usize, Selection> HasScreenCursor for CalendarState<N, Selection> 
 }
 
 impl<const N: usize, Selection> RelocatableState for CalendarState<N, Selection> {
-    #[allow(deprecated)]
     fn relocate(&mut self, shift: (i16, i16), clip: Rect) {
         self.area.relocate(shift, clip);
         self.inner.relocate(shift, clip);
-        self.widget_area.relocate(shift, clip);
 
         for w in &mut self.months {
             w.relocate(shift, clip);
@@ -1125,13 +1117,6 @@ impl<const N: usize> CalendarState<N, RangeSelection> {
 
     /// Select the given date.
     /// Can extend the selection to the given date.
-    #[deprecated(since = "1.0.0", note = "use select_date")]
-    pub fn select_day(&mut self, date: NaiveDate, extend: bool) -> bool {
-        self.selection.borrow_mut().select_day(date, extend)
-    }
-
-    /// Select the given date.
-    /// Can extend the selection to the given date.
     pub fn select_date(&mut self, date: NaiveDate, extend: bool) -> bool {
         self.selection.borrow_mut().select_day(date, extend)
     }
@@ -1139,24 +1124,8 @@ impl<const N: usize> CalendarState<N, RangeSelection> {
     /// Select the week of the given date. Any date of the week will do.
     /// Can extend the selection to encompass the week.
     /// Any existing selection is buffed up to fill one week.
-    #[deprecated(since = "1.0.0", note = "use select_week_by_date")]
-    pub fn select_week(&mut self, date: NaiveDate, extend: bool) -> bool {
-        self.selection.borrow_mut().select_week(date, extend)
-    }
-
-    /// Select the week of the given date. Any date of the week will do.
-    /// Can extend the selection to encompass the week.
-    /// Any existing selection is buffed up to fill one week.
     pub fn select_week_by_date(&mut self, date: NaiveDate, extend: bool) -> bool {
         self.selection.borrow_mut().select_week(date, extend)
-    }
-
-    /// Select the full month of the date. Any date of the month will do.
-    /// Can extend the selection to encompass the month.
-    /// Any existing selection is buffed up to fill one month.
-    #[deprecated(since = "1.0.0", note = "use select_month_by_date")]
-    pub fn select_month(&mut self, date: NaiveDate, extend: bool) -> bool {
-        self.selection.borrow_mut().select_month(date, extend)
     }
 
     /// Select the full month of the date. Any date of the month will do.

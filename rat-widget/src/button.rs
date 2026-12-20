@@ -350,12 +350,6 @@ impl ButtonState {
         z.focus = z.focus.with_name(name);
         z
     }
-
-    #[deprecated(since = "2.1.0", note = "use relocate_hidden() to clear the areas.")]
-    pub fn clear_areas(&mut self) {
-        self.area = Rect::default();
-        self.inner = Rect::default();
-    }
 }
 
 impl ButtonState {

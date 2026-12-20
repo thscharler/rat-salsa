@@ -63,15 +63,6 @@ impl Focus {
         self.core.borrow().log.set(0b00);
     }
 
-    /// Enable insta-panic if any function is called
-    /// with a widget that is not part of the Focus.
-    #[deprecated(since = "2.3.0", note = "no longer in use")]
-    pub fn enable_panic(&self) {}
-
-    /// Disable insta-panic.
-    #[deprecated(since = "2.3.0", note = "no longer in use")]
-    pub fn disable_panic(&self) {}
-
     /// Sets the focus to the given widget and remembers
     /// the previous focused widget. If the focus is
     /// currently set to the given widget it sets the
@@ -171,11 +162,6 @@ impl Focus {
         let core = self.core.borrow();
         focus_debug!(core, "focus first");
         core.first();
-    }
-
-    #[deprecated(since = "1.1.2", note = "use focus() instead")]
-    pub fn first_in(&self, container: &'_ dyn HasFocus) {
-        self.focus(container);
     }
 
     /// Clear the focus for all widgets.
@@ -352,100 +338,6 @@ impl Focus {
         }
     }
 
-    /// Focus the next widget in the cycle.
-    ///
-    /// Applies some extra force to this action and allows
-    /// leaving widgets that have [Navigation] `Reach` and `ReachLeaveFront`
-    /// in addition to the regular `Leave`, `ReachLeaveBack` or
-    /// `Regular`.
-    ///
-    /// If no field has the focus the first navigable one gets it.
-    ///
-    /// Sets the focus, gained and lost flags. If this ends up with
-    /// the same widget as before focus, gained and lost flag are not set.
-    #[inline]
-    #[deprecated(since = "2.3.0", note = "overengineered")]
-    pub fn next_force(&self) -> bool {
-        let core = self.core.borrow();
-        match core.navigation() {
-            None => {
-                focus_debug!(core, "focus first");
-                core.first();
-                true
-            }
-            Some(
-                Navigation::Leave
-                | Navigation::Reach
-                | Navigation::ReachLeaveFront
-                | Navigation::ReachLeaveBack
-                | Navigation::Regular,
-            ) => {
-                focus_debug!(
-                    core,
-                    "force next after {:?}",
-                    core.focused().map(|v| v.name().to_string())
-                );
-                core.next()
-            }
-            v => {
-                focus_debug!(
-                    core,
-                    "force next after {:?}",
-                    core.focused().map(|v| v.name().to_string())
-                );
-                focus_debug!(core, "    -> navigation says {:?}. skip", v);
-                false
-            }
-        }
-    }
-
-    /// Focus the previous widget in the cycle.
-    ///
-    /// Applies some extra force to this action and allows
-    /// leaving widgets that have [Navigation] `Reach` and `ReachLeaveBack`
-    /// in addition to the regular `Leave`, `ReachLeaveFront` or
-    /// `Regular`.
-    ///
-    /// If no field has the focus the first navigable one gets it.
-    ///
-    /// Sets the focus, gained and lost flags. If this ends up with
-    /// the same widget as before focus, gained and lost flag are not set.
-    #[inline]
-    #[deprecated(since = "2.3.0", note = "overengineered")]
-    pub fn prev_force(&self) -> bool {
-        let core = self.core.borrow();
-        match core.navigation() {
-            None => {
-                focus_debug!(core, "focus first");
-                core.first();
-                true
-            }
-            Some(
-                Navigation::Leave
-                | Navigation::Reach
-                | Navigation::ReachLeaveFront
-                | Navigation::ReachLeaveBack
-                | Navigation::Regular,
-            ) => {
-                focus_debug!(
-                    core,
-                    "force prev before {:?}",
-                    core.focused().map(|v| v.name().to_string())
-                );
-                core.prev()
-            }
-            v => {
-                focus_debug!(
-                    core,
-                    "force prev before {:?}",
-                    core.focused().map(|v| v.name().to_string())
-                );
-                focus_debug!(core, "    -> navigation says {:?}. skip", v);
-                false
-            }
-        }
-    }
-
     /// Is this widget part of this focus-cycle?
     #[inline(always)]
     pub fn is_valid_widget(&self, widget_state: &'_ dyn HasFocus) -> bool {
@@ -512,29 +404,6 @@ impl Focus {
     pub fn gained_focus(&self) -> Option<FocusFlag> {
         let core = self.core.borrow();
         core.gained_focus()
-    }
-
-    /// Sets the focus to the given widget, but doesn't set
-    /// lost and gained. This can be used to prevent any side
-    /// effects that use the gained/lost state.
-    ///
-    /// This changes the focus and the gained/lost flags.
-    /// If this ends up with the same widget as before
-    /// gained and lost flags are not set.
-    ///
-    /// This will ignore the [Navigation] flag of the
-    /// currently focused widget.
-    ///
-    /// You can also use a container-widget for this.
-    /// It will set the focus to the first widget of the
-    /// container.
-    #[inline]
-    #[deprecated(since = "2.3.0", note = "overengineered")]
-    pub fn focus_no_lost(&self, widget_state: &'_ dyn HasFocus) {
-        let core = self.core.borrow();
-        let flag = widget_state.focus();
-        focus_debug!(core, "focus no_lost {:?}", flag.name());
-        core.focus(&flag, false);
     }
 
     /// This expels the focus from the given widget/container.

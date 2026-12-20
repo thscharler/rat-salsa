@@ -6,7 +6,6 @@ use crate::data::SMALL_DATA;
 use crate::mini_salsa::mock_init;
 use crate::mini_salsa::{MiniSalsaState, run_ui, setup_logging};
 use crate::widget::render_tablestate::render_tablestate_row;
-use format_num_pattern::BufferedFormat;
 use rat_event::{HandleEvent, Regular, event_flow};
 use rat_focus::{Focus, FocusBuilder, FocusFlag};
 use rat_ftable2::event::Outcome;
@@ -72,8 +71,8 @@ fn render(
         .split(area);
 
     let mut tmp = String::default();
-    let mut fmt1 = BufferedFormat::new("000000").expect("fmt");
-    let mut fmt2 = BufferedFormat::new("####0.00").expect("fmt");
+    let mut fmt1 = format_num_pattern::BufferedFormat::new("000000").expect("fmt");
+    let mut fmt2 = format_num_pattern::BufferedFormat::new("####0.00").expect("fmt");
     let mut fmt3 = fmt1.clone();
 
     Table::default()

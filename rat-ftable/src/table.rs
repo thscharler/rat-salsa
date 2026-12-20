@@ -776,18 +776,6 @@ impl<'a, Selection> Table<'a, Selection> {
         self
     }
 
-    /// Calculates the width from the given column-constraints.
-    /// If a fixed [layout_width](Table::layout_width) is set too, that one will win.
-    ///
-    /// Panic:
-    /// Rendering will panic, if any constraint other than Constraint::Length(),
-    /// Constraint::Min() or Constraint::Max() is used.
-    #[deprecated(since = "1.1.1", note = "no longer supported")]
-    #[inline]
-    pub fn auto_layout_width(self) -> Self {
-        self
-    }
-
     /// Draws a block around the table widget.
     #[inline]
     pub fn block(mut self, block: Block<'a>) -> Self {
@@ -1039,11 +1027,6 @@ impl<'a, Selection> Table<'a, Selection> {
         let footer = self.footer.as_ref().map(|v| v.height).unwrap_or(0);
 
         1 + header + footer + padding.top + padding.bottom
-    }
-
-    #[deprecated(since = "1.1.1", note = "not in use")]
-    pub fn debug(self, _: bool) -> Self {
-        self
     }
 }
 

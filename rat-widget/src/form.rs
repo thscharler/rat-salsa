@@ -787,36 +787,6 @@ where
         Some(r)
     }
 
-    /// Render an optional stateful widget and its label, if any.
-    #[inline(always)]
-    #[deprecated(since = "2.3.0", note = "use render_popup() for popups")]
-    pub fn render_opt<FN, WW, SS>(&mut self, widget: W, render_fn: FN, state: &mut SS) -> bool
-    where
-        FN: FnOnce() -> Option<WW>,
-        WW: StatefulWidget<State = SS>,
-        SS: RelocatableState,
-    {
-        let Some(idx) = self.layout.try_index_of(widget) else {
-            state.relocate_hidden();
-            return false;
-        };
-        if self.auto_label {
-            self.render_auto_label(idx);
-        }
-        let Some(widget_area) = self.locate_area(self.layout.widget(idx)) else {
-            state.relocate_hidden();
-            return false;
-        };
-        let widget = render_fn();
-        if let Some(widget) = widget {
-            widget.render(widget_area, self.buffer, state);
-            true
-        } else {
-            state.relocate_hidden();
-            false
-        }
-    }
-
     /// Render an additional popup widget for the given main widget.
     ///
     /// Doesn't call relocate() at all.

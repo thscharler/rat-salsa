@@ -577,26 +577,6 @@ impl MenuLineState {
         None
     }
 
-    /// Select by hotkey.
-    ///
-    /// __deprecated__
-    ///
-    /// State functions shouldn't work with xxxOutcome.
-    #[inline]
-    #[deprecated(since = "3.2.1", note = "use navigate_to() instead")]
-    pub fn navigate(&mut self, c: char) -> MenuOutcome {
-        let old = self.selected;
-        if let Some(s) = self.navigate_to(c) {
-            if Some(s) == old {
-                MenuOutcome::Activated(s)
-            } else {
-                MenuOutcome::Selected(s)
-            }
-        } else {
-            MenuOutcome::Continue
-        }
-    }
-
     /// Select item at position.
     /// Only reports a change if the selection actually changed.
     /// Reports no change before the first render and if no item was hit.

@@ -99,20 +99,6 @@ pub struct ViewBuffer<'a> {
     destruct: bool,
 }
 
-/// Clips and copies the temp buffer to the frame buffer.
-#[derive(Debug)]
-#[deprecated(since = "3.8.0", note = "use ViewBuffer::finish() instead")]
-pub struct ViewWidget<'a> {
-    // Scroll offset into the view.
-    offset: Position,
-    buffer: Buffer,
-
-    style: Style,
-    block: Option<Block<'a>>,
-    hscroll: Option<Scroll<'a>>,
-    vscroll: Option<Scroll<'a>>,
-}
-
 /// All styles for a view.
 #[derive(Debug, Clone)]
 pub struct ViewStyle {
@@ -249,19 +235,12 @@ impl<'a> View<'a> {
 
     /// Calculate the layout width.
     #[allow(deprecated)]
-    pub fn layout_size(&self, area: Rect, state: &ViewState) -> u16 {
-        self.inner(area, state).width
-    }
-
-    /// Calculate the layout width.
-    #[allow(deprecated)]
-    pub fn layout_width(&self, area: Rect, state: &ViewState) -> u16 {
-        self.inner(area, state).width
+    pub fn layout_size(&self, area: Rect, state: &ViewState) -> Size {
+        self.inner(area, state).as_size()
     }
 
     /// Calculate the view area.
-    #[deprecated(since = "2.3.0", note = "use layout_size instead")]
-    pub fn inner(&self, area: Rect, state: &ViewState) -> Rect {
+    fn inner(&self, area: Rect, state: &ViewState) -> Rect {
         let sa = ScrollArea::new()
             .block(self.block.as_ref())
             .h_scroll(self.hscroll.as_ref())
@@ -272,12 +251,7 @@ impl<'a> View<'a> {
     /// Calculates the layout and creates a temporary buffer.
     pub fn into_buffer(self, area: Rect, state: &mut ViewState) -> ViewBuffer<'a> {
         state.area = area;
-
-        let sa = ScrollArea::new()
-            .block(self.block.as_ref())
-            .h_scroll(self.hscroll.as_ref())
-            .v_scroll(self.vscroll.as_ref());
-        state.widget_area = sa.inner(area, Some(&state.hscroll), Some(&state.vscroll));
+        state.widget_area = self.inner(area, state);
 
         state.layout = if let Some(layout) = self.view_layout {
             layout
@@ -366,7 +340,6 @@ impl<'a> ViewBuffer<'a> {
     /// Render a widget to the temp buffer.
     /// This expects that the state is a [RelocatableState].
     #[inline(always)]
-    #[allow(deprecated)]
     pub fn render<W, S>(&mut self, widget: W, area: Rect, state: &mut S) -> bool
     where
         W: StatefulWidget<State = S>,
@@ -394,7 +367,6 @@ impl<'a> ViewBuffer<'a> {
     /// render_content_fn returns an array of all the states it needs to
     /// have relocated.
     #[inline(always)]
-    #[allow(deprecated)]
     pub fn render_with_content<'c, W, S, CFN, const N_CFN: usize>(
         &mut self,
         widget: W,
@@ -431,7 +403,6 @@ impl<'a> ViewBuffer<'a> {
     ///
     /// This expects that the state is a [RelocatableState].
     #[inline(always)]
-    #[allow(deprecated)]
     pub fn render2<W, S, R>(&mut self, widget: (W, R), area: Rect, state: &mut S) -> Option<R>
     where
         W: StatefulWidget<State = S>,
@@ -462,7 +433,6 @@ impl<'a> ViewBuffer<'a> {
     /// render_content_fn returns an array of all the states it needs to
     /// have relocated.
     #[inline(always)]
-    #[allow(deprecated)]
     pub fn render_with_content2<'c, W, S, R, CFN, const N_CFN: usize>(
         &mut self,
         widget: (W, R),
@@ -543,16 +513,6 @@ impl<'a> ViewBuffer<'a> {
         self.widget_area
     }
 
-    /// Does nothing for view.
-    /// Only exists to match [Clipper](crate::clipper::Clipper).
-    #[deprecated(
-        since = "2.0.0",
-        note = "wrong api, use is_visible_area() or locate_area2()"
-    )]
-    pub fn locate_area(&self, area: Rect) -> Rect {
-        area
-    }
-
     /// Validates that this area is inside the buffer area.
     pub fn locate_area2(&self, area: Rect) -> Option<Rect> {
         if area.intersects(self.buffer.area) {
@@ -567,24 +527,9 @@ impl<'a> ViewBuffer<'a> {
     /// coordinates instead of screen coordinates.
     ///
     /// Call this function to correct this after rendering.
-    #[deprecated(since = "2.0.0", note = "wrong api, use relocate2() instead")]
-    #[allow(deprecated)]
-    pub fn relocate<S>(&self, state: &mut S)
-    where
-        S: RelocatableState,
-    {
-        state.relocate(self.shift(), self.clip());
-    }
-
-    /// After rendering the widget to the buffer it may have
-    /// stored areas in its state. These will be in buffer
-    /// coordinates instead of screen coordinates.
-    ///
-    /// Call this function to correct this after rendering.
     ///
     /// It needs the render-area of the widget to find out
     /// if the widget will be display
-    #[allow(deprecated)]
     pub fn relocate2<S>(&self, area: Rect, state: &mut S)
     where
         S: RelocatableState,
@@ -596,19 +541,6 @@ impl<'a> ViewBuffer<'a> {
         }
     }
 
-    /// If a widget is not rendered because it is out of
-    /// the buffer area, it may still have left over areas
-    /// in its state.
-    ///
-    /// This uses [relocate_hidden](RelocatableState::relocate_hidden) to zero them out.
-    #[deprecated(since = "2.0.0", note = "bad api, use relocate2() instead")]
-    pub fn hidden<S>(&self, state: &mut S)
-    where
-        S: RelocatableState,
-    {
-        state.relocate_hidden();
-    }
-
     /// Access the temporary buffer.
     ///
     /// __Note__
@@ -617,99 +549,9 @@ impl<'a> ViewBuffer<'a> {
         &mut self.buffer
     }
 
-    /// Rendering the content is finished.
-    ///
-    /// Convert to the output widget that can be rendered in the target area.
-    #[deprecated(since = "2.3.0", note = "use finish() instead")]
-    #[allow(deprecated)]
-    pub fn into_widget(mut self) -> ViewWidget<'a> {
-        self.destruct = true;
-
-        ViewWidget {
-            block: mem::take(&mut self.block),
-            hscroll: mem::take(&mut self.hscroll),
-            vscroll: mem::take(&mut self.vscroll),
-            offset: self.offset,
-            buffer: mem::take(&mut self.buffer),
-            style: self.style,
-        }
-    }
-
     /// Render the buffer.
     pub fn finish(mut self, tgt_buf: &mut Buffer, state: &mut ViewState) {
         self.destruct = true;
-
-        ScrollArea::new()
-            .style(self.style)
-            .block(self.block.as_ref())
-            .h_scroll(self.hscroll.as_ref())
-            .v_scroll(self.vscroll.as_ref())
-            .render(
-                state.area,
-                tgt_buf,
-                &mut ScrollAreaState::new()
-                    .h_scroll(&mut state.hscroll)
-                    .v_scroll(&mut state.vscroll),
-            );
-
-        let v_src = Rect::new(
-            self.offset.x,
-            self.offset.y,
-            state.widget_area.width,
-            state.widget_area.height,
-        );
-        if !v_src.intersects(self.buffer.area) {
-            return;
-        }
-        let mut src = self.buffer.area.intersection(v_src);
-
-        let mut view = state.widget_area;
-        if src.x > self.offset.x {
-            view.x += src.x - self.offset.x;
-            view.width -= src.x - self.offset.x;
-        }
-        if src.y > self.offset.y {
-            view.y += src.y - self.offset.y;
-            view.height -= src.y - self.offset.y;
-        }
-
-        let width = min(view.width, src.width);
-        let height = min(view.height, src.height);
-
-        src.width = width;
-        view.width = width;
-        src.height = height;
-        view.height = height;
-
-        for y in 0..src.height {
-            let src_0 = self.buffer.index_of(src.x, src.y + y);
-            let src_len = src.width as usize;
-            let view_0 = tgt_buf.index_of(view.x, view.y + y);
-            let view_len = view.width as usize;
-            assert_eq!(src_len, view_len);
-
-            let src = &self.buffer.content[src_0..src_0 + src_len];
-            let tgt = &mut tgt_buf.content[view_0..view_0 + view_len];
-            tgt.clone_from_slice(src);
-        }
-
-        // keep buffer
-        state.buffer = Some(mem::take(&mut self.buffer));
-    }
-}
-
-#[allow(deprecated)]
-impl StatefulWidget for ViewWidget<'_> {
-    type State = ViewState;
-
-    fn render(mut self, area: Rect, tgt_buf: &mut Buffer, state: &mut Self::State) {
-        if cfg!(debug_assertions) {
-            if area != state.area {
-                panic!(
-                    "ViewWidget::render() must be called with the same area as View::into_buffer()."
-                )
-            }
-        }
 
         ScrollArea::new()
             .style(self.style)
