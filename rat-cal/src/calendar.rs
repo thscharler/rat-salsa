@@ -53,17 +53,30 @@ impl Default for TodayPolicy {
 ///
 /// ```
 /// # use ratatui_core::buffer::Buffer;
-/// # use ratatui_core::layout::{Alignment, Constraint, Direction, Layout, Rect};
+/// # use ratatui_core::layout::{Alignment, Constraint, Direction, Layout, Rect, Flex};
 /// # use ratatui_core::style::Style;
 /// # use ratatui_core::text::Line;
+/// # use pure_rust_locales::Locale;
 /// # use ratatui_core::widgets::{StatefulWidget, Widget};
 /// # use ratatui_crossterm::crossterm::event::Event;
 /// # use ratatui_widgets::block::Block;
 /// # use ratatui_widgets::borders::Borders;
+/// # use rat_cal::{Calendar3, CalendarState, CalendarStyle, TodayPolicy};
 ///
-///  let mut state_calendar = CalendarState::<12>::default();
+/// # let mut buf = Buffer::empty(Rect::new(0, 0, 24, 24));
 ///
-///   Calendar::new()
+/// let mut style = CalendarStyle::default();
+///
+/// let mut date_styles = HashMap::new();
+/// date_styles.insert(
+///     NaiveDate::from_ymd_opt(2024, 9, 1).expect("some"),
+///     Style::default().red(),
+/// );
+/// date_styles.insert(Local::now().date_naive(), ctx.theme.p.redpink(3));
+///
+/// let mut calendar_state = CalendarState::<12>::default();
+///
+/// Calendar::new()
 ///         .grid(4, 3)
 ///         .spacing(1, 0)
 ///         .flex(Flex::SpaceEvenly, Flex::SpaceEvenly)
@@ -73,8 +86,8 @@ impl Default for TodayPolicy {
 ///         .locale(Locale::de_AT_euro)
 ///         .day_styles(&date_styles)
 ///         .month_block(Block::bordered().borders(Borders::TOP))
-///         .styles(ctx.theme.style(WidgetStyle::MONTH))
-///         .render(l1[1][1], buf, &mut state_calendar);
+///         .styles(style)
+///         .render(Rect::new(0,0,24,24), buf, &mut calendar_state);
 /// ```
 /// Creates a 4x3 grid and fills it vertically (Jan-Mar are the first column).
 /// When navigating it will always jump by a full year. Add some basic
