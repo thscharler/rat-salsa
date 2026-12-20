@@ -67,6 +67,7 @@ impl StatefulWidget for Hover {
 
             // avoid future artifacts.
             hover_buf.reset();
+            hover_buf.area = Rect::default();
         }
     }
 }

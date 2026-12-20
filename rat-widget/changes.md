@@ -1,3 +1,7 @@
+# 4.0.1
+
+* fix: Hover doesn't fully clear.
+
 # 4.0.0
 
 Major overhaul, looked at each widget and looked for out-of-bounds,
