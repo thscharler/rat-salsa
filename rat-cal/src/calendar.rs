@@ -81,7 +81,7 @@ impl Default for TodayPolicy {
 /// styling and localized month names. Then add some special dates with
 /// their own style. And give each Month a nice line on top.
 ///
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Calendar<'a, const N: usize, Selection> {
     home: Option<TodayPolicy>,
     step: Option<usize>,
@@ -411,6 +411,14 @@ impl<'a, const N: usize, Selection> Calendar<'a, N, Selection> {
         }
         self.block = self.block.map(|v| v.style(self.style));
 
+        self
+    }
+
+    /// Style for the selected tab.
+    pub fn style(mut self, style: Style) -> Self {
+        for month in &mut self.months {
+            *month = mem::take(month).style(style);
+        }
         self
     }
 
