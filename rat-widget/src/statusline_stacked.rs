@@ -23,6 +23,8 @@
 //! let color_3 = Color::Cyan;
 //! let color_4 = Color::DarkGray;
 //!
+//!
+//!
 //! StatusLineStacked::new()
 //!     .start(Span::from(" STATUS-0 ").style(Style::new().fg(Color::Black).bg(color_0)))
 //!     .start(Span::from(SLANT_TL_BR).style(Style::new().fg(color_0).bg(color_1)))
@@ -30,13 +32,13 @@
 //!     .start(Span::from(SLANT_TL_BR).style(Style::new().fg(color_1)))
 //!     .center_margin(1)
 //!     .center("Some status message ...")
-//!     .end(Span::from(format!("R[{:.0?} ", Duration::from_micros(25))).style(Style::new().fg(Color::Black).bg(color_3)))
-//!     .end(Span::from(SLANT_BL_TR).style(Style::new().fg(color_3).bg(color_4)))
-//!     .end(Span::from(SLANT_BL_TR).style(Style::new().fg(color_4).bg(color_3)))
-//!     .end(Span::from(format!("E[{:.0?}", Duration::from_micros(17))).style(Style::new().fg(Color::Black).bg(color_3)))
-//!     .end(Span::from(SLANT_BL_TR).style(Style::new().fg(color_3).bg(color_4)))
-//!     .end(Span::from(SLANT_BL_TR).style(Style::new().fg(color_4).bg(color_3)))
 //!     .end(Span::from(SLANT_BL_TR).style(Style::new().fg(color_4)))
+//!     .end(Span::from(SLANT_BL_TR).style(Style::new().fg(color_4).bg(color_3)))
+//!     .end(Span::from(SLANT_BL_TR).style(Style::new().fg(color_3).bg(color_4)))
+//!     .end(Span::from(format!("E[{:.0?}", Duration::from_micros(17))).style(Style::new().fg(Color::Black).bg(color_3)))
+//!     .end(Span::from(SLANT_BL_TR).style(Style::new().fg(color_4).bg(color_3)))
+//!     .end(Span::from(SLANT_BL_TR).style(Style::new().fg(color_3).bg(color_4)))
+//!     .end(Span::from(format!("R[{:.0?} ", Duration::from_micros(25))).style(Style::new().fg(Color::Black).bg(color_3)))
 //!     .render(area, buf);
 //! ```
 //!
@@ -85,7 +87,7 @@ impl<'a> StatusLineStacked<'a> {
 
     /// Add to the start group of status flags.
     /// These stack from left to right in the order
-    /// of adding.
+    /// of addition.
     pub fn start(mut self, text: impl Into<Line<'a>>) -> Self {
         self.start.push(text.into());
         self
@@ -107,7 +109,7 @@ impl<'a> StatusLineStacked<'a> {
     }
 
     /// Add to the end group of status flags.
-    /// These stack from right to left in the order
+    /// These also stack from **left to right** in the order
     /// of adding.
     pub fn end(mut self, text: impl Into<Line<'a>>) -> Self {
         self.end.push(text.into());
@@ -122,7 +124,7 @@ impl<'a> Widget for StatusLineStacked<'a> {
             constraints.push(Constraint::Length(item.width() as u16))
         }
         constraints.push(Constraint::Fill(1));
-        for item in self.end.iter().rev() {
+        for item in self.end.iter() {
             constraints.push(Constraint::Length(item.width() as u16))
         }
 
@@ -140,7 +142,7 @@ impl<'a> Widget for StatusLineStacked<'a> {
         let center_area = layout[idx].inner(Margin::new(self.center_margin, 0));
         self.center.render(center_area, buf);
         idx += 1;
-        for item in self.end.iter().rev() {
+        for item in self.end.iter() {
             item.render(layout[idx], buf);
             idx += 1;
         }

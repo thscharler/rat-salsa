@@ -170,12 +170,12 @@ fn stacked_1(buf: &mut Buffer, area: Rect, ctx: &mut MiniSalsaState, state: &mut
         .start(slant_start(color_1, pal.color_alias(Color::STATUS_BASE_BG)))
         .center_margin(1)
         .center(ctx.status[0].as_str())
-        .end(end_1.style(end_style))
+        .end(slant_end2(color_3, color_4))
+        .end(end_3.style(Style::new().fg(pal.color(Colors::TextDark, 3)).bg(color_3)))
         .end(slant_end(color_3, color_4))
         .end(end_2.style(end_style))
         .end(slant_end(color_3, color_4))
-        .end(end_3.style(Style::new().fg(pal.color(Colors::TextDark, 3)).bg(color_3)))
-        .end(slant_end2(color_3, color_4))
+        .end(end_1.style(end_style))
         .render(area, buf);
 }
 
@@ -210,7 +210,7 @@ fn stacked_2(buf: &mut Buffer, area: Rect, ctx: &mut MiniSalsaState, state: &mut
         .center_margin(1)
         .center(ctx.status[0].as_str())
         .end(
-            Span::from(format!("R[{}][{:.0?}] ", ctx.frame, ctx.last_render))
+            Span::from(format!(" MSG[{}] ", state.msg_count))
                 .style(Style::new().fg(pal.color(Colors::TextDark, 3)).bg(color_3)),
         )
         .end(
@@ -218,7 +218,7 @@ fn stacked_2(buf: &mut Buffer, area: Rect, ctx: &mut MiniSalsaState, state: &mut
                 .style(Style::new().fg(pal.color(Colors::TextDark, 3)).bg(color_3)),
         )
         .end(
-            Span::from(format!(" MSG[{}] ", state.msg_count))
+            Span::from(format!("R[{}][{:.0?}] ", ctx.frame, ctx.last_render))
                 .style(Style::new().fg(pal.color(Colors::TextDark, 3)).bg(color_3)),
         )
         .render(area, buf);
