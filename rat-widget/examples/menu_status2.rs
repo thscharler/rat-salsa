@@ -229,7 +229,7 @@ fn event(
     ctx: &mut MiniSalsaState,
     state: &mut State,
 ) -> Result<Outcome, anyhow::Error> {
-    try_flow!(msgdialog::handle_dialog_events(&mut state.msg, event));
+    try_flow!(msgdialog::handle_events(&mut state.msg, event));
 
     try_flow!(match event {
         ct_event!(keycode press F(1)) => {
