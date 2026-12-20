@@ -285,23 +285,41 @@ fn render_paragraph(
         .h_scroll(widget.hscroll.as_ref())
         .v_scroll(widget.vscroll.as_ref())
         .style(style);
-    // not the final inner, showing the scrollbar might change this.
-    let tmp_inner = sa.inner(area, Some(&state.hscroll), Some(&state.vscroll));
-    let pad_inner = sa.padding();
 
-    state.lines = para.line_count(area.width.saturating_sub(pad_inner.left + pad_inner.right));
+    let mut v_state = ScrollState::new();
+    v_state.max_offset = 1;
+    let mut h_state = ScrollState::new();
+    h_state.max_offset = 1;
+    let inner = sa.inner(area, Some(&h_state), Some(&v_state));
 
+    let x_max_offset = if !widget.wrap.is_some() {
+        para.line_width().saturating_sub(inner.width as usize)
+    } else {
+        0
+    };
+    state.hscroll.set_max_offset(x_max_offset);
+    state.hscroll.set_page_len(inner.width as usize);
+    state.lines = para.line_count(inner.width);
     state
         .vscroll
-        .set_max_offset(state.lines.saturating_sub(tmp_inner.height as usize));
-    state.vscroll.set_page_len(tmp_inner.height as usize);
-    state.hscroll.set_max_offset(if widget.wrap.is_some() {
-        0
-    } else {
-        para.line_width().saturating_sub(tmp_inner.width as usize)
-    });
-    state.hscroll.set_page_len(tmp_inner.width as usize);
+        .set_max_offset(state.lines.saturating_sub(inner.height as usize));
+    state.vscroll.set_page_len(inner.height as usize);
+
+    // now the width is fixed and the actual height can be calculated.
     state.inner = sa.inner(area, Some(&state.hscroll), Some(&state.vscroll));
+
+    let x_max_offset = if !widget.wrap.is_some() {
+        para.line_width().saturating_sub(state.inner.width as usize)
+    } else {
+        0
+    };
+    state.hscroll.set_max_offset(x_max_offset);
+    state.hscroll.set_page_len(state.inner.width as usize);
+    state.lines = para.line_count(state.inner.width);
+    state
+        .vscroll
+        .set_max_offset(state.lines.saturating_sub(state.inner.height as usize));
+    state.vscroll.set_page_len(state.inner.height as usize);
 
     sa.render(
         area,
