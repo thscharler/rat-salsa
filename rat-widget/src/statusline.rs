@@ -249,3 +249,15 @@ impl HandleEvent<Event, MouseOnly, Outcome> for StatusLineState {
         Outcome::Continue
     }
 }
+
+/// Handle all events.
+/// Text events are only processed if focus is true.
+/// Mouse events are processed if they are in range.
+pub fn handle_events(_state: &mut StatusLineState, _focus: bool, _event: &Event) -> Outcome {
+    Outcome::Continue
+}
+
+/// Handle only mouse-events.
+pub fn handle_mouse_events(_state: &mut StatusLineState, _event: &Event) -> Outcome {
+    Outcome::Continue
+}

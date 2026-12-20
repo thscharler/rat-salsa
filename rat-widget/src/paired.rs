@@ -167,6 +167,23 @@ impl<T, U> Paired<'_, T, U> {
     }
 }
 
+impl<'a, T, U> Default for Paired<'a, T, U>
+where
+    T: Default,
+    U: Default,
+{
+    fn default() -> Self {
+        Self {
+            first: T::default(),
+            second: U::default(),
+            split: PairSplit::Ratio(1, 1),
+            spacing: 1,
+            flex: Default::default(),
+            phantom: Default::default(),
+        }
+    }
+}
+
 impl<'a, U, US> StatefulWidget for Paired<'a, NSpan<'a>, U>
 where
     U: StatefulWidget<State = US>,

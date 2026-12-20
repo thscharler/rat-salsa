@@ -81,6 +81,7 @@
 use crate::_private::NonExhaustive;
 use crate::layout::GenericLayout;
 use event::FormOutcome;
+use rat_cursor::HasScreenCursor;
 use rat_event::util::MouseFlagsN;
 use rat_event::{ConsumedEvent, HandleEvent, MouseOnly, Regular, ct_event};
 use rat_focus::{Focus, FocusBuilder, FocusFlag, HasFocus, Navigation};
@@ -920,6 +921,15 @@ where
             mouse: Default::default(),
             non_exhaustive: NonExhaustive,
         }
+    }
+}
+
+impl<W> HasScreenCursor for FormState<W>
+where
+    W: Eq + Hash + Clone,
+{
+    fn screen_cursor(&self) -> Option<(u16, u16)> {
+        None
     }
 }
 

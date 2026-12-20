@@ -50,6 +50,7 @@ use crate::event::TabbedOutcome;
 use crate::tabbed::attached::AttachedTabs;
 use crate::tabbed::glued::GluedTabs;
 use crate::util::union_all_non_empty;
+use rat_cursor::HasScreenCursor;
 use rat_event::util::MouseFlagsN;
 use rat_event::{HandleEvent, MouseOnly, Regular, ct_event, event_flow};
 use rat_focus::{FocusBuilder, FocusFlag, HasFocus, Navigation};
@@ -534,6 +535,12 @@ impl Clone for TabbedState {
             relocate_popup: self.relocate_popup,
             non_exhaustive: NonExhaustive,
         }
+    }
+}
+
+impl HasScreenCursor for TabbedState {
+    fn screen_cursor(&self) -> Option<(u16, u16)> {
+        None
     }
 }
 

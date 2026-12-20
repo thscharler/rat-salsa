@@ -38,6 +38,7 @@ use crate::_private::NonExhaustive;
 use crate::splitter::split_impl::{get_fill_char, get_join_0, get_join_1, get_mark_0, get_mark_1};
 use crate::splitter::split_layout::layout_split;
 use crate::util::{fill_buf_area, revert_style};
+use rat_cursor::HasScreenCursor;
 use rat_event::util::{MouseFlagsN, item_at};
 use rat_event::{HandleEvent, MouseOnly, Outcome, Regular, ct_event, event_flow};
 use rat_focus::{FocusBuilder, FocusFlag, HasFocus, Navigation};
@@ -749,6 +750,12 @@ impl Clone for SplitState {
             relocate_split: self.relocate_split,
             non_exhaustive: NonExhaustive,
         }
+    }
+}
+
+impl HasScreenCursor for SplitState {
+    fn screen_cursor(&self) -> Option<(u16, u16)> {
+        None
     }
 }
 

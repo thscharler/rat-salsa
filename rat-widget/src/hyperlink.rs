@@ -17,7 +17,7 @@ use unicode_segmentation::UnicodeSegmentation;
 /// Split hyperlinks are currently not supported.
 ///
 /// Text and link are both cleaned of control chars before rendering.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 pub struct Hyperlink<'a> {
     text: String,
     link: String,

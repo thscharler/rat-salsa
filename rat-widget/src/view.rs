@@ -48,6 +48,7 @@
 
 use crate::_private::NonExhaustive;
 use crate::event::ScrollOutcome;
+use rat_cursor::HasScreenCursor;
 use rat_event::{ConsumedEvent, HandleEvent, MouseOnly, Outcome, Regular, ct_event};
 use rat_focus::{FocusBuilder, FocusFlag, HasFocus};
 use rat_reloc::RelocatableState;
@@ -111,7 +112,7 @@ pub struct ViewStyle {
 }
 
 /// View state.
-#[derive(Debug, Default, Clone)]
+#[derive(Debug, Clone)]
 pub struct ViewState {
     /// Full area for the widget.
     /// __read only__ renewed for each render.
@@ -137,6 +138,23 @@ pub struct ViewState {
 
     /// For the buffer to survive render()
     buffer: Option<Buffer>,
+
+    pub non_exhaustive: NonExhaustive,
+}
+
+impl Default for ViewState {
+    fn default() -> Self {
+        Self {
+            area: Default::default(),
+            widget_area: Default::default(),
+            layout: Default::default(),
+            hscroll: Default::default(),
+            vscroll: Default::default(),
+            focus: Default::default(),
+            buffer: Default::default(),
+            non_exhaustive: NonExhaustive,
+        }
+    }
 }
 
 impl<'a> View<'a> {
@@ -625,6 +643,12 @@ impl Default for ViewStyle {
     }
 }
 
+impl HasScreenCursor for ViewState {
+    fn screen_cursor(&self) -> Option<(u16, u16)> {
+        None
+    }
+}
+
 impl HasFocus for ViewState {
     fn build(&self, builder: &mut FocusBuilder) {
         builder.leaf_widget(self);
@@ -651,6 +675,13 @@ impl RelocatableState for ViewState {
 impl ViewState {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// New View.
+    pub fn named(name: &str) -> Self {
+        let z = Self::default();
+        z.focus.set_name(name);
+        z
     }
 
     /// Show this rect.

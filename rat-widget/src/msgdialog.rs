@@ -121,6 +121,8 @@ pub struct MsgDialogState {
     button: RefCell<ButtonState>,
     /// message-text
     paragraph: RefCell<ParagraphState>,
+
+    pub non_exhaustive: NonExhaustive,
 }
 
 impl<'a> MsgDialog<'a> {
@@ -317,6 +319,10 @@ impl MsgDialogState {
         Self::default()
     }
 
+    pub fn named(_name: &str) -> Self {
+        Self::default()
+    }
+
     /// New dialog with active-flag set.
     pub fn new_active(title: impl Into<String>, msg: impl AsRef<str>) -> Self {
         let zelf = Self::default();
@@ -375,6 +381,7 @@ impl Default for MsgDialogState {
             button: Default::default(),
             paragraph: Default::default(),
             message_title: Default::default(),
+            non_exhaustive: NonExhaustive,
         };
         s.paragraph.borrow().focus.set(true);
         s
@@ -534,6 +541,6 @@ impl HandleEvent<Event, Dialog, Outcome> for MsgDialogState {
 }
 
 /// Handle events for the MsgDialog.
-pub fn handle_dialog_events(state: &mut MsgDialogState, event: &Event) -> Outcome {
+pub fn handle_events(state: &mut MsgDialogState, event: &Event) -> Outcome {
     state.handle(event, Dialog)
 }

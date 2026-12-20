@@ -1,3 +1,4 @@
+use rat_focus::{FocusBuilder, FocusFlag, HasFocus};
 use ratatui_core::buffer::Buffer;
 use ratatui_core::layout::Rect;
 use ratatui_core::widgets::StatefulWidget;
@@ -14,10 +15,10 @@ use ratatui_core::widgets::StatefulWidget;
 /// Copying to the output buffer will be clipped to the
 /// area given to render() or, if this is empty, to the area
 /// of the output Buffer.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 pub struct Hover {}
 
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 pub struct HoverState {
     pub hover_buf: Option<Buffer>,
 }
@@ -25,6 +26,18 @@ pub struct HoverState {
 impl Hover {
     pub fn new() -> Self {
         Self::default()
+    }
+}
+
+impl HasFocus for HoverState {
+    fn build(&self, _builder: &mut FocusBuilder) {}
+
+    fn focus(&self) -> FocusFlag {
+        unimplemented!("not focusable")
+    }
+
+    fn area(&self) -> Rect {
+        unimplemented!("not focusable")
     }
 }
 
