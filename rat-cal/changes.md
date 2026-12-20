@@ -1,7 +1,3 @@
-# 1.0.1
-
-* dependencies
-
 # 1.0.0
 
 * moved from rat-widget

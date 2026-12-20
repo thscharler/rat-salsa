@@ -1,3 +1,7 @@
+# 2.2.0
+
+* dependencies
+
 # 2.1.0
 
 * feat: use mouse-focus

@@ -1,14 +1,7 @@
-# 2.2.1
-
-* dependencies
-
 # 2.2.0
 
 * feat: add a FocusFlag to ScrollAreaState. This allows it to set the
   dragging-flag when one of the scrollbars is being dragged.
-
-# 2.1.0
-
 * fix: wrong mapping in override_vertical() and override_horizontal.
 * fix: possible overflow of offset
 * fix: items_removed() should shrink the removed area and drag

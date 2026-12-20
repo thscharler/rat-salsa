@@ -1,9 +1,14 @@
+# 2.1.0
+
+* dependencies
+
 # 2.0.4
 
 * fix: FrameState: possible underflows.
 * fix: *Frame: intersect all areas.
 * fix: *Frame: can_min and can_max not forwarded to state.
-* fix: remove len and base everything on the state vec. always touch the state vec first to fail fast on borrow_mut()
+* fix: remove len and base everything on the state vec. always touch the
+  state vec first to fail fast on borrow_mut()
 * fix: close() possibly used the wrong n.
 
 # 2.0.3
@@ -56,9 +61,11 @@ ratatui 0.30
 * break: break: Window needs a Context type parameter. Otherwise,
   setting the focus in set_top() is not possible. This adds Context
   to most of the function calls too.
-* refactor: MacFrame and WindowFrame now use the same state struct WindowFrameState
+* refactor: MacFrame and WindowFrame now use the same state struct
+  WindowFrameState
 * feature: WindowFrame without border.
-* feature: add BaseDialog widget. It collects shared behaviour/layout of dialog windows.
+* feature: add BaseDialog widget. It collects shared behaviour/layout of
+  dialog windows.
 * feature: WindowFrame: add no_fill()
 * refactor: move decoration widgets to separate module.
 * refactor: make DialogStack a StatefulWidget
@@ -88,7 +95,8 @@ ratatui 0.30
 
 # 0.4.0
 
-* break: rename StackControl to DialogControl. rename Pop to Close. add payload to Close.
+* break: rename StackControl to DialogControl. rename Pop to Close. add
+  payload to Close.
 
 # 0.3.0
 

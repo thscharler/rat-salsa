@@ -1,3 +1,7 @@
+# 4.1.0
+
+* dependencies
+
 # 4.0.7
 
 * fix: make error-handling water-tight and aggressively
@@ -44,11 +48,14 @@ ratatui 0.30
 
 * feat: make crossterm an optional dependency.
 * break: remove Terminal trait and use ratatui::Terminal directly.
-  Rat-salsa now only supports crossterm, which more or less has always been the
+  Rat-salsa now only supports crossterm, which more or less has always been
+  the
   case. With the removal of my own Terminal wrapper trait it throws away
   the pretense that it could do differently.
-* feat: add sleep_time() to PollEvents. Don't need to special case Timers with this change.
-  refactor: split off modules as separate files. makes it easier to sync with rat-salsa-wgpu
+* feat: add sleep_time() to PollEvents. Don't need to special case Timers
+  with this change.
+  refactor: split off modules as separate files. makes it easier to sync
+  with rat-salsa-wgpu
 * fix: duplicate code in Close. make Quit more robust.
 * feat: window title
 * feat: add PollTick for timed render.
@@ -57,7 +64,8 @@ ratatui 0.30
 
 * BREAK: Removed my own Terminal trait.
 
-Rat-salsa now only supports crossterm, which more or less has always been the
+Rat-salsa now only supports crossterm, which more or less has always been
+the
 case. With the removal of my own Terminal wrapper trait it throws away
 the pretense that it could do differently.
 
@@ -123,8 +131,10 @@ Most of the current functionality is moved to RunConfig:
 
 ## rat-theme4
 
-New theme crate rat-theme4. Not using defined functions or a trait any longer.
-Just a map style-name -> style. But with some niceties that make life easier.
+New theme crate rat-theme4. Not using defined functions or a trait any
+longer.
+Just a map style-name -> style. But with some niceties that make life
+easier.
 
 # 2.2.0
 
@@ -148,8 +158,10 @@ Just a map style-name -> style. But with some niceties that make life easier.
 
 break: extend Terminal trait to mirror ratatui::Terminal.
 
-feature: add SalsaContext::clear_terminal() and SalsaContext::insert_before().
-feature: add RunConfig::manual_mode() to do custom init/shutdown of the terminal.
+feature: add SalsaContext::clear_terminal() and SalsaContext::insert_before
+().
+feature: add RunConfig::manual_mode() to do custom init/shutdown of the
+terminal.
 
 # 2.0.2
 
@@ -166,7 +178,8 @@ Prime example for traits rooted in old habits and too much object-oriented
 thinking.
 
 - break: remove the difference between AppContext and RenderContext.
-- break: remove AppContext as a separate unit and make it part of the Global
+- break: remove AppContext as a separate unit and make it part of the
+  Global
   struct of the application. This removes the obnoxious '.g' when accessing
   global data and brings AppContext and Global to the same level.
   Renamed to SalsaAppContext and add a trait SalsaContext that can do
@@ -192,7 +205,8 @@ thinking.
 - feature: make ultra.rs nicer. and still <= 100loc
 -
 
-- fix: don't use all of rat-widget, just rat-event and rat-focus are needed.
+- fix: don't use all of rat-widget, just rat-event and rat-focus are
+  needed.
 
 # 1.0.1
 
@@ -219,7 +233,8 @@ concerns only the examples ...
     * read_exec transformed to simple read which produces an event
       without the need to send it to the application directly.
     * Control::Event can take over that part now.
-* break: Rename Control::Message to Control::Event to better match the new semantics.
+* break: Rename Control::Message to Control::Event to better match the new
+  semantics.
 * break: The Pollxxx structs now all do their own initialization.
 * break: RunConfig has less type parameters now :)
 
@@ -264,7 +279,8 @@ concerns only the examples ...
     * crossterm goes from 'requirement' to 'supported'.
       There still is `PollCrossterm`, but it can be replaced with
       something else entirely.
-    * A custom Pollxx can be added and distribute events via the standard `event()`.
+    * A custom Pollxx can be added and distribute events via the standard
+      `event()`.
       It can require support for its own events with trait bounds.
       Implementing one stays the same, and if configuration is needed
       it still has to go in the Global struct and has to be shared
@@ -273,15 +289,21 @@ concerns only the examples ...
       They are still kept in the AppContext and panic when they are
       accessed and not initialized but otherwise are simply absent.
 
-  The change was surprisingly easy though. Most of the changes come from the optional
-  timer and threading. The AppState trait is much cleaner now. It retains init()
-  and gains the lost shutdown(). It is probably the best to keep those out of regular
-  event-handling. The error() handling functions stays too, but that's unused for
+  The change was surprisingly easy though. Most of the changes come from
+  the optional
+  timer and threading. The AppState trait is much cleaner now. It retains
+  init()
+  and gains the lost shutdown(). It is probably the best to keep those out
+  of regular
+  event-handling. The error() handling functions stays too, but that's
+  unused for
   everything but the main AppState anyway.
 
   *** Upgrading ***
-  Is copypasta more or less. Move the current crossterm(), message() and timer()
-  functions out of the trait impl and call them from event(). Or inline their
+  Is copypasta more or less. Move the current crossterm(), message() and
+  timer()
+  functions out of the trait impl and call them from event(). Or inline
+  their
   contents.
 
 * fix: Key Release events are not universal. Set a static flag during
@@ -374,7 +396,8 @@ Sync version for beta.
 * Start example mdedit.
 * Update examples files.
 
-* break: remove timeout from AppContext and add to Terminal::render() instead.
+* break: remove timeout from AppContext and add to Terminal::render()
+  instead.
 * break: rename AppEvents to AppState to be more in sync with ratatui.
 
 * feature: add replace_timer() to both contexts.
@@ -383,7 +406,8 @@ Sync version for beta.
 
 # 0.22.2
 
-* refactor: adaptations for new internal Scroll<'a> instead of Scrolled widget.
+* refactor: adaptations for new internal Scroll<'a> instead of Scrolled
+  widget.
 
 # 0.22.1
 
@@ -404,7 +428,8 @@ Sync version for beta.
     * Extend RunConfig with
         * render - RenderUI impl
         * events - List of EventPoll.
-    * Remove functions add_timer(), remove_timer(), spawn() and queue() from RenderContext.
+    * Remove functions add_timer(), remove_timer(), spawn() and queue()
+      from RenderContext.
       This is not needed while rendering.
 
 # 0.21.2
@@ -435,7 +460,8 @@ longer in use.
     * Drastically reduce the number of used types, don't need
       Data and Theme, those can go into Global as an implementation detail.
 
-  With everything down to three types Global, Action and Error use them directly.
+  With everything down to three types Global, Action and Error use them
+  directly.
   Everything is still tied together via AppContext and RenderContext.
 
 * refactor: hide timer in the context structs and add the necessary access
@@ -467,7 +493,8 @@ was the wrong crate committed
   in ratatui stateful widgets.
     - The old mono design goes too much in the direction of a widget tree,
       which is not the intent.
-    - It seems that AppWidget now very much mimics the StatefulWidget trait,
+    - It seems that AppWidget now very much mimics the StatefulWidget
+      trait,
       event if that was not the initial goal. Curious.
     - I think I'm quite content with the tree-way split that now exists.
     - I had originally intended to use the rat-event::HandleEvent trait
