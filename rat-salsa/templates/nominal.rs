@@ -161,11 +161,9 @@ pub fn render(
     StatusLineStacked::new()
         .center_margin(1)
         .center(Line::from(ctx.status.as_str()))
-        .end(
-            Span::from(last_render).style(status_color_1),
-            Span::from(" "),
-        )
-        .end_bare(Span::from(last_event).style(status_color_2))
+        .end(Span::from(last_render).style(status_color_1))
+        .end(Span::from(" "))
+        .end(Span::from(last_event).style(status_color_2))
         .render(status_layout[1], buf);
 
     Ok(())

@@ -154,9 +154,9 @@ pub fn render(
                 format!("{:.0?}", ctx.last_render())
             ))
             .style(status_color_1),
-            Span::from(" "),
         )
-        .end_bare(
+        .end(Span::from(" "))
+        .end(
             Span::from(format!(" E{:05} ", format!("{:.0?}", ctx.last_event())))
                 .style(status_color_2),
         )
