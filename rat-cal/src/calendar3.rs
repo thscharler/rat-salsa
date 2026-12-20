@@ -22,7 +22,7 @@ use std::mem;
 /// # use ratatui_core::layout::Rect;
 /// # use ratatui_core::widgets::{StatefulWidget};
 /// # use ratatui_widgets::block::{Block};
-/// # use rat_cal::Calendar3, CalendarState, CalendarStyle, TodayPolicy};
+/// # use rat_cal::{Calendar3, CalendarState, CalendarStyle, TodayPolicy};
 /// # use rat_cal::calendar::selection::SingleSelection;
 ///
 /// # let mut buf = Buffer::empty(Rect::new(0, 0, 24, 24));

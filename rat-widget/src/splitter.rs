@@ -553,7 +553,8 @@ impl<'a> Split<'a> {
     /// __Note__
     ///
     /// Use this if you need to render the splitter inside a Clipper
-    /// or Form. The result fits in with [Clipper::render2][crate::Clipper::render2].
+    /// or Form. The result fits in with
+    /// [ClipperBuffer::render2](crate::clipper::ClipperBuffer::render2).
     ///
     pub fn into_widgets(self) -> (LayoutWidget<'a>, SplitWidget<'a>) {
         let split = Rc::new(self);

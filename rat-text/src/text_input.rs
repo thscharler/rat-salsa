@@ -1139,7 +1139,7 @@ impl TextInputState {
     ///
     /// __Note__
     ///
-    /// This works if you are using [Focus][rat-focus::Focus].
+    /// This works if you are using [Focus][rat_focus::Focus].
     ///
     #[inline]
     pub fn overwrite_text(&mut self) -> bool {

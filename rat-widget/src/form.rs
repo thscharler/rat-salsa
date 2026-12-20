@@ -666,7 +666,8 @@ where
         true
     }
 
-    /// Render a widget like [Splitter] or [Tabbed] that needs an extra run
+    /// Render a widget like [Split](crate::splitter::Split) or
+    /// [Tabbed](crate::tabbed::Tabbed) that needs an extra run
     /// to render the actual content.
     ///
     /// __render_content_fn__
@@ -742,7 +743,8 @@ where
         Some(remainder)
     }
 
-    /// Render a widget like [Splitter] or [Tabbed] that needs an extra run
+    /// Render a widget like [Split](crate::splitter::Split) or
+    /// [Tabbed](crate::tabbed::Tabbed) that needs an extra run
     /// to render the actual content.
     ///
     /// This expects a pair of StatefulWidgets, of which the first

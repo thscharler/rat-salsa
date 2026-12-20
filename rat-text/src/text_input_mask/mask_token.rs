@@ -508,7 +508,7 @@ impl MaskToken {
     ///
     /// Doesn't set the start/end values and peek_left.
     /// You can use [MaskToken::build_mask] to finish
-    /// building a correct Vec<MaskToken>.
+    /// building a correct `Vec<MaskToken>`.
     pub fn new(sec_id: u16, sub_id: u16, right: Mask) -> MaskToken {
         let edit = Box::from(right.edit_value());
         Self {

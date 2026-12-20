@@ -175,7 +175,7 @@ pub fn move_to_prev_word(state: &mut TextInputState, extend_selection: bool) -> 
 ///
 /// __Note__
 ///
-/// This works if you are using [Focus][rat-focus::Focus].
+/// This works if you are using [Focus](rat_focus::Focus).
 ///
 #[inline]
 pub fn overwrite_text(state: &mut TextInputState) -> bool {
