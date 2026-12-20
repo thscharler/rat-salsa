@@ -1,3 +1,4 @@
+use crate::_private::Sealed;
 use crate::grapheme::Grapheme;
 use crate::{Cursor, TextError, TextPosition, TextRange, upos_type};
 use std::borrow::Cow;
@@ -25,7 +26,7 @@ pub trait SkipLine: Iterator {
 }
 
 /// Backing store for the TextCore.
-pub trait TextStore {
+pub trait TextStore: Sealed {
     type GraphemeIter<'a>: Cursor<Item = Grapheme<'a>> + SkipLine + Clone
     where
         Self: 'a;

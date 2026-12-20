@@ -1,3 +1,4 @@
+use crate::_private::Sealed;
 use crate::grapheme::StrGraphemes;
 use crate::text_store::TextStore;
 use crate::{TextError, TextPosition, TextRange, upos_type};
@@ -79,6 +80,8 @@ impl TextString {
         });
     }
 }
+
+impl Sealed for TextString {}
 
 impl TextStore for TextString {
     type GraphemeIter<'a> = StrGraphemes<'a>;

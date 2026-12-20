@@ -1,3 +1,4 @@
+use crate::_private::Sealed;
 use crate::grapheme::{RopeGraphemes, StrGraphemes};
 use crate::text_store::{Cursor, TextStore};
 use crate::{TextError, TextPosition, TextRange, upos_type};
@@ -174,6 +175,8 @@ impl TextRope {
         }
     }
 }
+
+impl Sealed for TextRope {}
 
 impl TextStore for TextRope {
     type GraphemeIter<'a> = RopeGraphemes<'a>;
