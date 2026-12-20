@@ -39,7 +39,7 @@ Implement the trait for the widget state struct.
 
 Instead of setting the cursor position during rendering somehow,
 the rendering process stores the cursor position in the state
-struct, where it can be retrieved later on. 
+struct, where it can be retrieved later on.
 
 ### Container widget
 
@@ -54,4 +54,3 @@ A container widget can easily cascade down to its components.
 ```
 
 [refRatSalsa]: https://docs.rs/rat-salsa/
-
