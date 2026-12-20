@@ -306,7 +306,7 @@ impl<'a> View<'a> {
         state.vscroll.set_max_offset(
             state
                 .layout
-                .right()
+                .bottom()
                 .saturating_sub(state.widget_area.height) as usize,
         );
         state
@@ -502,6 +502,7 @@ impl<'a> ViewBuffer<'a> {
         S: RelocatableState,
     {
         let Some(widget) = widget else {
+            state.relocate_popup_hidden();
             return false;
         };
         if area.intersects(self.buffer.area) {
