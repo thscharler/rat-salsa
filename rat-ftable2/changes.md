@@ -1,14 +1,35 @@
+# 1.0.0
+
+* feat: adopt the dragging flag.
+
+* fix: missing export of RowHeights.
+* fix: used inner instead of table_area once.
+* fix: possible underflow for page_len.
+* fix: row_at_drag off by 1
+* fix: scroll_to_row: set the offset to the given value if
+  rowheights are 0.
+* fix: possible underflow
+* fix: if a row is bigger than the area always set the offset
+  directly to that row.
+* fix: used inner instead of table_area once.
+* fix: possible underflow for page_len.
+
 # 0.6.0
+
+* feat: TableEditState::clear() needs to stop the editor for
+  completeness.
+
+* refactor: change stored row-heights to u8 and fix related
+  stuff.
 
 * fix: possible overflow
 * fix: ctx.row not set for all cases.
-* fix: state.row_heights.push() must account for varying row-heights.
+* fix: state.row_heights.push() must account for varying
+  row-heights.
 * fix: use inner area instead of area in a few cases.
 * fix: possible division by 0
-* fix: skip rendering hidden columns was wrong.
-  the temp buffer hid the fact that every cell has been rendered.
-* refactor: change stored row-heights to u8 and fix related stuff.
-* feat: TableEditState::clear() needs to stop the editor for completeness.
+* fix: skip rendering hidden columns was wrong. the temp buffer
+  hid the fact that every cell has been rendered.
 
 # 0.5.1
 
@@ -88,7 +109,8 @@ to use.
 * Now uses a standard Iterator for the data.
 * Header/Footer now uses Text instead of Row+Cell.
 * Layout-width changed to enum to cover all cases.
-    * replaces separate layout_width(), layout_column_widths() and auto_layout_width()
+    * replaces separate layout_width(), layout_column_widths() and
+      auto_layout_width()
 
 ## TableVec
 

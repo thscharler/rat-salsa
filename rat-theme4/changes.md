@@ -1,3 +1,7 @@
+# 5.0.0
+
+* break: remove deprecated
+
 # 4.5.6
 
 * doc: fix links
@@ -164,7 +168,8 @@ but no implementation for this.
 * break: add text-colors to the palette. The text-color functions use
   these instead of black/white.
 
-* feature: Palette::normal_contrast_color() and Palette::high_contrast_color()
+* feature: Palette::normal_contrast_color() and Palette::
+  high_contrast_color()
   given a background and a list of possible colors, this chooses the color
   with the second best/best contrast.
 

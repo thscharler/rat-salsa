@@ -1,3 +1,8 @@
+# 3.0.0
+
+* feat: adopt the dragging flag.
+* break: remove deprecated
+
 # 2.4.0
 
 * fix: use inner instead of area.
@@ -46,10 +51,12 @@
 
 # 2.1.0
 
-* feat: TableSelection::validate_rows(), validate_cols(), items_added() and items_removed()
+* feat: TableSelection::validate_rows(), validate_cols(), items_added() and
+  items_removed()
   validate_rows/cols() is called after rendering and clips the selection
   to the number of rows.
-  items_added() and items_removed() is called from the same functions of Table
+  items_added() and items_removed() is called from the same functions of
+  Table
   and allows updating the selection.
 
 # 2.0.3
@@ -93,7 +100,8 @@ ratatui 0.30
 # 1.3.0
 
 * feature: add layout_column_widths() to calculate the table-width
-  according to the sum of all columns. Similar to the old auto_layout_width(),
+  according to the sum of all columns. Similar to the old auto_layout_width
+  (),
   but does a proper calculation for all Constraint variants.
 * fix: add missing border_style and title_style.
 * fix: event handling in EditableTableVec
@@ -107,10 +115,14 @@ ratatui 0.30
 
 * feature: set a default type for Table<Selection=RowSelection>
 * feature: Table: add rows_changed()
-* fix: EditableTableVec: auto-insert an empty row and start editing if the table starts with 0 rows.
-* fix: EditableTableVec: up key when editing should move to the row above. same with down key
-* fix: EditableTableVec: removing the last row should start editing a new row immediately.
-* fix: rendering the scrollbars lagged. the relevant values where only set after the scrollbars where rendered. fixed by
+* fix: EditableTableVec: auto-insert an empty row and start editing if the
+  table starts with 0 rows.
+* fix: EditableTableVec: up key when editing should move to the row above.
+  same with down key
+* fix: EditableTableVec: removing the last row should start editing a new
+  row immediately.
+* fix: rendering the scrollbars lagged. the relevant values where only set
+  after the scrollbars where rendered. fixed by
   splitting block/scollbar rendering.
 * fix: deprecate auto_layout_width. not useful.
 * fix: remove debug()
@@ -122,8 +134,10 @@ doc fixes
 # 1.1.0
 
 * Some breaking changes for TableEditor.
-  // There is currently no known user for this api, so I allow myself to just do it:
-    * TableEditorState::Context is no longer clone. It is passed by reference
+  // There is currently no known user for this api, so I allow myself to
+  just do it:
+    * TableEditorState::Context is no longer clone. It is passed by
+      reference
       instead of an owned value now.
     * Remove TableDataVec trait. The Table for rendering is no longer held
       in the EditableTableVec widget, instead a constructor for this table
@@ -136,8 +150,10 @@ doc fixes
 
 * update dependencies
 
-* fix: #7: scroll_to_selected uses scroll_to_x() instead of scroll_to_col().
-* fix: set_row_offset() and set_x_offset() no longer correct the given offset.
+* fix: #7: scroll_to_selected uses scroll_to_x() instead of scroll_to_col
+  ().
+* fix: set_row_offset() and set_x_offset() no longer correct the given
+  offset.
   This needed fixing when scrolling to an absolute position.
 
 # 1.0.0
@@ -161,13 +177,15 @@ doc fixes
 
 # 0.30.0
 
-* break: rename for clarity: Editor->TableEditor, EditorState->TableEditorState,
+* break: rename for clarity: Editor->TableEditor, EditorState->
+  TableEditorState,
   EditorData->TableDataVec,
   EditVec->EditableTableVec,
   EditTable->EditabledTable,
 * break: EditableTable+EditableTableVec: remove separate focus.
   use selected_checked() everywhere. allow insert if table is empty.
-* feature: add selected_checked(). this provides a selection that stays in 0..rows
+* feature: add selected_checked(). this provides a selection that stays in
+  0..rows
 
 # 0.29.2
 
@@ -287,7 +305,8 @@ Sync version for beta.
 # 0.15.3
 
 * Add flags for which selection the focus color should apply when focused.
-* Add header(), footer() and widths() to TableData and TableDataIter traits.
+* Add header(), footer() and widths() to TableData and TableDataIter
+  traits.
 * Add header_style() and footer_style() to FTable and FTableStyle.
 * Add clear(), clear_offset() and clear_selection()
 * Add has_selection()
@@ -296,7 +315,8 @@ FIX
 
 * Length calculated while iterating diverged from given length. Fixed.
 * Fix panic when rendering short tables with known number of rows.
-* Fix result of event-handling. Don't ever use Outcome::Unchanged for mouse events.
+* Fix result of event-handling. Don't ever use Outcome::Unchanged for mouse
+  events.
   Results in nice quirks.
 * Vertical scrollbars are now always enabled, when rendering an Iterator.
 

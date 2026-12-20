@@ -1,6 +1,255 @@
-# 3.8.0
+# 4.0.0
 
-* refactor: split off calendar widgets to rat-cal
+Major overhaul, looked at each widget and looked for out-of-bounds,
+overflows and underflows and fixed quite a few of these.
+
+An upgrade should be mostly painless, but a few widgets had issues
+with a badly designed api and some breaking changes were made.
+I tried to keep the breakage minimal.
+
+## Major points
+
+* Focus
+  The 'obscured' flag has been added recently, which informs a widget
+  that either the mouse-cursor for the current event doesn't hit any of
+  its areas or that they are obscured by another widget with a higher
+  z-index.
+
+  This is now supplemented with a 'dragging' flag that is set by the widget
+  during an active drag or hover. This overrides any area hit-tests and
+  lets the widget process all mouse-events during a drag.
+  This works out quite nice and lets a widget skip all of its
+  event-handling when it's obscured.
+
+  One more recent addition is that FocusFlag now holds a back-reference
+  to the Focus it is part of. This gives widgets a few more possibilites
+  to interact with the overall focus structure.
+
+* The calendar and layout modules where split off in their own crates
+  and are reexported here.
+* Calendar widget, renders a calendar in a MxN grid.
+* Hyperlink widget.
+* List widget. Major design overhaul.
+    * scroll_padding changes from N items to N rows,
+      this works better for variable height items.
+    * List now can be used like a layout that manages
+      areas of a defined height, but leaves out the actual
+      rendering. It's often easier to render to an area
+      of a Buffer instead of building Lines of Text.
+
+## LayoutForm
+
+* feat: Fill in gaps for widget constraints
+    * FillX, FillXStretchY, WideFillX and WideFillXStretchY
+      now fill the widget to the maximum width available instead of
+      the maximum width of all widgets. This only works well with Flex::
+      Legacy, the other Flex variants claim that space for themselves.
+    * WideStretchY was simply missing.
+
+## Button
+
+* feat: use the new dragging flag for cleaner hover.
+
+## Calendar
+
+Finally, there is a Calendar widget.
+
+* show N months
+* layout as NxM grid with the usual Layout constraints.
+* fill Months either top to bottom or left to right.
+
+Refactor the whole thing and move it to a separate rat-cal crate.
+
+### Month
+
+* feat: add height_all() that returns a height that fits all months.
+* feat: add hide_week_numbers()
+* fix: don't render a spacer after the last date in a week. fix
+  width() to match.
+* refactor: simplified rendering
+* feat: the gap between two dates is now treated as belonging to
+  the date before. better mouse behaviour.
+* feat: add area_weeks_full which covers the week number and all
+  days in a week. useful for drag-selecting full weeks.
+* feat: custom month title
+
+### Selection
+
+* break: add CalendarSelection::set_lead(), this allows for
+  general move_to and move_to_today.
+
+* feat: RangeSelection: add anchor_selection()
+* feat: SingleSelection: add mouse behaviour when clicking
+  on the weeknumber or anywhere in the widget that is not a date.
+
+### CalendarState
+
+* refactor: rebuild movement such that it still works if n and
+  the step-size is not synced nicely.
+* fix: panic for N == 0. And document that behaviour.
+* feat: fill up the api for each SelectionModel.
+* fix: selecting a week-number should focus on the clicked month.
+* fix: scrolling should use the calendar area
+* fix: use container area for focus and doc its usage
+* fix: named() should propagate to each Month
+
+## Choice
+
+* use the new dragging flag for the scrollbar.
+
+## Clipper
+
+* feat: add render_with_content() and render_with_content2() to Clipper,
+  Form and View. Necessary to render things like Tabbed and Split which
+  need two passes to render the frame and the content.
+* feat: use the new dragging flag.
+
+## ComboBox
+
+* feat: use the new dragging flag.
+* fix: clear needs to set the default-value to the text-field too.
+* fix: select() needs to set the text whenever there is a valid selection.
+
+## Form
+
+* feat: add render_with_content() and render_with_content2() to Clipper,
+  Form and View. Necessary to render things like Tabbed and Split which
+  need two passes to render the frame and the content.
+* feat: use the new dragging flag.
+* fix: rendering without navigation should reset the state areas
+  for next/prev.
+* fix: don't draw the navigation areas out of bounds for small sizes.
+* fix: unknown widgets are relocated with relocate_hidden()
+  /relocate_popup_hidden() to account for such layout changes.
+* fix: rendering without navigation should reset the state areas for
+  next/prev.
+* fix: form Block should be rendered when set, not just when
+  navigation is rendered.
+* fix: forward auto_label to FormBuffer.
+* fix: changing the Layout should limit the current page.
+* fix: prev_page() and next_page() correct an out-of-bounds page.
+
+## Hover
+
+* refactor: use the faster algorithm from clipper to copy to
+  output.
+* Use the area given to render as outer bounds, only fallback to
+  the `Buffer::area` if that one is empty.
+
+## Hyperlink
+
+* feat/break: Don't use a Span for the text, allow
+  setting a Style instead.
+* feat: do basic sanitation for both strings, mostly strip
+  control chars before displaying.
+
+## List
+
+* refactor: rebuild `scroll_to()` from scratch. Did work poorly for
+  variable height rows.
+    * break: change the definition of scroll_padding from **N items** to
+      **N rows**. This gives better results with
+      oversized rows. And less flickering with variable row
+      heights.
+* feat: List gets a rendering path where it doesn't render its
+  content itself. It just lays out widget_areas and leaves the
+  rendering to the caller, similar to Split and Tabbed.
+* feat: uses new dragging flag.
+* feat: `width()` and `height()` now consider block+scroll. width
+  adds a highlight-width to its minimum.
+* fix: the row-height of a list-item is only used if
+  varying_row_heights is active. otherwise the height of the
+  first row is taken as a measure.
+* fix: row_at_drag didn't account for reversed list.
+* fix: List::height() calculated the height wrong.
+* fix: limit row-height to 255 without panicking.
+
+## menu module
+
+* feat: use the dragging flag.
+
+## MsgDialog
+
+* fix: Center alignment for the message seems to be an error.
+* fix: use sensible defaults for markdown header style fallbacks.
+
+## Radio
+
+Layout overhaul. Remove the focus-mark and color the selected
+item instead (already did this). If there is no selection, all
+items are colored as focused.
+
+* feat: removed my own layout calculation and just use Layout.
+    * adds Flex + Spacing
+    * old RadioLayout is mapped to Flex::Start and Flex::SpaceBetween.
+* fix: use display_width instead of grapheme length for true_str/false_str.
+* fix: possible div/0
+* fix: use the dragging flag.
+
+## ScrollArea
+
+* feat: add ScrollAreaState::focus(). This lets you set the
+  FocusFlag of your widget. ScrollAreaState can then set the
+  dragging flag while dragging one of the scrollbars.
+
+## Slider
+
+* feat: the RangeOp trait had too many problems with underflows/overflows
+  for
+  signed ranges. Replaced with `Slideable`, it concentrates on solving the
+  prev/next problem and nothing else.
+* feat: uses new FocusFlag::dragging.
+* rendering: always scale the value-range to the full length of the track.
+  then center the knob around that position as good as possible. Now the
+  knob
+  is rendered directly under the mouse cursor after a click.
+
+## Splitter
+
+* feat: adopt the new dragging flag.
+
+## StatusLine
+
+* fix: missed to fill StatusLineState::areas.
+
+## StatusLineStacked
+
+* break: Simplified the api, start/center/end are left, end works
+  from left to right, not reversed. A bit of
+  margin. Changed the layout to an actual Layout.
+  Can't imagine anyone actually used that abomination.
+
+## Tabbed
+
+* feat: add Tabbed::tab()
+* fix: possible underflows/overflows
+* doc: add clarifications.
+
+## text module
+
+* fix/break: Fix issues with ZWJ. This required some api changes,
+  especially in TextRange and TextStore.
+* fix: The features for unicode_lines and cr_lines are
+  now used everywhere they could apply, making the text-widgets use the
+  same definition for line as the underlying ropey.
+
+## Toolbar
+
+* fix: hotkeys reported the wrong tool index.
+* doc: handle_events() needs special conditions. doc them.
+
+## View
+
+* break: render_popup should take Option<W> instead of W to be in sync with
+  the others.
+
+* feat: add render2() like in View and Clipper.
+* feat: add render_with_content() and render_with_content2() to Clipper,
+  Form and View. Necessary to render things like Tabbed and Split which
+  need two passes to render the frame and the content.
+* feat: adopt the dragging flag.
+* fix: rendering error. fix: render_popup() needs to hide the widget if it
+  isn't rendered at all.
 
 # 3.7.0
 
@@ -31,7 +280,7 @@
 # 3.5.2
 
 * fix: Choice: Button shouldn't overflow the render area.
-* fix: Split: Navigable::None should also change to Navigable::Leave
+* fix: Split: Navigable::None should change to Navigable::Leave
   when the split is focused.
 * feat: better logging for rat-focus
 
@@ -131,7 +380,8 @@ fix: Table::scroll_to_pos used the wrong area for the widget height.
 # 3.3.0
 
 * break: List was quite broken. Replicating the ratatui List
-  behavior is not trivial, rebuilt rendering from scratch. *This necessitates a copy of ListItem.*
+  behavior is not trivial, rebuilt rendering from scratch. *This
+  necessitates a copy of ListItem.*
   So your list rendering might fail if you import the ratatui-ListItem.
   Changing the import is good enough, but it breaks.
 
@@ -241,7 +491,8 @@ Works fine for all popup/dialog like widgets.
 * feat: ListSelection::validate_rows(), items_added() and items_removed()
   validate_rows/cols() is called after rendering and clips the selection
   to the number of rows.
-  items_added() and items_removed() is called from the same functions of Table
+  items_added() and items_removed() is called from the same functions of
+  Table
   and allows updating the selection.
 
 # 3.0.3
@@ -289,7 +540,8 @@ ratatui 0.30
 
 # 2.9.0
 
-* feature: ScrollArea: add render_block() and render_scrollbars() as separate functions.
+* feature: ScrollArea: add render_block() and render_scrollbars() as
+  separate functions.
     * break: ScrollArea: remove corresponding flags
 
 # 2.8.0
@@ -318,7 +570,8 @@ ratatui 0.30
 * fix: relocation for Clipper, Form and View
 * fix: reexport of TextTab
 
-* fix: TextInput, TextInputMask: selection was not shown when the invalid flag is set.
+* fix: TextInput, TextInputMask: selection was not shown when the invalid
+  flag is set.
 * feature: add a derive_text_widget! macro to generate most
   of the function forwarding when implementing a specialized text-input.
   can be used wholesale or for groups of functions.
@@ -330,7 +583,8 @@ ratatui 0.30
 * fix: ScrollArea no longer panics if no scrollbar state is set.
   uses a fallback now.
 
-* refactor: Menubar: when rendering the menu-popup the given area is ignored
+* refactor: Menubar: when rendering the menu-popup the given area is
+  ignored
   and the area is taken from the state.
 * fix: Menubar had some problems with relocations.
 
@@ -420,7 +674,8 @@ ratatui 0.30
 
 ## rat-menu
 
-* break: PopupMenu: width() -> menu_width() and width_opt() -> menu_width_opt()
+* break: PopupMenu: width() -> menu_width() and width_opt() ->
+  menu_width_opt()
   at the same time adding width() and height() that return the dimensions.
 
 * feature: add Block to MenuLine
@@ -457,8 +712,10 @@ For input of 'Color' values. Supports RGB, HSV and hex-encoded for now.
 
 * feature: MaskedInput add
     * section_id(): get the section of the mask at a position
-    * section_text() and set_section_text(): set the text content per section
-    * value() and set_value(): parse out the text content/set a value type as content.
+    * section_text() and set_section_text(): set the text content per
+      section
+    * value() and set_value(): parse out the text content/set a value type
+      as content.
     * section_value(): parse out the text content per section.
     * set_section_value(): set the content per section.
 * fix: sync text-styling between all the text-widgets.
@@ -467,8 +724,10 @@ For input of 'Color' values. Supports RGB, HSV and hex-encoded for now.
 
 ## rat-theme4
 
-New theme crate rat-theme4. Not using defined functions or a trait any longer.
-Just a map style-name -> style. But with some niceties that make life easier.
+New theme crate rat-theme4. Not using defined functions or a trait any
+longer.
+Just a map style-name -> style. But with some niceties that make life
+easier.
 
 ## Widgets
 
@@ -509,17 +768,21 @@ feature: improved api for defining the view-area.
 ### LayoutForm
 
 * refactor: deprecate border() and replace with padding()
-* feature: allow page-breaks for endless layouts. This will do a column-break for the layout.
+* feature: allow page-breaks for endless layouts. This will do a
+  column-break for the layout.
 * fix: column_spacing must apply only cols-1 times.
-* fix: widget-width calculation must differentiate between regular and wide widgets.
+* fix: widget-width calculation must differentiate between regular and wide
+  widgets.
 
 ### LayoutOuter (new)
 
-* feature: add LayoutOuter for window/dialog areas. one more approach of this.
+* feature: add LayoutOuter for window/dialog areas. one more approach of
+  this.
 
 ### Choice
 
-* feature: add a behaviour for focus-gained. whether to open the popup immediately or not.
+* feature: add a behaviour for focus-gained. whether to open the popup
+  immediately or not.
 * fix: Choice need not render the selected item when used for a Combobox.
 
 ### Checkbox
@@ -530,10 +793,13 @@ feature: improved api for defining the view-area.
 
 * fix: sync rendering of Clipper and Form.
 * fix: add locate_label and locate_widget back into Form
-* fix: locating an area didn't check if the area itself is empty, before intersecting with the buffer area. or so.
-  now it uses Rect::intersects() everywhere, this handles the empty-area case just fine.
+* fix: locating an area didn't check if the area itself is empty, before
+  intersecting with the buffer area. or so.
+  now it uses Rect::intersects() everywhere, this handles the empty-area
+  case just fine.
 * feature: Clipper::relocate() is available again with a better api.
-* fix/feature: do all the fixes for View too. Can't break things now, so I add version-2 of some functions and deprecate
+* fix/feature: do all the fixes for View too. Can't break things now, so I
+  add version-2 of some functions and deprecate
   everything else.
 
 ## rat-popup
@@ -551,9 +817,11 @@ feature: improved api for defining the view-area.
 
 ## rat-text
 
-* break: TextInput, TextInputMask, TextArea: change types of scroll_to_cursor, overwrite, on_focus_gained, on_focus_lost
+* break: TextInput, TextInputMask, TextArea: change types of
+  scroll_to_cursor, overwrite, on_focus_gained, on_focus_lost
   to allow using them as shared state.
-* feature: TextArea; add set_value() and value() as alternatives for set_text() and text()
+* feature: TextArea; add set_value() and value() as alternatives for
+  set_text() and text()
   This syncs with the other widgets.
 * fix: range-bounds panic in delete_next_word()
 
@@ -561,10 +829,14 @@ feature: improved api for defining the view-area.
 
 * feature: set a default type for Table<Selection=RowSelection>
 * feature: Table: add rows_changed()
-* fix: EditableTableVec: auto-insert an empty row and start editing if the table starts with 0 rows.
-* fix: EditableTableVec: up key when editing should move to the row above. same with down key
-* fix: EditableTableVec: removing the last row should start editing a new row immediately.
-* fix: rendering the scrollbars lagged. the relevant values where only set after the scrollbars where rendered. fixed by
+* fix: EditableTableVec: auto-insert an empty row and start editing if the
+  table starts with 0 rows.
+* fix: EditableTableVec: up key when editing should move to the row above.
+  same with down key
+* fix: EditableTableVec: removing the last row should start editing a new
+  row immediately.
+* fix: rendering the scrollbars lagged. the relevant values where only set
+  after the scrollbars where rendered. fixed by
   splitting block/scollbar rendering.
 * fix: deprecate auto_layout_width. not useful.
 * fix: remove debug()
@@ -613,7 +885,8 @@ feature: improved api for defining the view-area.
 
 * Button: add clear_areas()
 * Tabbed: use Up/Down keys in addition to Left/Right to navigate.
-* add simple_grid() layout function. supersede layout_grid() with layout_as_grid()
+* add simple_grid() layout function. supersede layout_grid() with
+  layout_as_grid()
 * Clipper: replace final widget with finish().
 *
 * remove Caption.
@@ -633,8 +906,10 @@ feature: improved api for defining the view-area.
 
 * fix: SinglePager shows the first page if called with an unknown widget.
 * fix: Display of the next page was wrong with DualPager.
-* fix: Form, Pager, SinglePager, DualPager: render_label had a broken api. fix.
-* fix: Split adds a few length checks and ignores some out-of-bounds requests.
+* fix: Form, Pager, SinglePager, DualPager: render_label had a broken api.
+  fix.
+* fix: Split adds a few length checks and ignores some out-of-bounds
+  requests.
 
 * feature: Form, Pager, SinglePager, DualPager: add auto_label() flag to
   disable default label rendering.
@@ -717,17 +992,21 @@ feature: improved api for defining the view-area.
     * add Home/End for start/end of month.
     * add click+drag selection for days and weeks
     *
-    * add CalendarState for a true multi-month calendar. there is no default widget using
+    * add CalendarState for a true multi-month calendar. there is no
+      default widget using
       this, as there are many possible layouts.
-    * add Calender3 as a simple scrolling 3-month calendar. Using CalendarState.
+    * add Calender3 as a simple scrolling 3-month calendar. Using
+      CalendarState.
     * rename MonthStyle to CalendarStyle
 
 * break: Choice: remove Regular event-handling and do everything
   in the Popup event handler. Simplifies usage.
 
 * fix: Choice eventhandling.
-    * move_to, move_up and move_down now return a ChoiceOutcome to cover all of the behaviour.
-    * event-handling for the popup is tricky. rewritten to make it more stable.
+    * move_to, move_up and move_down now return a ChoiceOutcome to cover
+      all of the behaviour.
+    * event-handling for the popup is tricky. rewritten to make it more
+      stable.
     * add PageUp/Down, Home, End key handling.
 * fix: Splitter now does the base style correctly.
 
@@ -754,10 +1033,12 @@ feature: improved api for defining the view-area.
       At least it prevents a silent reset.
     - Adds back default_value semantics. The default-value falls back
       to T::default() if not set.
-* break: Clipper, SinglePager, DualPager now hold a Rc<RefCell<GenericLayout>>.
+* break: Clipper, SinglePager, DualPager now hold a Rc<
+  RefCell<GenericLayout>>.
   This enables clear() to reset any current layout. This comes in handy
   if some event handling invalidates the layout. This adds valid_layout()
-  to all widgets. An empty layout is always invalid. And it detects size changes.
+  to all widgets. An empty layout is always invalid. And it detects size
+  changes.
 
 * feature: Allow setting the navigation markers for PagerNav.
   Hide page-numbers if there is only one page. If no explicit
@@ -767,7 +1048,8 @@ feature: improved api for defining the view-area.
 * feature: Choice: add behaviour flags
     - ChoiceSelect::MouseScroll - select in the popup-list with scroll.
     - ChoiceSelect::MouseMove - select in the popup-list with mouse moves.
-    - ChoiceSelect::MouseClick - select in the popup-list with click and allows drag.
+    - ChoiceSelect::MouseClick - select in the popup-list with click and
+      allows drag.
     - ChoiceClose::SingleClick - close popup with single click
     - ChoiceClose::DoubleClick - close popup with double click.
 * feature: calendar::Month uses ISO week-numbers now.
@@ -776,7 +1058,8 @@ feature: improved api for defining the view-area.
 * feature: calender: better event-handing for `&[[MonthState]]`.
     - add a MultiMonth qualifier for event-handling. This allows
       setting a month-delta when moving beyond the displayed dates.
-      It requires Focus now for correctly focusing the current Month widget.
+      It requires Focus now for correctly focusing the current Month
+      widget.
     - Scrolling through dates outside the displayed months now changes
       the start_date in the state. So start-date must not be set
       when rendering the Month widgets.
@@ -848,7 +1131,8 @@ feature: improved api for defining the view-area.
 # 0.32.0
 
 * break: Replace StructuredLayout with GenericLayout
-    * removes the array-based access of StructuredLayout with Label+Widget areas.
+    * removes the array-based access of StructuredLayout with Label+Widget
+      areas.
     * adds support to render arbitrary Blocks as part of the layout.
       this allows to add support for groups of widgets during
       layout calculation.
@@ -871,7 +1155,8 @@ feature: improved api for defining the view-area.
 
 * break: add Pager and PageNavigation widgets and reimplement
   SinglePager and DualPager using those.
-* break: SinglePager and DualPager use GenericLayout now, breaking all of their api.
+* break: SinglePager and DualPager use GenericLayout now, breaking all of
+  their api.
 * break: Clipper uses GenericLayout now, breaking all of their api.
 * break: remove separate ClipperLayout and PagerLayout. Layout now only
   needs a single stage and creates a GenericLayout directly.
@@ -895,7 +1180,8 @@ feature: improved api for defining the view-area.
 * break: removed View and Viewport. These container widgets are
   not good enough. and cumbersome to work with.
 
-* add new View and the view-like Clipper, SinglePager and DualPager widgets.
+* add new View and the view-like Clipper, SinglePager and DualPager
+  widgets.
     * Clipper minimizes the required rendering.
     * SinglePager/DualPager don't scroll but page.
       These don't use a temporary Buffer.
@@ -907,7 +1193,8 @@ feature: improved api for defining the view-area.
 * add Slider widget
 *
 * feature: make Paragraph more useable. Add focus-style.
-* feature: add width() and height() to the widgets with a known/required size.
+* feature: add width() and height() to the widgets with a known/required
+  size.
 * feature: show weekdays in Month widget.
 * feat: implement RelocatableState for most widgets.
 * fix: button click is not visible in some terminals. add armed_delay()
@@ -1086,7 +1373,8 @@ split no longer applies, only the burden of maintaining the separation.
 
 * fix: screen_cursor() should only return a value if the widget
   is focused. not correct everywhere.
-* hack: Block event processing for TextInputState and MaskedInputState when gained_focus().
+* hack: Block event processing for TextInputState and MaskedInputState when
+  gained_focus().
   This avoids thrashing the selection with the focus-click.
 
 # 0.12.1
@@ -1137,7 +1425,8 @@ this split is no longer valid.
 * refactor: moved focus and invalid from the widget to the state.
   when using StatefulWidgetRef this was the wrong place.
 * impl StatefulWidgetRef
-* DateInput, NumberInput: add all functions from the underlying MaskedInput.
+* DateInput, NumberInput: add all functions from the underlying
+  MaskedInput.
 
 * fix MsgDialog: must consume all events.
 * fix TextInput replace text.
@@ -1157,7 +1446,8 @@ this split is no longer valid.
 * add Fill widget. Clears an area.
 
 * fix menuline panic by `- 1`
-* fix strange but when a menu is selected at startup. reacted to Release-Enter
+* fix strange but when a menu is selected at startup. reacted to
+  Release-Enter
   of starting the program on the command line.
 
 # 0.16.2
@@ -1176,7 +1466,8 @@ this split is no longer valid.
 
 * Add TextArea.
 * Add support for 2-wide Emojis. Works ok. Input in Windows-Terminal
-  seems somewhat broken? Alacritty does better, so I think its Windows-Terminal.
+  seems somewhat broken? Alacritty does better, so I think its
+  Windows-Terminal.
   Or somebody mixes up the events? Simple emojis work though, but the
   combined ones are jittery and break rendering sometimes ....
     * Added for TextArea, TextInput and MaskedInput

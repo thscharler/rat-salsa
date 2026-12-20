@@ -1,3 +1,8 @@
+# 2.2.0
+
+* feat: add a FocusFlag to ScrollAreaState. This allows it to set the
+  dragging-flag when one of the scrollbars is being dragged.
+
 # 2.1.0
 
 * fix: wrong mapping in override_vertical() and override_horizontal.
@@ -28,7 +33,8 @@ ratatui 0.30
 
 # 1.5.0
 
-* feature: add render_block() and render_scrollbars() as separate functions.
+* feature: add render_block() and render_scrollbars() as separate
+  functions.
 * break: remove corresponding flags
 
 # 1.4.0
@@ -40,7 +46,8 @@ ratatui 0.30
 # 1.3.0
 
 * fix: scroll_to_range off by one at the end.
-* feature: add ignore_block and ignore_scroll. this helps splitting the render.
+* feature: add ignore_block and ignore_scroll. this helps splitting the
+  render.
 
 # 1.2.0
 
@@ -59,7 +66,8 @@ ratatui 0.30
 * fix: set_offset() can be set to any value. This is necessary to set
   an offset before the first render, when no bounds have been established.
 
-* remove: clamp_offset() is a duplicate for limited_offset() with the wrong type.
+* remove: clamp_offset() is a duplicate for limited_offset() with the wrong
+  type.
 
 # 1.1.1
 
@@ -136,7 +144,8 @@ Sync version for beta.
 * refactor: Remove scroll.core, too much.
 * refactor: Move View and Viewport to rat-widget. They have no
   special casing anymore.
-* refactor: change ScrollbarPolicy to ScrollbarType and add/rename to Show/Minimal/NoRender
+* refactor: change ScrollbarPolicy to ScrollbarType and add/rename to
+  Show/Minimal/NoRender
 * fix: underflow
 * fix: use overscroll_by, scroll_by set on the widget only if it was set.
 * fix: layout with scrollbars + block
@@ -153,7 +162,8 @@ very unwieldy. Replace with an in internal `Scroll<'a>` utility a la Block.
 # 0.11.2
 
 * feature: impl StatefulWidgetRef and WidgetRef for this.
-* feature: Add keymap Inner(KeyMap) for forwarding events to the inner widget.
+* feature: Add keymap Inner(KeyMap) for forwarding events to the inner
+  widget.
 
 # 0.11.1
 

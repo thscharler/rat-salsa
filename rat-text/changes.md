@@ -10,23 +10,29 @@ The odd behavior in text-wrapping mode when inserting on the
 very last line is fixed. Inserting text on the very last line
 works nicely now.
 
+* break: Make TextStore a sealed trait.
 * break: TextStore::insert_char() and TextStore::insert_str() need
   extra output for a ZWJ flag.
-* break: TextRange::expand() takes the same ZWJ flag as a new extra.
 * break: TextStore::has_final_newline() no longer necessary and
   removed.
+* break: TextStore::new*() all take the current newline convention
+  now. Lets the TextStore handle any automatic inserts.
+* break: TextStore::set_newline() changes the newline convention
+  midflight.
+
+* break: TextRange::expand() and expand_pos() take the same ZWJ flag as a
+  new extra.
 * break/feat: TextRange no longer panics for a reversed range,
   thus mimicking rust ranges. It is still rejected for most operations,
   but with an error.
 * break: remove From<bool> implementation for TextOutcome.
-*
 
 * doc: add more
 
 * test: add more
 
 * feat: moving left/right with a selection now only clears the
-  selection without additionaly moving the cursor. This now matches
+  selection without additionally moving the cursor. This now matches
   the observed behaviour in other editors.
 * feat: add is_empty() to Clipboard and impl for Option<&dyn Clipboard>.
 * feat: Glyph2 gets the desired end position and fills in the cache with
@@ -36,6 +42,7 @@ works nicely now.
 * feat: if the feature cli-clipboard is enabled it starts with
   the cli-clipboard by default. setup_cli_clipboard() is no longer needed.
 * feat: empty pastes do nothing.
+* feat: adopt the dragging flag.
 
 * fix: move to format_num_pattern 1.0
 * fix: tab_width 0
@@ -47,11 +54,11 @@ works nicely now.
 * fix: don't copy empty selections to clipboard.
 * fix: empty paste really should do nothing.
 * refactor: move more functions to *op modules.
+* fix: make HasFocus usable for LineNumberState.
+* fix: possible panic with ilog10()
 
 ## TextStore
 
-* feat/*break*: forward the newline convention to TextStore.
-  Let the TextStore handle any automatic inserts.
 * feat/fix: Make both TextStores comply fully and exactly to the
   model `rows <= len_lines` & `cols <= line_width(r)`. Handle
   all the edge cases and don't let implementation details bleed out.
@@ -64,7 +71,8 @@ works nicely now.
 * fix: line_graphemes() must not fail for rows == len
 * fix: TextRope: some codepoints can combine indefinitely, so
   our tmp buffer is worthless. the line boundary should work though.
-* fix: TextStore::remove shouldn't change the given TextRange. Messes with Cursor.
+* fix: TextStore::remove shouldn't change the given TextRange. Messes with
+  Cursor.
 
 ## TextCore
 
@@ -78,20 +86,15 @@ works nicely now.
 
 ## TextInputMask
 
-* internal workings of text_input_mask public: Mask, MaskToken, EditDirection.
+* internal workings of text_input_mask public: Mask, MaskToken,
+  EditDirection.
 * fix: match documentation and allow unicode above 255 unescaped.
 * fix: set_format_loc() now sets the locale correctly.
-* fix: format_num_pattern patterns can not be reused for MaskedInput. Add a translation layer.
+* fix: format_num_pattern patterns can not be reused for MaskedInput. Add a
+  translation layer.
 * fix: format() should return the format not the mask pattern.
 * fix: invalid pattern terminating with '\\' is now rejected.
 * fix: pasting text now treats it as inserting one char at a time.
-*
-
-# 3.2.1
-
-* doc: fix
-* fix: make HasFocus usable for LineNumberState.
-* fix: possible panic with ilog10()
 
 # 3.2.0
 
@@ -133,15 +136,19 @@ works nicely now.
 
 # 3.0.3
 
-* feat: TextInput: add bidi(). This renders bidi isolates for the text-field.
+* feat: TextInput: add bidi(). This renders bidi isolates for the
+  text-field.
   This allows for proper bidi rendering with ratatui-wgpu.
   I'm not aware of any terminal supporting this.
 
 # 3.0.2
 
-* feat: add cli_clipboard as optional dependency and add a function to set it up.
-* feat: TextInputState::new_focused() initializes the state as focused widget.
-  Useful for minimal, one-widget ui's. Don't need to set up the full focus system.
+* feat: add cli_clipboard as optional dependency and add a function to set
+  it up.
+* feat: TextInputState::new_focused() initializes the state as focused
+  widget.
+  Useful for minimal, one-widget ui's. Don't need to set up the full focus
+  system.
 
 # 3.0.1
 
@@ -153,7 +160,8 @@ ratatui 0.30
 
 # 2.8.0
 
-* feat: add support for a rendered cursor. this is an application wide setting, not per widget.
+* feat: add support for a rendered cursor. this is an application wide
+  setting, not per widget.
 * feat: add styling for rendered cursor.
 
 # 2.7.1
@@ -167,7 +175,8 @@ ratatui 0.30
 
 # 2.6.0
 
-* fix: TextInput, TextInputMask: selection was not shown when the invalid flag is set.
+* fix: TextInput, TextInputMask: selection was not shown when the invalid
+  flag is set.
 * feature: add a derive_text_widget! macro to generate most
   of the function forwarding when implementing a specialized text-input.
   can be used wholesale or for groups of functions.
@@ -189,7 +198,8 @@ ratatui 0.30
 # 2.3.0
 
 * feature: ColorInput mouse handling added.
-* feature/break: remove increment()/decrement() replace with change_section()
+* feature/break: remove increment()/decrement() replace with change_section
+  ()
   and add change_section_pos()
 * fix: SHIFT-Backspace should work everywhere now.
   Acts the same as plain Backspace.
@@ -199,33 +209,42 @@ ratatui 0.30
 * feature: add ColorInput
 * feature: MaskedInput add
     * section_id(): get the section of the mask at a position
-    * section_text() and set_section_text(): set the text content per section
-    * value() and set_value(): parse out the text content/set a value type as content.
+    * section_text() and set_section_text(): set the text content per
+      section
+    * value() and set_value(): parse out the text content/set a value type
+      as content.
     * section_value(): parse out the text content per section.
     * set_section_value(): set the content per section.
 * fix: sync text-styling betwen all the text-widgets.
 
 # 2.1.0
 
-* break: TextInput, TextInputMask, TextArea: change types of scroll_to_cursor, overwrite, on_focus_gained, on_focus_lost
+* break: TextInput, TextInputMask, TextArea: change types of
+  scroll_to_cursor, overwrite, on_focus_gained, on_focus_lost
   to allow using them as shared state.
-* feature: TextArea; add set_value() and value() as alternatives for set_text() and text()
+* feature: TextArea; add set_value() and value() as alternatives for
+  set_text() and text()
   This syncs with the other widgets.
 * fix: range-bounds panic in delete_next_word()
 
 # 2.0.0
 
 * break: change offset/scroll type from usize to upos_type.
-* break?: change various functions to return the concrete type TextStore::GraphemeIter
+* break?: change various functions to return the concrete type TextStore::
+  GraphemeIter
   instead of just impl Iterator or impl Cursor.
-* break: change parameters from TextPosition/TextRange to Into<TextPosition> and
+* break: change parameters from TextPosition/TextRange to
+  Into<TextPosition> and
   Into<TextRange>. Might be breaking.
-* break: TextStore::should_insert_newline() replaced with has_final_newline()
-* break: move newline, tab_width and expand_tabs from TextCore to TextAreaState. Is a misfit inside core.
+* break: TextStore::should_insert_newline() replaced with has_final_newline
+  ()
+* break: move newline, tab_width and expand_tabs from TextCore to
+  TextAreaState. Is a misfit inside core.
 * break: TextInput and MaskedInput don't support Tab any longer.
 * break: remove deprecated.
 
-* refactor: move implementations of some functions to core_ops and text_area_ops.
+* refactor: move implementations of some functions to core_ops and
+  text_area_ops.
 
 * feature: add regex search
 * feature: add remove_style_fully()
@@ -275,14 +294,18 @@ ratatui 0.30
 * feature: new glyph iteration.
     * Adds a word-breaking algorithm.
     * activate with text_area_state.set_text_wrap()
-    * adds TextWrap::Shift for current behaviour, TextWrap::Hard for vi-style wrapping
+    * adds TextWrap::Shift for current behaviour, TextWrap::Hard for
+      vi-style wrapping
       and TextWrap::Word for word-breaking.
     * Word-breaking supports soft-hyphen and zero-width-spaces in text.
 
-* feature: TextAreaState::set_show_ctrl(true) shows all control-characters and introduced line-breaks.
-* feature: TextAreaState::set_wrap_ctrl(true) shows all line-breaks and hidden characters
+* feature: TextAreaState::set_show_ctrl(true) shows all control-characters
+  and introduced line-breaks.
+* feature: TextAreaState::set_wrap_ctrl(true) shows all line-breaks and
+  hidden characters
   as soft-hyphen and zero-width-space.
-* feature: TextAreaState::set_focus_navigation() to change the default navigation.
+* feature: TextAreaState::set_focus_navigation() to change the default
+  navigation.
   If set to regular Tab is used for navigation instead of editing.
 * feature: TextArea::text_style_idx() added.
 
@@ -312,7 +335,8 @@ ratatui 0.30
 * fix #5: It was not possible to scroll the cursor to a sensible
   position before the first render.
 
-  This also adds auto-scroll to set_cursor(), set_selection() and select_all()
+  This also adds auto-scroll to set_cursor(), set_selection() and
+  select_all()
   for TextArea, TextInput and MaskedInput.
 
 # 1.0.4
@@ -355,7 +379,8 @@ ratatui 0.30
 
 # 0.30.1
 
-* feature: NumberInput::new_pattern() and NumberInput::new_loc_pattern() constructors.
+* feature: NumberInput::new_pattern() and NumberInput::new_loc_pattern()
+  constructors.
 
 # 0.30.0
 
@@ -370,12 +395,15 @@ ratatui 0.30
           navigation keys this flag is reset and changing the content
           is possible.
         - TextFocusGained::SelectAll - select all text.
-        - TextFocusLost::Position0 - set the cursor to the default position,
-          which is 0 for most widgets. MaskedInput may have a different default.
+        - TextFocusLost::Position0 - set the cursor to the default
+          position,
+          which is 0 for most widgets. MaskedInput may have a different
+          default.
           This prevents clipped left text after an edit.
     - Behaviours can be set via TextStyle.
     - adds set_overwrite() to set this behaviour selectively.
-* feature: MaskedInput: ',' and '.' are recognized as universal separator matches.
+* feature: MaskedInput: ',' and '.' are recognized as universal separator
+  matches.
   If these characters are not allowed for the current field they match
   with the next separator whatever that separator is. This makes date-input
   with the num-pad only possible: '1' '.' '1' '.' '2025'
@@ -416,7 +444,8 @@ ratatui 0.30
 
 * feat: make useable when no styles are set.
 * fix: rendering of LineNumbers.
-* feature: implement RelocatableState for TextInput, TextArea and MaskedInput.
+* feature: implement RelocatableState for TextInput, TextArea and
+  MaskedInput.
   Those work correctly even when partially clipped.
 
 # 0.28.0

@@ -1,3 +1,8 @@
+# 4.0.0
+
+* feat: adopt the dragging flag.
+* break: remove deprecated.
+
 # 3.3.1
 
 * fix: verify selection before indexing
@@ -82,7 +87,8 @@ ratatui 0.30
 
 # 2.1.0
 
-* break: PopupMenu: width() -> menu_width() and width_opt() -> menu_width_opt()
+* break: PopupMenu: width() -> menu_width() and width_opt() ->
+  menu_width_opt()
   at the same time adding width() and height() that return the dimensions.
 
 * feature: add Block to MenuLine
@@ -111,7 +117,8 @@ ratatui 0.30
 # 1.0.3
 
 * fix: there are some subtle nuances with select_at().
-  Sometimes we need it to report on any match, sometimes only on a changed match.
+  Sometimes we need it to report on any match, sometimes only on a changed
+  match.
   Thus split select_at() into select_at() which keeps the current behaviour
   of only reporting actual changes, and select_at_always() which only
   checks for an area hit.

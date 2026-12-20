@@ -25,20 +25,20 @@ members = [
 rat-cal = { path = "rat-cal", version = "1.0" }
 rat-cursor = { path = "rat-cursor", version = "2.0" }
 rat-dialog = { path = "rat-dialog", version = "2.0" }
-rat-event = { path = "rat-event", version = "2.2" }
-rat-focus = { path = "rat-focus", version = "2.4" }
-rat-ftable = { path = "rat-ftable", version = "2.4" }
-rat-ftable2 = { path = "rat-ftable2", version = "0.6" }
+rat-event = { path = "rat-event", version = "3.0" }
+rat-focus = { path = "rat-focus", version = "3.0" }
+rat-ftable = { path = "rat-ftable", version = "3.0" }
+rat-ftable2 = { path = "rat-ftable2", version = "1.0" }
 rat-layout = { path = "rat-layout", version = "1.0" }
 rat-markdown = { path = "rat-markdown", version = "0.8" }
-rat-menu = { path = "rat-menu", version = "3.3" }
+rat-menu = { path = "rat-menu", version = "4.0" }
 rat-popup = { path = "rat-popup", version = "3.2" }
 rat-reloc = { path = "rat-reloc", version = "2.0" }
 rat-salsa = { path = "rat-salsa", version = "4.0" }
-rat-scrolled = { path = "rat-scrolled", version = "2.1" }
-rat-text = { path = "rat-text", version = "3.2" }
-rat-theme4 = { path = "rat-theme4", version = "4.5" }
-rat-widget = { path = "rat-widget", version = "3.7" }
+rat-scrolled = { path = "rat-scrolled", version = "2.2" }
+rat-text = { path = "rat-text", version = "4.0" }
+rat-theme4 = { path = "rat-theme4", version = "5.0" }
+rat-widget = { path = "rat-widget", version = "4.0" }
 rat-widget-extra = { path = "rat-widget-extra", version = "2.1" }
 
 [workspace.lints.clippy]

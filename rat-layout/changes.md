@@ -1,6 +1,9 @@
 # 1.0.0
 
-* palindrom
+* feat: fill in gaps in the constraint definitions.
+  mainly add *FillX* variants that stretch to the max available width
+  instead of the widest widget. WideStretchY was missing too.
+* break: remove deprecated
 
 # 0.1.0
 

@@ -14,6 +14,7 @@ exclude = [".idea/*", ".gitignore"]
 log = "0.4"
 unicode-display-width = "0.3"
 
+
 ratatui-core = { version = "0.1", features = ["std", "layout-cache"] }
 ratatui-widgets = { version = "0.3", features = ["std", "unstable-rendered-line-info"] }
 ratatui-crossterm = { version = "0.1" }

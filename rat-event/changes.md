@@ -1,3 +1,9 @@
+# 3.0.0
+
+* break: remove deprecated
+* feat: add is_hover() and is_drag() to MouseFlags and MouseFlagsN.
+* feat: add hover_n() and drag_n() to MouseFlagsN.
+
 # 2.2.1
 
 * add tests
@@ -5,12 +11,14 @@
 
 # 2.2.0
 
-* add clear_hover() and clear_drag(). works better with the new obscured flag.
+* add clear_hover() and clear_drag(). works better with the new
+  obscured flag.
 
 # 2.1.3
 
 * docs
-* deprecate FromBool. It's not very memorable and just overengineering.
+* deprecate FromBool. It's not very memorable and just
+  overengineering.
 
 # 2.1.2
 
@@ -26,7 +34,8 @@
   The new focus-feature `mouse-focus` makes this redundant.
 
   It is still left as is and not even marked deprecated for now,
-  as it might still be worthwhile if an application doesn't use Focus.
+  as it might still be worthwhile if an application doesn't use
+  Focus.
 
 # 2.0.4
 
@@ -34,7 +43,8 @@
 
 # 2.0.3
 
-* feat: add better conversion from bool for Outcome. experimental for now.
+* feat: add better conversion from bool for Outcome. experimental
+  for now.
 
 # 2.0.2
 
@@ -51,7 +61,8 @@ ratatui 0.30
 
 # 1.4.0
 
-* add experimental event_flow! macro that unifies the existing ones.
+* add experimental event_flow! macro that unifies the existing
+  ones.
 
 # 1.2.5
 
@@ -66,12 +77,15 @@ ratatui 0.30
 
 # 1.2.3
 
-* fix: naming of and() and and_try() was wrong. add and_then() and
+* fix: naming of and() and and_try() was wrong. add and_then()
+  and
   and_then_try() to stay in line with Result and Option.
   deprecate the old variants.
-* feature: add break_flow! macro, that doesn't return but does a labeled break
+* feature: add break_flow! macro, that doesn't return but does a
+  labeled break
   instead.
-* feature: flow!, try_flow! and break_flow! now accept a full :tt instead of an
+* feature: flow!, try_flow! and break_flow! now accept a full :tt
+  instead of an
   expression.
 
 # 1.2.2
