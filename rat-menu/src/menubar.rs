@@ -81,6 +81,8 @@ pub struct MenubarState {
     /// Area for the main-menubar.
     /// __readonly__. renewed for each render.
     pub area: Rect,
+    /// No inner area.
+    pub inner: (),
     /// State for the menu.
     pub bar: MenuLineState,
     /// State for the last rendered popup menu.
@@ -392,6 +394,7 @@ impl Clone for MenubarState {
     fn clone(&self) -> Self {
         let mut z = Self {
             area: self.area,
+            inner: (),
             bar: self.bar.clone(),
             popup: self.popup.clone(),
             submenu: self.submenu.clone(),
@@ -409,6 +412,7 @@ impl Default for MenubarState {
     fn default() -> Self {
         let mut z = Self {
             area: Default::default(),
+            inner: (),
             bar: Default::default(),
             popup: Default::default(),
             submenu: Default::default(),
