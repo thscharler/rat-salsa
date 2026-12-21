@@ -5,11 +5,13 @@ use crate::theme::SalsaTheme;
 use crate::{StyleName, WidgetStyle};
 #[cfg(feature = "rat-widget")]
 use rat_widget;
+use rat_widget::popup::PopupStyle;
 #[cfg(feature = "color-input")]
 use rat_widget_extra::color_input::ColorInputStyle;
 use ratatui_core::layout::{Alignment, Spacing};
 use ratatui_core::style::{Color, Style};
 use ratatui_core::symbols::border;
+use ratatui_core::text::Span;
 use ratatui_widgets::block::Block;
 use ratatui_widgets::borders::Borders;
 use std::time::Duration;
@@ -184,6 +186,8 @@ fn checkbox(th: &SalsaTheme) -> rat_widget::checkbox::CheckboxStyle {
     rat_widget::checkbox::CheckboxStyle {
         style: th.style(Style::INPUT),
         focus: Some(th.style(Style::INPUT_FOCUS)),
+        true_str: Some(Span::from(" \u{2713}")),
+        false_str: Some(Span::from(" \u{25FC}")),
         ..Default::default()
     }
 }

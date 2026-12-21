@@ -1,3 +1,7 @@
+# 5.0.1
+
+* change checkbox style for dark and light.
+
 # 5.0.0
 
 * break: remove deprecated
