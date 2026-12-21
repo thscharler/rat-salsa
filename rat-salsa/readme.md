@@ -13,7 +13,8 @@ Runs an application event-loop for ratatui and crossterm.
 It can
 
 - poll multiple event-sources fairly
-- run [background tasks](SalsaContext::spawn) in one or more worker threads.
+- run [background tasks](SalsaContext::spawn) in one or more worker
+  threads.
 - run [background tasks](SalsaContext::spawn_async) as async tasks.
 - define [timers](SalsaContext::add_timer).
 - work as a message-queue for in-app messages.
@@ -43,38 +44,50 @@ returns a [control-flow](Control) which dictates further actions.
     * [rat-event](https://docs.rs/rat-event)
       Defines the primitives for event-handling.
     * [rat-cursor](https://docs.rs/rat-cursor)
-      Defines just one trait to propagate the required screen cursor position.
+      Defines just one trait to propagate the required screen cursor
+      position.
     * [rat-focus](https://docs.rs/rat-focus)
-      Focus-handling for widgets.
+      Focus-handling for widgets. Covers keyboard focus and
+      mouse+widget interactions.
     * [rat-reloc](https://docs.rs/rat-reloc)
       Relocate a widgets state after rendering.
       This is needed to support view-like widgets.
     * [rat-scrolled](https://docs.rs/rat-scrolled)
       Utility widgets for scrolling.
     * [rat-popup](https://docs.rs/rat-popup)
-      Utility widget to help with popups.
-    * [rat-dialog](https://docs.rs/rat-dialog)
-      Stacks windows/dialogs above the main application.
+      Utility helper for popups.
+    * [rat-layout](https://docs.rs/rat-layout)
+      A number of specialized layout calculators.
 
-  Crates for specific widgets
+  Crates for specific widgets.
 
-    * [rat-ftable](https://docs.rs/rat-ftable)
-      table. uses traits to render your data, and renders only the visible cells.
-      this makes rendering effectively O(1) in regard to the number of rows.
+    * [rat-cal](https://docs.rs/rat-cal)
+      Calendar widgets. Included in rat-widget.
+    * [rat-ftable2](https://docs.rs/rat-ftable2)
+      Table. Only renders visible cells using one closure per column.
+      This makes rendering effectively O(1) in regard to the number of
+      rows. Included in rat-widget.
     * [rat-menu](https://docs.rs/rat-menu)
-      Menu widgets.
+      Menu widgets. Included in rat-widget.
     * [rat-text](https://docs.rs/rat-text)
-      Text/Value input widgets.
+      Text/Value input widgets. Included in rat-widget.
+
     * [rat-markdown](https://docs.rs/rat-markdown)
-      Extension for TextArea for markdown. *experimental*
+      Extended event-handling for a TextArea with Markdown text.
+      *experimental*
+
+    * [rat-dialog](https://docs.rs/rat-dialog)
+      Separate implementation of the DialogStack. Maybe useful if
+      you don't use rat-salsa. And it has a WindowList for free
+      floating windows.
 
   And my 10ct on theming.
 
-    * [rat-theme2](https://docs.rs/rat-theme2)
-      Color-palettes and widget styles.
     * [rat-theme4](https://docs.rs/rat-theme4)
-      Latest iteration. Move to a map of things.
+      Latest iteration. Moved to a map of stylelike things.
         + better text-color support
+        + can hold plain ratatui styles or composite widget styles.
+        + creates everything lazily, no burden on startup.
         + support for deriving themes by modifying existing ones.
 
 ## Example
@@ -98,7 +111,8 @@ The examples directory contains some examples
 
 There are some templates too
 
-- [minimal.rs][refMinimal]: Minimal application with a menubar and statusbar.
+- [minimal.rs][refMinimal]: Minimal application with a menubar and
+  statusbar.
 - [nominal.rs][refNominal]: Minimal application, but using subcomponents.
 - [dialog.rs][refDialog]: Minimal application, using dialog windows.
 
@@ -140,9 +154,3 @@ There are some templates too
 [refTodo]: https://github.com/thscharler/rat-salsa/blob/master/rat-salsa/templates/todo.rs
 
 [refUltra]: https://github.com/thscharler/rat-salsa/blob/master/rat-salsa/templates/ultra.rs
-
-[refRSBook]: https://thscharler.github.io/rat-salsa/
-
-
-
-
