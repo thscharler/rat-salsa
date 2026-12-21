@@ -2,19 +2,21 @@ Reference of crate-versions that work together:
 
 rat-cal:  1.0.0
 rat-cursor: 2.0.2
-rat-dialog: 2.0.3
+rat-dialog: 2.1.0 -> 2.2.0
 rat-event: 3.0.0
 rat-focus: 3.0.0
 rat-ftable2: 1.0.0
 rat-ftable: 3.0.0
-rat-layout: 1.0.0
-rat-markdown: 0.8.0 -> 0.9.0
+rat-layout: 1.0.0 -> 1.1.0
+rat-markdown: 0.9.0
 rat-menu: 4.0.0
 rat-popup: 3.2.0
 rat-reloc: 2.0.4
-rat-salsa: 4.0.7
+rat-salsa: 4.0.7 -> 5.0.0
 rat-scrolled: 2.2.0
 rat-text: 4.0.0
 rat-theme4: 5.0.0
 rat-widget-extra: 2.1.0
 rat-widget: 4.0.1
+rat-salsa-wgpu: *2.0.0
+rat-wgpu: *1.0.8
