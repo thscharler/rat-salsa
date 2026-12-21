@@ -17,7 +17,7 @@ use ratatui_core::layout::Rect;
 use ratatui_crossterm::crossterm::event::Event;
 use std::fs;
 use std::path::PathBuf;
-use try_as::traits::TryAsRef;
+use try_as_traits::TryAsRef;
 
 type TurboResult = Result<Control<TurboEvent>, Error>;
 type TurboDialogResult = Result<WindowControl<TurboEvent>, Error>;
@@ -291,14 +291,8 @@ pub mod app {
     }
 
     fn show_message(msg: &str, ctx: &mut Global) -> TurboResult {
-        if let Some(n) = ctx.dialogs.top::<MsgDialogState>() {
-            let v = ctx.dialogs.get::<MsgDialogState>(n).expect("msg-dialog");
-            v.append(msg);
-        } else {
-            let state = MsgDialogState::new_active("Information", msg);
-            ctx.dialogs.push(render_msg_dlg, handle_msg_dlg, state)
-        }
-
+        let state = MsgDialogState::new_active("Information", msg);
+        ctx.dialogs.push(render_msg_dlg, handle_msg_dlg, state);
         Ok(Control::Changed)
     }
 

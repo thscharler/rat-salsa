@@ -1,3 +1,8 @@
+# 2.2.0
+
+* sync with rat-salsa
+* change to try_as_traits
+
 # 2.1.0
 
 * dependencies

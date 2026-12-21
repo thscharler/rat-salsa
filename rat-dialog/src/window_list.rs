@@ -11,7 +11,7 @@ use std::cell::{Ref, RefCell, RefMut};
 use std::fmt::{Debug, Formatter};
 use std::mem;
 use std::rc::Rc;
-use try_as::traits::TryAsRef;
+use try_as_traits::TryAsRef;
 
 /// Necessary trait for your window-state.
 ///
@@ -135,7 +135,7 @@ impl<Event, Context, Error> Debug for WindowList<Event, Context, Error> {
         let is_proxy = state.iter().map(|v| v.is_none()).collect::<Vec<_>>();
         let type_id = self.core.type_id.borrow();
 
-        f.debug_struct("DialogStackCore")
+        f.debug_struct("WindowList")
             .field("type_id", &type_id)
             .field("is_proxy", &is_proxy)
             .finish()
@@ -211,10 +211,10 @@ where
             }
         }
 
-        let r = self.core.state.borrow_mut().remove(n);
-        self.core.type_id.borrow_mut().remove(n);
+        _ = self.core.type_id.borrow_mut().remove(n);
         _ = self.core.event.borrow_mut().remove(n);
         _ = self.core.render.borrow_mut().remove(n);
+        let r = self.core.state.borrow_mut().remove(n);
 
         self.set_top_window(ctx);
 

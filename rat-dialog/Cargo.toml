@@ -1,6 +1,6 @@
 [package]
 name = "rat-dialog"
-version = "2.1.0"
+version = "2.2.0"
 authors = ["thscharler <thscharler@gmail.com>"]
 edition = "2024"
 description = "stacked dialog windows and application windows"
@@ -19,7 +19,7 @@ default = []
 
 [dependencies]
 log = "0.4"
-try_as = "0.1.0"
+try_as_traits = "0.1.0"
 
 ratatui-core = { version = "0.1", features = ["std", "layout-cache"] }
 ratatui-widgets = { version = "0.3", features = ["std", "unstable-rendered-line-info"] }

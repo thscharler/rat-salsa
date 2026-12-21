@@ -1,6 +1,7 @@
 //!
 //! A stack of modal dialog windows.
 //!
+
 use crate::WindowControl;
 use rat_event::HandleEvent;
 use ratatui_core::buffer::Buffer;
@@ -11,7 +12,7 @@ use std::cell::{Ref, RefCell, RefMut};
 use std::fmt::{Debug, Formatter};
 use std::mem;
 use std::rc::Rc;
-use try_as::traits::TryAsRef;
+use try_as_traits::TryAsRef;
 
 /// Hold a stack of dialog-widgets.
 ///
@@ -70,7 +71,7 @@ impl<Event, Context, Error> Debug for DialogStack<Event, Context, Error> {
         let is_proxy = state.iter().map(|v| v.is_none()).collect::<Vec<_>>();
         let type_id = self.core.type_id.borrow();
 
-        f.debug_struct("DialogStackCore")
+        f.debug_struct("DialogStack")
             .field("type_id", &type_id)
             .field("is_proxy", &is_proxy)
             .finish()
@@ -105,11 +106,26 @@ impl<Event, Context, Error> DialogStack<Event, Context, Error> {
     }
 
     /// Push a dialog-window on the stack.
-    /// - render is called in reverse stack order, to render bottom to top.
-    /// - event is called in stack-order to handle events.
-    ///   if you don't want events to propagate to dialog-windows in the
-    ///   background, you must consume them by returning StackControl::Unchanged.
-    /// - state as Any
+    ///
+    /// __Parameters__
+    ///
+    /// * render: A closure that renders your dialog window.
+    /// In addition to the usual area, buffer and state it gets the global Context.
+    /// State is just a `dyn Any`, you have to
+    /// `let state = state.downcast_mut::<MyType>().expect("fine");`
+    /// to get your state type.
+    ///
+    /// Rendering is done in reverse stack order bottom to top, no special concerns.
+    ///
+    /// * event: Does the event handling.
+    ///
+    /// It is called with your application event-type, state and context.
+    /// It is called in order top to bottom for every dialog window.
+    /// If you want to prevent other dialog windows to get events,
+    /// return with Control::Unchanged to indicate you consumed every event.
+    ///
+    /// * state: The state for your dialog window.
+    ///
     pub fn push(
         &self,
         render: impl Fn(Rect, &mut Buffer, &mut dyn Any, &'_ mut Context) + 'static,
@@ -143,16 +159,16 @@ impl<Event, Context, Error> DialogStack<Event, Context, Error> {
         }
 
         let state = self.core.state.borrow_mut().pop();
-        let Some(s) = state else {
+        let Some(state) = state else {
             return None;
         };
         self.core.type_id.borrow_mut().pop();
         self.core.event.borrow_mut().pop();
         self.core.render.borrow_mut().pop();
-        if s.is_none() {
+        if state.is_none() {
             panic!("state is gone");
         }
-        s
+        state
     }
 
     /// Remove some dialog-window.
@@ -171,12 +187,14 @@ impl<Event, Context, Error> DialogStack<Event, Context, Error> {
             }
         }
 
-        let state = self.core.state.borrow_mut().remove(n);
-        _ = self.core.type_id.borrow_mut().remove(n);
+        self.core.type_id.borrow_mut().remove(n);
         _ = self.core.event.borrow_mut().remove(n);
         _ = self.core.render.borrow_mut().remove(n);
-
-        state.expect("state exists")
+        self.core
+            .state
+            .borrow_mut()
+            .remove(n)
+            .expect("state exists")
     }
 
     /// No windows.
@@ -194,42 +212,13 @@ impl<Event, Context, Error> DialogStack<Event, Context, Error> {
         self.core.type_id.borrow()[n] == TypeId::of::<S>()
     }
 
-    /// Find top state with this type.
-    #[allow(clippy::manual_find)]
-    pub fn top<S: 'static>(&self) -> Option<usize> {
-        for (n, v) in self.core.type_id.borrow().iter().enumerate() {
-            if *v == TypeId::of::<S>() {
-                return Some(n);
-            }
-        }
-        None
-    }
-
-    /// Find all states with this type.
-    pub fn find<S: 'static>(&self) -> Vec<usize> {
-        self.core
-            .type_id
-            .borrow()
-            .iter()
-            .enumerate()
-            .rev()
-            .filter_map(|(n, v)| {
-                if *v == TypeId::of::<S>() {
-                    Some(n)
-                } else {
-                    None
-                }
-            })
-            .collect()
-    }
-
     /// Get a mutable reference to the state at index n.
     ///
-    /// Panic
+    /// __Panic__
     ///
     /// Panics when out-of-bounds.
     ///
-    /// Fails
+    /// __Fails__
     ///
     /// Fails when recursively accessing the same state. Accessing a
     /// *different* window-state is fine.
@@ -254,11 +243,11 @@ impl<Event, Context, Error> DialogStack<Event, Context, Error> {
 
     /// Get a reference to the state at index n.
     ///
-    /// Panic
+    /// __Panic__
     ///
     /// Panics when out-of-bounds.
     ///
-    /// Fails
+    /// __Fails__
     ///
     /// Fails when recursively accessing the same state. Accessing a
     /// *different* window-state is fine.

@@ -23,7 +23,7 @@ use ratatui_crossterm::crossterm::event::Event;
 use std::fs;
 use std::path::PathBuf;
 use std::time::{Duration, SystemTime};
-use try_as::traits::TryAsRef;
+use try_as_traits::TryAsRef;
 
 type AppResult = Result<Control<AppEvent>, Error>;
 type AppDialogResult = Result<WindowControl<AppEvent>, Error>;
