@@ -1,3 +1,4 @@
+use crate::dialog_stack::DialogStack;
 use crate::framework::control_queue::ControlQueue;
 #[cfg(feature = "async")]
 use crate::poll::PollTokio;
@@ -64,7 +65,7 @@ fn _run_tui<Global, State, Event, Error>(
     cfg: RunConfig<Event, Error>,
 ) -> Result<(), Error>
 where
-    Global: SalsaContext<Event, Error>,
+    Global: SalsaContext<Event, Error> + 'static,
     Event: 'static,
     Error: 'static + From<io::Error>,
 {
@@ -95,6 +96,7 @@ where
     });
 
     global.set_salsa_ctx(SalsaAppContext {
+        dialogs: Box::new(DialogStack::<Event, Global, Error>::new()),
         focus: Default::default(),
         count: Default::default(),
         cursor: Default::default(),
@@ -443,7 +445,7 @@ pub fn run_tui<Global, State, Event, Error>(
     cfg: RunConfig<Event, Error>,
 ) -> Result<(), Error>
 where
-    Global: SalsaContext<Event, Error>,
+    Global: SalsaContext<Event, Error> + 'static,
     Event: 'static,
     Error: 'static + From<io::Error>,
 {
