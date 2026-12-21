@@ -15,25 +15,24 @@ exclude = [".idea/*", ".gitignore", "files.gif", "mdedit.gif"]
 workspace = true
 
 [features]
-default = []
+default = ["dialog_widgets"]
 
 # enable tokio support for async tasks.
 async = ["dep:tokio"]
-# enable support for dialog windows
-dialog = ["try_as_traits"]
 # add functions to use rat_widget::MsgDialog and rat_widget::FileDialog as dialog windows.
-dialog_widgets = ["dialog", "rat-widget"]
+dialog_widgets = ["rat-widget"]
 
 [dependencies]
 crossbeam = "0.8"
 log = "0.4"
+tokio = { version = "1.42", features = ["rt", "rt-multi-thread", "sync", "time"], optional = true }
+try_as_traits = "0.1"
+ratatui-core = { version = "0.1", features = ["std", "layout-cache"] }
+ratatui-crossterm = { version = "0.1" }
+
 rat-event = { workspace = true }
 rat-focus = { workspace = true }
 rat-widget = { workspace = true, optional = true, features = ["user_directories"] }
-ratatui-core = { version = "0.1", features = ["std", "layout-cache"] }
-ratatui-crossterm = { version = "0.1" }
-tokio = { version = "1.42", features = ["rt", "rt-multi-thread", "sync", "time"], optional = true }
-try_as_traits = { version = "0.1", optional = true }
 
 [dev-dependencies]
 anyhow = "1.0"

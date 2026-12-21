@@ -266,7 +266,6 @@ where
                         Err(e) => global.salsa_ctx().queue.push(Err(e)),
                     }
                 }
-                #[cfg(feature = "dialog")]
                 Ok(Control::Close(a)) => {
                     // close probably demands a repaint.
                     global.salsa_ctx().queue.push(Ok(Control::Event(a)));

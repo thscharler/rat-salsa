@@ -13,7 +13,16 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use try_as_traits::TryAsRef;
 
-/// Create a render-fn for FileDialog to be used with DialogStack.
+/// Create a rendering function for a FileDialog you can use with
+/// [DialogStack](crate::dialog_stack::DialogStack).
+///
+/// __Parameters__
+///
+/// * layout: a LayoutOuter to define the placement and size of
+/// the MsgDialog.
+///
+/// * style: the styling.
+///
 pub fn file_dialog_render<Event, Error, Context: SalsaContext<Event, Error>>(
     layout: LayoutOuter,
     style: FileDialogStyle,
@@ -43,7 +52,18 @@ where
     }
 }
 
-/// Create an event-fn for FileDialog to be used with DialogStack.
+/// Create an event-handling-fn for FileDialog you can use with
+/// [DialogStack](crate::dialog_stack::DialogStack).
+///
+/// __Parameters__
+///
+/// * map: Will be called when the FileDialog closes with [FileOutcome::Ok] or
+/// [FileOutcome::Cancel].
+///
+/// It gets either the chosen path or an anonymous `Err(())`, and needs
+/// to create the application event that will carry the path to its
+/// destination in your application.
+///
 #[allow(unused_variables)]
 pub fn file_dialog_event<Event, Error, Context: SalsaContext<Event, Error>>(
     map: impl Fn(Result<PathBuf, ()>) -> Event,
@@ -86,7 +106,17 @@ where
     }
 }
 
-/// Create an event-fn for FileDialog to be used with DialogStack.
+/// Alternative event-handling-fn for FileDialog you can use with
+/// [DialogStack](crate::dialog_stack::DialogStack).
+///
+/// __Parameters__
+///
+/// * map: Will be called when the FileDialog closes with
+/// [FileOutcome::Cancel], [FileOutcome::Ok] or [FileOutcome::OkList].
+///
+/// It gets the `FileOutcome` value and needs to create the application
+/// event that will carry the result to its destination in your application.
+///
 #[allow(unused_variables)]
 pub fn file_dialog_event2<Event, Error, Context: SalsaContext<Event, Error>>(
     map: impl Fn(FileOutcome) -> Event,

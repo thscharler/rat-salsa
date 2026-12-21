@@ -48,7 +48,6 @@ pub enum Control<Event> {
     /// A dialog close event. In the main loop it will be handled
     /// just like [Control::Event]. But the DialogStack can react
     /// separately and close the window.
-    #[cfg(feature = "dialog")]
     Close(Event),
     /// Quit the application.
     Quit,
@@ -70,7 +69,6 @@ impl<Event> Ord for Control<Event> {
                 Control::Unchanged => Ordering::Less,
                 Control::Changed => Ordering::Less,
                 Control::Event(_) => Ordering::Less,
-                #[cfg(feature = "dialog")]
                 Control::Close(_) => Ordering::Less,
                 Control::Quit => Ordering::Less,
             },
@@ -79,7 +77,6 @@ impl<Event> Ord for Control<Event> {
                 Control::Unchanged => Ordering::Equal,
                 Control::Changed => Ordering::Less,
                 Control::Event(_) => Ordering::Less,
-                #[cfg(feature = "dialog")]
                 Control::Close(_) => Ordering::Less,
                 Control::Quit => Ordering::Less,
             },
@@ -88,7 +85,6 @@ impl<Event> Ord for Control<Event> {
                 Control::Unchanged => Ordering::Greater,
                 Control::Changed => Ordering::Equal,
                 Control::Event(_) => Ordering::Less,
-                #[cfg(feature = "dialog")]
                 Control::Close(_) => Ordering::Less,
                 Control::Quit => Ordering::Less,
             },
@@ -97,11 +93,9 @@ impl<Event> Ord for Control<Event> {
                 Control::Unchanged => Ordering::Greater,
                 Control::Changed => Ordering::Greater,
                 Control::Event(_) => Ordering::Equal,
-                #[cfg(feature = "dialog")]
                 Control::Close(_) => Ordering::Less,
                 Control::Quit => Ordering::Less,
             },
-            #[cfg(feature = "dialog")]
             Control::Close(_) => match other {
                 Control::Continue => Ordering::Greater,
                 Control::Unchanged => Ordering::Greater,
@@ -115,7 +109,6 @@ impl<Event> Ord for Control<Event> {
                 Control::Unchanged => Ordering::Greater,
                 Control::Changed => Ordering::Greater,
                 Control::Event(_) => Ordering::Greater,
-                #[cfg(feature = "dialog")]
                 Control::Close(_) => Ordering::Greater,
                 Control::Quit => Ordering::Equal,
             },

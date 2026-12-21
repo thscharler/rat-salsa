@@ -18,20 +18,21 @@ pub mod file_dialog;
 #[cfg(feature = "dialog_widgets")]
 pub mod msgdialog;
 
-/// Hold a stack of dialog-widgets.
+/// Hold a stack of dialog-widgets, renders and does event handling.
 ///
-/// Renders them and integrates them into event-handling.
+/// You can get the dialog-stack with
+/// [SalsaContext::dialogs()](crate::SalsaContext::dialogs). All
+/// you have to do is to integrate it in your applications rendering
+/// and event handling.
 ///
-/// __Not builtin__
+/// Call [DialogStack::render] at the end of rendering and
+/// [DialogStack::handle] close to the start of event-handling.
 ///
-/// This feature is not built into rat-salsa.
-/// Rather you add it to your global state when needed.
-/// You need to call [DialogStack::render] at the end of rendering
-/// and [DialogStack::handle] at the beginning of event-handling.
-///
-/// The event-handler will consume all crossterm events
-/// and block any widget interaction later in event-handling.
-/// It will pass through any application level events.
+/// If there are any dialog windows open, the event-handler will
+/// consume all crossterm-events at the end and block the rest of your
+/// application. So if you want any global hot-keys regardless
+/// of dialog status, handle them before. It will pass through
+/// any application events.
 ///
 pub struct DialogStack<Event, Context, Error> {
     core: Rc<DialogStackCore<Event, Context, Error>>,
@@ -111,11 +112,26 @@ impl<Event, Context, Error> DialogStack<Event, Context, Error> {
     }
 
     /// Push a dialog-window on the stack.
-    /// - render is called in reverse stack order, to render bottom to top.
-    /// - event is called in stack-order to handle events.
-    ///   if you don't want events to propagate to dialog-windows in the
-    ///   background, you must consume them by returning StackControl::Unchanged.
-    /// - state as Any
+    ///
+    /// __Parameters__
+    ///
+    /// * render: A closure that renders your dialog window.
+    /// In addition to the usual area, buffer and state it gets the global Context.
+    /// State is just a `dyn Any`, you have to
+    /// `let state = state.downcast_mut::<MyType>().expect("fine");`
+    /// to get your state type.
+    ///
+    /// Rendering is done in reverse stack order bottom to top, no special concerns.
+    ///
+    /// * event: Does the event handling.
+    ///
+    /// It is called with your application event-type, state and context.
+    /// It is called in order top to bottom for every dialog window.
+    /// If you want to prevent other dialog windows to get events,
+    /// return with Control::Unchanged to indicate you consumed every event.
+    ///
+    /// * state: The state for your dialog window.
+    ///
     pub fn push(
         &self,
         render: impl Fn(Rect, &mut Buffer, &mut dyn Any, &'_ mut Context) + 'static,

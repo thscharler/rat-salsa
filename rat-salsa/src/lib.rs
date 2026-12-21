@@ -35,13 +35,10 @@ mod tokio_tasks;
 pub use control::Control;
 pub use framework::run_tui;
 pub use run_config::{RunConfig, TermInit};
+pub use try_as_traits::TryAsRef;
 
-#[cfg(feature = "dialog")]
+/// Dialog windows.
 pub mod dialog_stack;
-use crate::dialog_stack::DialogStack;
-#[cfg(feature = "dialog")]
-pub use try_as_traits::{TryAsMut, TryAsRef, TypedContainer};
-
 /// Event types.
 pub mod event;
 /// Provides dummy implementations for some functions.
@@ -361,14 +358,14 @@ where
 
     /// Access the dialog stack.
     #[inline]
-    fn dialogs(&mut self) -> DialogStack<Event, Self, Error>
+    fn dialogs(&mut self) -> dialog_stack::DialogStack<Event, Self, Error>
     where
         Self: Sized + 'static,
     {
         let d = self
             .salsa_ctx()
             .dialogs
-            .downcast_ref::<DialogStack<Event, Self, Error>>();
+            .downcast_ref::<dialog_stack::DialogStack<Event, Self, Error>>();
         let r = d.expect("dialogs").clone();
         r
     }
