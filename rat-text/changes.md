@@ -1,3 +1,8 @@
+# 4.0.2
+
+* feat: Ctrl+D clears a TextInput or MaskedInput, until now this
+  couldn't be undone. Fixed.
+
 # 4.0.1
 
 * clippy

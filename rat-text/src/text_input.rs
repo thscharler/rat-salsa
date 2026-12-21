@@ -1116,6 +1116,20 @@ impl TextInputState {
         true
     }
 
+    /// Clear the text only. This action can be undone.
+    pub fn ui_clear(&mut self) -> bool {
+        self.offset = 0;
+
+        self.value.begin_undo_seq();
+        self.value.select_all();
+        self.value
+            .remove_str_range(self.value.selection())
+            .expect("in_range");
+        self.value.end_undo_seq();
+
+        true
+    }
+
     /// Set text.
     /// Clears the undo-buffer and sets the cursor to 0.
     #[inline]
@@ -1571,7 +1585,7 @@ impl HandleEvent<Event, Regular, TextOutcome> for TextInputState {
                 }
                 ct_event!(key press CONTROL-'d') => {
                     self.set_overwrite(false);
-                    if self.clear() {
+                    if self.ui_clear() {
                         TextOutcome::TextChanged
                     } else {
                         TextOutcome::Unchanged
