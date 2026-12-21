@@ -503,8 +503,6 @@ impl<'a, const N: usize, Selection> Calendar<'a, N, Selection> {
         self
     }
 
-    /// Base background style for the Calender.
-
     /// Block
     #[inline]
     pub fn block(mut self, b: Block<'a>) -> Self {
@@ -743,9 +741,9 @@ impl<const N: usize, Selection> CalendarState<N, Selection> {
     /// Determines how move_to() and move_to_today() work.
     ///
     /// * Index(n) - ensures the date is visible at the
-    /// given month index.
+    ///   given month index.
     /// * Year - ensures the correct year is shown and
-    /// selects the matching month.
+    ///   selects the matching month.
     ///
     /// Default is Index(0).
     pub fn set_today_policy(&mut self, home: TodayPolicy) {
@@ -758,9 +756,9 @@ impl<const N: usize, Selection> CalendarState<N, Selection> {
     /// Determines how move_to() and move_to_today() work.
     ///
     /// * Index(n) - ensures the date is visible at the
-    /// given month index.
+    ///   given month index.
     /// * Year - ensures the correct year is shown and
-    /// selects the matching month.
+    ///   selects the matching month.
     ///
     /// Default is Index(0).
     pub fn today_policy(&mut self) -> TodayPolicy {
@@ -772,7 +770,7 @@ impl<const N: usize, Selection> CalendarState<N, Selection> {
     pub fn set_start_date(&mut self, mut date: NaiveDate) -> bool {
         let mut r = false;
         for month in &mut self.months {
-            r = r | month.set_start_date(date);
+            r |= month.set_start_date(date);
             date = date + Months::new(1);
         }
         r
@@ -798,7 +796,7 @@ impl<const N: usize, Selection> CalendarState<N, Selection> {
         let mut r = false;
         let mut start = self.months[0].start_date() + Months::new(n as u32);
         for i in 0..self.months.len() {
-            r = r | self.months[i].set_start_date(start);
+            r |= self.months[i].set_start_date(start);
             start = start + Months::new(1);
         }
         r
@@ -814,7 +812,7 @@ impl<const N: usize, Selection> CalendarState<N, Selection> {
         let mut r = false;
         let mut start = self.months[0].start_date() - Months::new(n as u32);
         for i in 0..self.months.len() {
-            r = r | self.months[i].set_start_date(start);
+            r |= self.months[i].set_start_date(start);
             start = start + Months::new(1);
         }
         r
@@ -826,7 +824,7 @@ impl<const N: usize, Selection> CalendarState<N, Selection> {
         let mut r = false;
         let mut start = date - Months::new(self.primary_idx as u32);
         for i in 0..self.months.len() {
-            r = r | self.months[i].set_start_date(start);
+            r |= self.months[i].set_start_date(start);
             start = start + Months::new(1);
         }
         r
@@ -968,14 +966,14 @@ impl<const N: usize> CalendarState<N, NoSelection> {
                 break;
             }
             if self.step > 0 {
-                r = r | self.scroll_back(self.step);
+                r |= self.scroll_back(self.step);
             } else {
                 break;
             }
         }
         for idx in 0..self.months.len() {
             if prev >= self.months[idx].start_date() {
-                r = r | self.sync_n(idx);
+                r |= self.sync_n(idx);
             }
         }
         r
@@ -993,14 +991,14 @@ impl<const N: usize> CalendarState<N, NoSelection> {
                 break;
             }
             if self.step > 0 {
-                r = r | self.scroll_forward(self.step);
+                r |= self.scroll_forward(self.step);
             } else {
                 break;
             }
         }
         for idx in 0..self.months.len() {
             if next >= self.months[idx].start_date() {
-                r = r | self.sync_n(idx);
+                r |= self.sync_n(idx);
             }
         }
         r
@@ -1081,11 +1079,11 @@ impl<const N: usize> CalendarState<N, SingleSelection> {
         let mut r = false;
         loop {
             if new_date >= self.start_date() {
-                r = r | self.selection.borrow_mut().select(new_date);
+                r |= self.selection.borrow_mut().select(new_date);
                 break;
             }
             if self.step > 0 {
-                r = r | self.scroll_back(self.step);
+                r |= self.scroll_back(self.step);
             } else {
                 break;
             }
@@ -1113,11 +1111,11 @@ impl<const N: usize> CalendarState<N, SingleSelection> {
         let mut r = false;
         loop {
             if new_date <= self.end_date() {
-                r = r | self.selection.borrow_mut().select(new_date);
+                r |= self.selection.borrow_mut().select(new_date);
                 break;
             }
             if self.step > 0 {
-                r = r | self.scroll_forward(self.step);
+                r |= self.scroll_forward(self.step);
             } else {
                 break;
             }
@@ -1193,11 +1191,11 @@ impl<const N: usize> CalendarState<N, RangeSelection> {
         let mut r = false;
         loop {
             if new_date >= self.start_date() {
-                r = r | self.selection.borrow_mut().select_day(new_date, false);
+                r |= self.selection.borrow_mut().select_day(new_date, false);
                 break;
             }
             if self.step > 0 {
-                r = r | self.scroll_back(self.step);
+                r |= self.scroll_back(self.step);
             } else {
                 break;
             }
@@ -1226,11 +1224,11 @@ impl<const N: usize> CalendarState<N, RangeSelection> {
         let mut r = false;
         loop {
             if new_date <= self.end_date() {
-                r = r | self.selection.borrow_mut().select_day(new_date, false);
+                r |= self.selection.borrow_mut().select_day(new_date, false);
                 break;
             }
             if self.step > 0 {
-                r = r | self.scroll_forward(self.step);
+                r |= self.scroll_forward(self.step);
             } else {
                 break;
             }
@@ -1260,11 +1258,11 @@ impl<const N: usize> CalendarState<N, RangeSelection> {
         let mut r = false;
         loop {
             if new_date >= self.start_date() {
-                r = r | self.selection.borrow_mut().select_day(new_date, extend);
+                r |= self.selection.borrow_mut().select_day(new_date, extend);
                 break;
             }
             if self.step > 0 {
-                r = r | self.scroll_back(self.step);
+                r |= self.scroll_back(self.step);
             } else {
                 break;
             }
@@ -1294,11 +1292,11 @@ impl<const N: usize> CalendarState<N, RangeSelection> {
         let mut r = false;
         loop {
             if new_date <= self.end_date() {
-                r = r | self.selection.borrow_mut().select_day(new_date, extend);
+                r |= self.selection.borrow_mut().select_day(new_date, extend);
                 break;
             }
             if self.step > 0 {
-                r = r | self.scroll_forward(self.step);
+                r |= self.scroll_forward(self.step);
             } else {
                 break;
             }
@@ -1330,11 +1328,11 @@ impl<const N: usize> CalendarState<N, RangeSelection> {
         let mut r = false;
         loop {
             if new_date_end >= self.start_date() {
-                r = r | self.selection.borrow_mut().select_week(new_date, extend);
+                r |= self.selection.borrow_mut().select_week(new_date, extend);
                 break;
             }
             if self.step > 0 {
-                r = r | self.scroll_back(self.step);
+                r |= self.scroll_back(self.step);
             } else {
                 break;
             }
@@ -1365,11 +1363,11 @@ impl<const N: usize> CalendarState<N, RangeSelection> {
         let mut r = false;
         loop {
             if new_date <= self.end_date() {
-                r = r | self.selection.borrow_mut().select_week(new_date, extend);
+                r |= self.selection.borrow_mut().select_week(new_date, extend);
                 break;
             }
             if self.step > 0 {
-                r = r | self.scroll_forward(self.step);
+                r |= self.scroll_forward(self.step);
             } else {
                 break;
             }
@@ -1400,11 +1398,11 @@ impl<const N: usize> CalendarState<N, RangeSelection> {
         let mut r = false;
         loop {
             if new_date >= self.start_date() {
-                r = r | self.selection.borrow_mut().select_month(new_date, extend);
+                r |= self.selection.borrow_mut().select_month(new_date, extend);
                 break;
             }
             if self.step > 0 {
-                r = r | self.scroll_back(self.step);
+                r |= self.scroll_back(self.step);
             } else {
                 break;
             }
@@ -1435,11 +1433,11 @@ impl<const N: usize> CalendarState<N, RangeSelection> {
         let mut r = false;
         loop {
             if new_date <= self.end_date() {
-                r = r | self.selection.borrow_mut().select_month(new_date, extend);
+                r |= self.selection.borrow_mut().select_month(new_date, extend);
                 break;
             }
             if self.step > 0 {
-                r = r | self.scroll_forward(self.step);
+                r |= self.scroll_forward(self.step);
             } else {
                 break;
             }

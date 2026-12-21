@@ -422,7 +422,7 @@ impl DateInputState {
     pub fn try_set_value(&mut self, date: NaiveDate) -> Result<(), fmt::Error> {
         self.widget.clear();
         for (sec_id, pat, max_len) in &self.pattern_vec {
-            let v = date.format_localized(*pat, self.locale).to_string();
+            let v = date.format_localized(pat, self.locale).to_string();
             if v.graphemes(true).count() > *max_len as usize {
                 return Err(fmt::Error);
             }
@@ -440,7 +440,7 @@ impl DateInputState {
     pub fn set_value(&mut self, date: NaiveDate) {
         self.widget.clear();
         for (sec_id, pat, max_len) in &self.pattern_vec {
-            let v = date.format_localized(*pat, self.locale).to_string();
+            let v = date.format_localized(pat, self.locale).to_string();
             if v.graphemes(true).count() > *max_len as usize {
                 panic!("invalid_date {:?}", date);
             }

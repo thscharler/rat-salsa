@@ -19,7 +19,7 @@ use try_as_traits::TryAsRef;
 /// __Parameters__
 ///
 /// * layout: a LayoutOuter to define the placement and size of
-/// the MsgDialog.
+///   the MsgDialog.
 ///
 /// * style: the styling.
 ///
@@ -58,7 +58,7 @@ where
 /// __Parameters__
 ///
 /// * map: Will be called when the FileDialog closes with [FileOutcome::Ok] or
-/// [FileOutcome::Cancel].
+///   [FileOutcome::Cancel].
 ///
 /// It gets either the chosen path or an anonymous `Err(())`, and needs
 /// to create the application event that will carry the path to its
@@ -112,7 +112,7 @@ where
 /// __Parameters__
 ///
 /// * map: Will be called when the FileDialog closes with
-/// [FileOutcome::Cancel], [FileOutcome::Ok] or [FileOutcome::OkList].
+///   [FileOutcome::Cancel], [FileOutcome::Ok] or [FileOutcome::OkList].
 ///
 /// It gets the `FileOutcome` value and needs to create the application
 /// event that will carry the result to its destination in your application.

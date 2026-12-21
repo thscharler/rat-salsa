@@ -14,7 +14,7 @@ use try_as_traits::TryAsRef;
 /// __Parameters__
 ///
 /// * layout: a LayoutOuter to define the placement and size of
-/// the MsgDialog.
+///   the MsgDialog.
 ///
 /// * style: the styling.
 ///

@@ -122,53 +122,50 @@ impl TextRope {
         if cfg!(feature = "unicode_lines") {
             let len = self.text.len_bytes();
             if len >= 3 {
-                match (
-                    self.text.get_byte(len - 3).expect("valid_pos"),
-                    self.text.get_byte(len - 2).expect("valid_pos"),
-                    self.text.get_byte(len - 1).expect("valid_pos"),
-                ) {
+                matches!(
+                    (
+                        self.text.get_byte(len - 3).expect("valid_pos"),
+                        self.text.get_byte(len - 2).expect("valid_pos"),
+                        self.text.get_byte(len - 1).expect("valid_pos"),
+                    ),
                     (_, _, b'\n')
-                    | (_, _, b'\r')
-                    | (_, _, 0x0c)
-                    | (_, _, 0x0b)
-                    | (_, 0xC2, 0x85)
-                    | (0xE2, 0x80, 0xA8)
-                    | (0xE2, 0x80, 0xA9) => true,
-                    _ => false,
-                }
+                        | (_, _, b'\r')
+                        | (_, _, 0x0c)
+                        | (_, _, 0x0b)
+                        | (_, 0xC2, 0x85)
+                        | (0xE2, 0x80, 0xA8)
+                        | (0xE2, 0x80, 0xA9)
+                )
             } else if len >= 2 {
-                match (
-                    self.text.get_byte(len - 2).expect("valid_pos"),
-                    self.text.get_byte(len - 1).expect("valid_pos"),
-                ) {
-                    (_, b'\n') | (_, b'\r') | (_, 0x0c) | (_, 0x0b) | (0xC2, 0x85) => true,
-                    _ => false,
-                }
+                matches!(
+                    (
+                        self.text.get_byte(len - 2).expect("valid_pos"),
+                        self.text.get_byte(len - 1).expect("valid_pos"),
+                    ),
+                    (_, b'\n') | (_, b'\r') | (_, 0x0c) | (_, 0x0b) | (0xC2, 0x85)
+                )
             } else if len >= 1 {
-                match self.text.get_byte(len - 1).expect("valid_pos") {
-                    b'\n' | b'\r' | 0x0c | 0x0b => true,
-                    _ => false,
-                }
+                matches!(
+                    self.text.get_byte(len - 1).expect("valid_pos"),
+                    b'\n' | b'\r' | 0x0c | 0x0b
+                )
             } else {
                 false
             }
         } else if cfg!(feature = "cr_lines") {
             let len = self.text.len_bytes();
             if len >= 1 {
-                match self.text.get_byte(len - 1).expect("valid_pos") {
-                    b'\n' | b'\r' => true,
-                    _ => false,
-                }
+                matches!(
+                    self.text.get_byte(len - 1).expect("valid_pos"),
+                    b'\n' | b'\r'
+                )
             } else {
                 false
             }
         } else {
             let len = self.text.len_bytes();
             if len >= 1 {
-                match self.text.get_byte(len - 1).expect("valid_pos") {
-                    b'\n' => true,
-                    _ => false,
-                }
+                matches!(self.text.get_byte(len - 1).expect("valid_pos"), b'\n')
             } else {
                 false
             }
@@ -194,6 +191,22 @@ impl TextStore for TextRope {
     #[inline]
     fn set_newline(&mut self, newline: &str) {
         self.newline = newline.into();
+    }
+
+    #[inline]
+    fn len_lines(&self) -> upos_type {
+        let l = self.text.len_lines();
+        let t = if self.has_final_newline() || self.text.len_bytes() == 0 {
+            0
+        } else {
+            1
+        };
+        (l + t) as upos_type
+    }
+
+    #[inline]
+    fn len_bytes(&self) -> usize {
+        self.text.len_bytes()
     }
 
     /// Minimum byte position that has been changed
@@ -524,22 +537,6 @@ impl TextStore for TextRope {
         } else {
             Ok(0)
         }
-    }
-
-    #[inline]
-    fn len_bytes(&self) -> usize {
-        self.text.len_bytes()
-    }
-
-    #[inline]
-    fn len_lines(&self) -> upos_type {
-        let l = self.text.len_lines();
-        let t = if self.has_final_newline() || self.text.len_bytes() == 0 {
-            0
-        } else {
-            1
-        };
-        (l + t) as upos_type
     }
 
     /// Insert a char at the given position.

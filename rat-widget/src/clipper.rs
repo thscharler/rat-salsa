@@ -230,13 +230,13 @@ where
 {
     fn clone(&self) -> Self {
         Self {
-            style: self.style.clone(),
+            style: self.style,
             block: self.block.clone(),
             layout: self.layout.clone(),
             hscroll: self.hscroll.clone(),
             vscroll: self.vscroll.clone(),
-            label_style: self.label_style.clone(),
-            label_alignment: self.label_alignment.clone(),
+            label_style: self.label_style,
+            label_alignment: self.label_alignment,
             manual_label: self.manual_label,
             buffer_uses_view_size: self.buffer_uses_view_size,
         }

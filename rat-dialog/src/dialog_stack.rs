@@ -110,10 +110,10 @@ impl<Event, Context, Error> DialogStack<Event, Context, Error> {
     /// __Parameters__
     ///
     /// * render: A closure that renders your dialog window.
-    /// In addition to the usual area, buffer and state it gets the global Context.
-    /// State is just a `dyn Any`, you have to
-    /// `let state = state.downcast_mut::<MyType>().expect("fine");`
-    /// to get your state type.
+    ///   In addition to the usual area, buffer and state it gets the global Context.
+    ///   State is just a `dyn Any`, you have to
+    ///   `let state = state.downcast_mut::<MyType>().expect("fine");`
+    ///   to get your state type.
     ///
     /// Rendering is done in reverse stack order bottom to top, no special concerns.
     ///
@@ -154,7 +154,7 @@ impl<Event, Context, Error> DialogStack<Event, Context, Error> {
     ///
     /// Return [WindowControl::Close] instead of calling this function.
     pub fn pop(&self) -> Option<Box<dyn Any>> {
-        if self.len() == 0 {
+        if self.is_empty() {
             return None;
         }
 

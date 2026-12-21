@@ -366,7 +366,7 @@ impl<'a> Toolbar<'a> {
         state: &mut ToolbarState,
     ) -> (ToolbarWidget<'a>, ToolbarPopup<'a>) {
         let block = self.block.clone();
-        let style = self.style.clone();
+        let style = self.style;
 
         let (t1, t2) = layout(self, area, state);
         (
@@ -417,16 +417,16 @@ fn layout<'a>(
         match tool {
             Tool::BasicButton(_, _, hk) => match &mut state.tools[n] {
                 ToolState::BasicButton(_, hotkey) => {
-                    *hotkey = hk.clone();
+                    *hotkey = *hk;
                 }
-                t => *t = ToolState::BasicButton(ButtonState::default(), hk.clone()),
+                t => *t = ToolState::BasicButton(ButtonState::default(), *hk),
             },
             Tool::BasicCheckbox(_, _, checked, hk) => {
                 match &mut state.tools[n] {
                     ToolState::BasicCheckbox(_, hotkey) => {
-                        *hotkey = hk.clone();
+                        *hotkey = *hk;
                     }
-                    t => *t = ToolState::BasicCheckbox(CheckboxState::default(), hk.clone()),
+                    t => *t = ToolState::BasicCheckbox(CheckboxState::default(), *hk),
                 }
 
                 let ToolState::BasicCheckbox(checkbox_state, _) = &mut state.tools[n] else {
@@ -437,9 +437,9 @@ fn layout<'a>(
             Tool::BasicChoice(_, _, selected, hk) => {
                 match &mut state.tools[n] {
                     ToolState::BasicChoice(_, hotkey) => {
-                        *hotkey = hk.clone();
+                        *hotkey = *hk;
                     }
-                    t => *t = ToolState::BasicChoice(ChoiceState::default(), hk.clone()),
+                    t => *t = ToolState::BasicChoice(ChoiceState::default(), *hk),
                 }
 
                 let ToolState::BasicChoice(choice_state, _) = &mut state.tools[n] else {
@@ -468,10 +468,8 @@ fn layout<'a>(
     for tool in widget.tools {
         match tool {
             Tool::BasicButton(key_txt, button_txt, _) => {
-                let button_txt = Line::from_iter([
-                    Span::from(key_txt).style(key_style.clone()),
-                    Span::from(button_txt),
-                ]);
+                let button_txt =
+                    Line::from_iter([Span::from(key_txt).style(key_style), Span::from(button_txt)]);
                 let button = Button::new(button_txt).styles(widget.button_style.clone());
                 let width = button.width();
                 tools.push(ToolLayout::Button(button));
@@ -479,7 +477,7 @@ fn layout<'a>(
             }
             Tool::BasicCheckbox(key_txt, checkbox_txt, _, _) => {
                 let text = Line::from_iter([
-                    Span::from(key_txt).style(key_style.clone()),
+                    Span::from(key_txt).style(key_style),
                     Span::from(checkbox_txt),
                 ]);
                 let checkbox = Checkbox::new()
@@ -490,7 +488,7 @@ fn layout<'a>(
                 layout.push(Constraint::Length(width));
             }
             Tool::BasicChoice(key_txt, choice_items, _, _) => {
-                let key_txt = Line::from(key_txt).style(key_style.clone());
+                let key_txt = Line::from(key_txt).style(key_style);
                 let choice = Choice::new()
                     .items(choice_items.into_iter().enumerate())
                     .popup_scroll(Scroll::new())
@@ -708,9 +706,9 @@ impl ToolbarState {
 impl ToolState {
     pub fn hotkey(&self) -> Option<KeyEvent> {
         match self {
-            ToolState::BasicButton(_, hk) => hk.clone(),
-            ToolState::BasicCheckbox(_, hk) => hk.clone(),
-            ToolState::BasicChoice(_, hk) => hk.clone(),
+            ToolState::BasicButton(_, hk) => *hk,
+            ToolState::BasicCheckbox(_, hk) => *hk,
+            ToolState::BasicChoice(_, hk) => *hk,
             ToolState::None => None,
             ToolState::Text => None,
         }

@@ -362,12 +362,11 @@ where
     where
         Self: Sized + 'static,
     {
-        let d = self
-            .salsa_ctx()
+        self.salsa_ctx()
             .dialogs
-            .downcast_ref::<dialog_stack::DialogStack<Event, Self, Error>>();
-        let r = d.expect("dialogs").clone();
-        r
+            .downcast_ref::<dialog_stack::DialogStack<Event, Self, Error>>()
+            .expect("dialogs")
+            .clone()
     }
 
     /// Access the terminal.

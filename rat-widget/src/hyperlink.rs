@@ -76,6 +76,7 @@ impl Styled for Hyperlink<'_> {
 }
 
 impl<'a> Widget for Hyperlink<'a> {
+    #[allow(clippy::manual_range_contains)]
     fn render(self, area: Rect, buf: &mut Buffer)
     where
         Self: Sized,

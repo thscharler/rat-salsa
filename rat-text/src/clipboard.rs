@@ -80,12 +80,12 @@ pub fn global_clipboard() -> Box<dyn Clipboard> {
         {
             c = StaticClipboard {
                 clip: Arc::new(Mutex::new(Box::new(cli::CliClipboard::default()))),
-            }
-        };
+            };
+        }
         #[cfg(not(feature = "cli-clipboard"))]
         {
-            c = StaticClipboard::default()
-        };
+            c = StaticClipboard::default();
+        }
         c
     });
 

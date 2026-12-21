@@ -2132,7 +2132,7 @@ impl HandleEvent<Event, Regular, TextOutcome> for MaskedInputState {
                     if !self.clipboard().is_empty() {
                         self.overwrite_text();
                     }
-                    if text_input_mask_op::paste_str(self, &v) {
+                    if text_input_mask_op::paste_str(self, v) {
                         TextOutcome::TextChanged
                     } else {
                         TextOutcome::Unchanged

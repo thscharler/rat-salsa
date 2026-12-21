@@ -19,6 +19,7 @@ use std::rc::Rc;
 /// It is necessary to rebuild the Focus
 /// * whenever your application structure changes.
 /// * whenever the visual areas for any widget changes.
+///
 /// That can be hard to track, so
 /// * it is usually fast enough to rebuild it for every event.
 /// * it is probably sufficient to rebuild after a render.

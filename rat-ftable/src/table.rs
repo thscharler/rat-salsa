@@ -1236,7 +1236,7 @@ where
                 // buffer. This enables the column offset and any
                 // clipping needed. Still only at least partially
                 // visible cells are rendered.
-                let render_row_area = Rect::new(0, 0, width, row_height as u16);
+                let render_row_area = Rect::new(0, 0, width, row_height);
 
                 // Target area for the finished row.
                 let visible_row_area = Rect::new(
@@ -1401,7 +1401,7 @@ where
                 let nth_row = skip_rows;
                 // collect the remaining row-heights.
                 if data.nth(nth_row) {
-                    let mut sum_height = row_heights.iter().map(|v| *v as u16).sum::<u16>();
+                    let mut sum_height = row_heights.iter().sum::<u16>();
                     row = Some(row.map_or(nth_row, |row| row + nth_row + 1));
                     loop {
                         let row_height = data.row_height();
@@ -1409,13 +1409,13 @@ where
 
                         // Keep a rolling sum of the heights and drop unnecessary info.
                         // We don't need more info, and there will be a lot more otherwise.
-                        sum_height += row_height as u16;
+                        sum_height += row_height;
                         if sum_height
-                            .saturating_sub(row_heights.first().copied().unwrap_or_default() as u16)
+                            .saturating_sub(row_heights.first().copied().unwrap_or_default())
                             > state.table_area.height
                         {
                             let lost_height = row_heights.remove(0);
-                            sum_height -= lost_height as u16;
+                            sum_height -= lost_height;
                         }
 
                         if !data.nth(0) {
@@ -1483,7 +1483,7 @@ where
                 algorithm = 2;
 
                 // Read all the rest to establish the exact row-count.
-                let mut sum_height = row_heights.iter().map(|v| *v as u16).sum::<u16>();
+                let mut sum_height = row_heights.iter().sum::<u16>();
                 while data.nth(0) {
                     let row_height = data.row_height();
                     row = Some(row.map_or(0, |v| v + 1));
@@ -1492,13 +1492,12 @@ where
 
                     // Keep a rolling sum of the heights and drop unnecessary info.
                     // We don't need more info, and there will be a lot more otherwise.
-                    sum_height += row_height as u16;
-                    if sum_height
-                        .saturating_sub(row_heights.first().copied().unwrap_or_default() as u16)
+                    sum_height += row_height;
+                    if sum_height.saturating_sub(row_heights.first().copied().unwrap_or_default())
                         > state.table_area.height
                     {
                         let lost_height = row_heights.remove(0);
-                        sum_height -= lost_height as u16;
+                        sum_height -= lost_height;
                     }
                 }
 
@@ -2224,13 +2223,13 @@ impl<Selection: TableSelection> TableState<Selection> {
                 if pos >= row_heights.len() {
                     self.set_row_offset(pos)
                 } else {
-                    let mut sum_height = row_heights[pos] as u16;
+                    let mut sum_height = row_heights[pos];
                     if sum_height < self.table_area.height {
                         loop {
                             if pos < 1 {
                                 break;
                             }
-                            sum_height += row_heights[pos - 1] as u16;
+                            sum_height += row_heights[pos - 1];
                             if sum_height > self.table_area.height {
                                 break;
                             }

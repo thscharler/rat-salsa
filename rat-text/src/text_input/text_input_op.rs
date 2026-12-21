@@ -31,7 +31,7 @@ pub fn insert_str(state: &mut TextInputState, t: &str) -> bool {
             .remove_str_range(state.value.selection())
             .expect("valid_selection");
     }
-    r = r | state
+    r |= state
         .value
         .insert_str(state.value.cursor(), t)
         .expect("valid_cursor");

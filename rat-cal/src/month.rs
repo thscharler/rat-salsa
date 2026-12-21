@@ -198,7 +198,7 @@ impl<'a, Selection> Month<'a, Selection> {
     /// This supersedes show_year() and show_month() when set.
     #[inline]
     pub fn title_format(mut self, fmt: &'a str) -> Self {
-        self.title_format = Some(fmt.into());
+        self.title_format = Some(fmt);
         self
     }
 
@@ -500,7 +500,7 @@ fn render_ref<Selection: CalendarSelection>(
         Block::new().style(widget.style)
     };
     let title_format = if let Some(title_format) = widget.title_format.as_ref() {
-        title_format.as_ref()
+        title_format
     } else if !widget.hide_month && !widget.hide_year {
         " %B %Y "
     } else if !widget.hide_month {
@@ -683,11 +683,11 @@ where
         Self {
             area: self.area,
             inner: self.inner,
-            area_cal: self.area_cal.clone(),
-            area_days: self.area_days.clone(),
-            area_weeknum: self.area_weeknum.clone(),
-            area_weeks: self.area_weeks.clone(),
-            area_weeks_full: self.area_weeks_full.clone(),
+            area_cal: self.area_cal,
+            area_days: self.area_days,
+            area_weeknum: self.area_weeknum,
+            area_weeks: self.area_weeks,
+            area_weeks_full: self.area_weeks_full,
             start_date: self.start_date,
             selection: self.selection.clone(),
             container: self.container.clone(),

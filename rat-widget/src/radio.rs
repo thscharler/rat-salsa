@@ -318,7 +318,7 @@ where
     #[inline]
     pub fn style(mut self, style: impl Into<Style>) -> Self {
         let style = style.into();
-        self.style = style.clone();
+        self.style = style;
         self.block = self.block.map(|v| v.style(style));
         self
     }
@@ -657,7 +657,7 @@ where
         }
 
         if state.core.selected().is_none() {
-            let focus_area = if state.check_areas.len() > 0 {
+            let focus_area = if !state.check_areas.is_empty() {
                 union_non_empty(
                     union_all_non_empty(&state.check_areas),
                     union_all_non_empty(&state.text_areas),

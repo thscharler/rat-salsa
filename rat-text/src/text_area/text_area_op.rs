@@ -2,7 +2,6 @@ use crate::core::core_op;
 use crate::text_area::TextAreaState;
 use crate::{Cursor, TextError, TextPosition, TextRange, upos_type};
 use regex_cursor::engines::dfa::{Regex, find_iter};
-use regex_cursor::regex_automata::dfa::dense::BuildError;
 use regex_cursor::{Input, RopeyCursor};
 use std::cmp::min;
 
@@ -71,12 +70,12 @@ pub fn insert_backtab(state: &mut TextAreaState) -> bool {
 pub fn insert_str(state: &mut TextAreaState, t: &str) -> bool {
     let mut r = false;
     if state.has_selection() {
-        r = r | state
+        r |= state
             .value
             .remove_str_range(state.selection())
             .expect("valid_selection");
     }
-    r = r | state
+    r |= state
         .value
         .insert_str(state.cursor(), t)
         .expect("valid_cursor");
@@ -551,14 +550,17 @@ pub fn search(
     state: &mut TextAreaState,
     search: &str,
     match_style: usize,
-) -> Result<bool, BuildError> {
+) -> Result<bool, TextError> {
     clear_search(state, match_style);
 
     if search.is_empty() {
         return Ok(false);
     }
 
-    let re = Regex::new(search)?;
+    let re = match Regex::new(search) {
+        Ok(v) => v,
+        Err(_) => Err(TextError::InvalidSearch)?,
+    };
 
     let cursor = RopeyCursor::new(state.rope().byte_slice(..));
     let input = Input::new(cursor);

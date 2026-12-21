@@ -2053,15 +2053,15 @@ impl TextAreaState {
                 let pos_y = offset.y + scr_pos.1 as upos_type;
 
                 if scr_pos.0 < 0 {
-                    return Some(TextPosition::new(
+                    Some(TextPosition::new(
                         offset.x.saturating_add_signed(scr_pos.0 as ipos_type),
                         pos_y,
-                    ));
+                    ))
                 } else if scr_pos.0 as u16 >= self.rendered.width {
-                    return Some(TextPosition::new(
+                    Some(TextPosition::new(
                         min(offset.x + scr_pos.0 as upos_type, self.line_width(pos_y)),
                         pos_y,
-                    ));
+                    ))
                 } else {
                     let mut start_pos = TextPosition::new(0, pos_y);
                     for g in self
@@ -2127,7 +2127,7 @@ impl TextAreaState {
                     }
 
                     // beyond the last line
-                    return Some(n_start_pos);
+                    Some(n_start_pos)
                 } else {
                     let scr_pos = (max(0, scr_pos.0) as upos_type, scr_pos.1 as upos_type);
 
@@ -2171,7 +2171,7 @@ impl TextAreaState {
                     }
 
                     // beyond the last line
-                    return Some(n_start_pos);
+                    Some(n_start_pos)
                 }
             }
         }

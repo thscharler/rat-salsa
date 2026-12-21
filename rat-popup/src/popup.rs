@@ -376,11 +376,11 @@ fn clip_to_bounds(mut area: (i32, i32, i32, i32), bounds: Rect) -> (i32, i32, i3
 
     if area.0 + area.2 > bounds.0 + bounds.2 {
         let corr = (area.0 + area.2) - (bounds.0 + bounds.2);
-        area.2 = area.2 - corr;
+        area.2 -= corr;
     }
     if area.1 + area.3 > bounds.1 + bounds.3 {
         let corr = (area.1 + area.3) - (bounds.1 + bounds.3);
-        area.3 = area.3 - corr;
+        area.3 -= corr;
     }
     area
 }

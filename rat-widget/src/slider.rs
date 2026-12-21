@@ -1104,7 +1104,7 @@ where
     }
 
     /// Next value by one step.
-    #[allow(unused_comparisons)]
+    #[allow(clippy::should_implement_trait)]
     pub fn next(&mut self) -> bool {
         let old_value = self.value;
         self.value = self.value.next_step(self.step, self.range);

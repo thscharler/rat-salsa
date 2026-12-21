@@ -63,8 +63,9 @@ pub trait ListSelection {
     fn items_removed(&mut self, pos: usize, n: usize, rows: usize) {}
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Default, Clone)]
 enum ListData<'a> {
+    #[default]
     Empty,
     RowHeights(Vec<u8>),
     Plain(usize, u8),
@@ -256,12 +257,6 @@ pub struct ListState<Selection = RowSelection> {
     pub mouse: MouseFlags,
 
     pub non_exhaustive: NonExhaustive,
-}
-
-impl Default for ListData<'_> {
-    fn default() -> Self {
-        Self::Empty
-    }
 }
 
 impl<'a> ListData<'a> {
