@@ -1,3 +1,7 @@
+# 1.1.0
+
+* add LayoutOuter::center()
+
 # 1.0.0
 
 * feat: fill in gaps in the constraint definitions.

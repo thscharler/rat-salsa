@@ -59,6 +59,15 @@ impl LayoutOuter {
         self
     }
 
+    /// Center the area.
+    pub fn center(mut self) -> Self {
+        self.top = Some(Constraint::Fill(1));
+        self.bottom = Some(Constraint::Fill(1));
+        self.left = Some(Constraint::Fill(1));
+        self.right = Some(Constraint::Fill(1));
+        self
+    }
+
     /// Put at a fixed position.
     pub fn position(mut self, pos: Position) -> Self {
         self.position = Some(pos);
