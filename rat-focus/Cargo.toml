@@ -1,6 +1,6 @@
 [package]
 name = "rat-focus"
-version = "3.0.0"
+version = "3.0.1"
 edition = "2024"
 authors = ["thscharler <thscharler@gmail.com>"]
 description = "focus handling for ratatui widgets"

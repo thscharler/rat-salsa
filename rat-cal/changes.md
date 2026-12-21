@@ -1,3 +1,7 @@
+# 1.0.1
+
+* clippy
+
 # 1.0.0
 
 * moved from rat-widget

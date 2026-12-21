@@ -1,3 +1,7 @@
+# 5.0.1
+
+* clippy
+
 # 5.0.0
 
 * break: Remove the `dialog` feature and make the DialogStack

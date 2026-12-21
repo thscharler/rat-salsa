@@ -1,3 +1,7 @@
+# 2.2.1
+
+* clippy
+
 # 2.2.0
 
 * sync with rat-salsa

@@ -1,3 +1,7 @@
+# 3.0.1
+
+* clippy
+
 # 3.0.0
 
 * docs: refine the range and responsibilities of the

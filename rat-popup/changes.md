@@ -1,3 +1,7 @@
+# 3.3.1
+
+* clippy
+
 # 3.3.0
 
 * update dependencies

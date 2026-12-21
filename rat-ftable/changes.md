@@ -1,3 +1,7 @@
+# 3.0.1
+
+* clippy
+
 # 3.0.0
 
 * feat: adopt the dragging flag.

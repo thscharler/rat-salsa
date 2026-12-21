@@ -1,3 +1,7 @@
+# 4.0.2
+
+* clippy
+
 # 4.0.1
 
 * fix: Hover doesn't fully clear.
