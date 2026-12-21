@@ -12,7 +12,7 @@ use rat_widget::button::{Button, ButtonState};
 use rat_widget::event::ButtonOutcome;
 use rat_widget::layout::{LayoutOuter, simple_grid};
 use rat_widget::list::selection::RowSelection;
-use rat_widget::list::{List, ListItem, ListState};
+use rat_widget::list::{List, ListState};
 use rat_widget::msgdialog::MsgDialogState;
 use rat_widget::reloc::RelocatableState;
 use rat_widget::scrolled::Scroll;

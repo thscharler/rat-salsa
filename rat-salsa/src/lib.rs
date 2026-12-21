@@ -479,8 +479,6 @@ impl<Event, Error> Debug for SalsaAppContext<Event, Error> {
     }
 }
 
-struct Sentinel;
-
 impl<Event, Error> Default for SalsaAppContext<Event, Error>
 where
     Event: 'static,
@@ -488,7 +486,7 @@ where
 {
     fn default() -> Self {
         Self {
-            dialogs: Box::new(Sentinel),
+            dialogs: Box::new(()),
             focus: Default::default(),
             count: Default::default(),
             cursor: Default::default(),
