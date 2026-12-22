@@ -186,8 +186,6 @@ fn checkbox(th: &SalsaTheme) -> rat_widget::checkbox::CheckboxStyle {
     rat_widget::checkbox::CheckboxStyle {
         style: th.style(Style::INPUT),
         focus: Some(th.style(Style::INPUT_FOCUS)),
-        true_str: Some(Span::from(" \u{2713}")),
-        false_str: Some(Span::from(" \u{25FC}")),
         ..Default::default()
     }
 }
