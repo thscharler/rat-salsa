@@ -15,6 +15,5 @@ workspace = true
 
 [dependencies]
 log = "0.4"
-
-ratatui-core = { version = "0.1", features = ["std", "layout-cache"] }
-ratatui-crossterm = { version = "0.1" }
+ratatui-core = { workspace = true }
+ratatui-crossterm = { workspace = true }

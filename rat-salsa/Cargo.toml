@@ -25,10 +25,11 @@ dialog_widgets = ["rat-widget"]
 [dependencies]
 crossbeam = "0.8"
 log = "0.4"
-tokio = { version = "1.42", features = ["rt", "rt-multi-thread", "sync", "time"], optional = true }
+ratatui-core = { workspace = true }
+ratatui-crossterm = { workspace = true }
+ratatui-widgets = { workspace = true }
+tokio = { version = "1", features = ["rt", "rt-multi-thread", "sync", "time"], optional = true }
 try_as_traits = "0.1"
-ratatui-core = { version = "0.1", features = ["std", "layout-cache"] }
-ratatui-crossterm = { version = "0.1" }
 
 rat-event = { workspace = true }
 rat-focus = { workspace = true }
@@ -36,21 +37,20 @@ rat-widget = { workspace = true, optional = true, features = ["user_directories"
 
 [dev-dependencies]
 anyhow = "1.0"
-cli-clipboard = "0.4"
 configparser = { version = "3.1", features = ["indexmap"] }
 dirs = "7.0"
 fern = "0.7"
 rand = "0.10"
 rat-theme4 = { workspace = true }
-rat-widget = { workspace = true, features = ["user_directories", "cli-clipboard"] }
-ratatui-widgets = { version = "0.3", features = ["std", "unstable-rendered-line-info"] }
+rat-widget = { workspace = true }
+ratatui-widgets = { workspace = true }
 regex-cursor = "0.1.5"
 ropey = "1.6.1"
 sysinfo = "0.40"
 unic-ucd = "0.9"
 unicode-script = "0.5"
-unicode-segmentation = "1.11"
-unicode-width = "0.2.0"
+unicode-segmentation = { workspace = true }
+unicode-display-width = { workspace = true }
 
 [[example]]
 name = "async1"

@@ -19,12 +19,11 @@ unstable-widget-ref = []
 
 [dependencies]
 log = "0.4.25"
-unicode-segmentation = "1.11"
-unicode-display-width = "0.3"
-
-ratatui-core = { version = "0.1", features = ["std", "layout-cache"] }
-ratatui-widgets = { version = "0.3", features = ["std", "unstable-rendered-line-info"] }
-ratatui-crossterm = { version = "0.1" }
+ratatui-core = { workspace = true }
+ratatui-crossterm = { workspace = true }
+ratatui-widgets = { workspace = true }
+unicode-display-width = { workspace = true }
+unicode-segmentation = { workspace = true }
 
 rat-event = { workspace = true }
 rat-focus = { workspace = true }

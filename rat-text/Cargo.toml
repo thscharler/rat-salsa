@@ -21,22 +21,21 @@ unicode_lines = ["ropey/unicode_lines", "ropey/simd"]
 cli-clipboard = ["dep:cli-clipboard"]
 
 [dependencies]
-log = "0.4"
-ropey = { version = "1.6.1", default-features = false, features = ["simd"] }
-iset = "0.3"
-pure-rust-locales = "0.8"
-unicode-segmentation = "1.11"
-unicode-display-width = "0.3"
-chrono = { version = "0.4", features = ["unstable-locales"] }
-format_num_pattern = "1.0"
-dyn-clone = "1.0.17"
-rustc-hash = "2.1"
-regex-cursor = "0.1.5"
+chrono = { workspace = true }
 cli-clipboard = { version = "0.4", optional = true }
-
-ratatui-core = { version = "0.1", features = ["std", "layout-cache"] }
-ratatui-widgets = { version = "0.3", features = ["std", "unstable-rendered-line-info"] }
-ratatui-crossterm = { version = "0.1" }
+dyn-clone = "1.0.17"
+format_num_pattern = { workspace = true }
+iset = "0.3"
+log = "0.4"
+pure-rust-locales = { workspace = true }
+ratatui-core = { workspace = true }
+ratatui-crossterm = { workspace = true }
+ratatui-widgets = { workspace = true }
+regex-cursor = "0.1.5"
+ropey = { version = "1.6.1", default-features = false, features = ["simd"] }
+rustc-hash = "2.1"
+unicode-display-width = { workspace = true }
+unicode-segmentation = { workspace = true }
 
 rat-event = { workspace = true }
 rat-reloc = { workspace = true }
@@ -45,11 +44,10 @@ rat-focus = { workspace = true }
 rat-scrolled = { workspace = true }
 
 [dev-dependencies]
-fern = "0.7"
 anyhow = "1.0"
-lorem-rustum = "0.0.5"
+fern = "0.7"
 lipsum = "0.9.1"
-
+lorem-rustum = "0.0.5"
 rat-theme4 = { workspace = true }
 
 [[example]]

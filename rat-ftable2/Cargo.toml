@@ -12,10 +12,9 @@ exclude = [".idea/*", ".gitignore", "ftable.gif"]
 
 [dependencies]
 log = "0.4"
-
-ratatui-core = { version = "0.1", features = ["std", "layout-cache"] }
-ratatui-widgets = { version = "0.3", features = ["std", "unstable-rendered-line-info"] }
-ratatui-crossterm = { version = "0.1" }
+ratatui-core = { workspace = true }
+ratatui-crossterm = { workspace = true }
+ratatui-widgets = { workspace = true }
 
 rat-event = { workspace = true }
 rat-reloc = { workspace = true }
@@ -31,7 +30,7 @@ workspace = true
 fern = "0.7"
 rand = "0.10"
 anyhow = "1.0"
-format_num_pattern = "1.0"
-unicode-segmentation = "1.11"
+format_num_pattern = { workspace = true }
+unicode-segmentation = { workspace = true }
 
 rat-theme4 = { workspace = true }

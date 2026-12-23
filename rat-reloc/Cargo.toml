@@ -14,5 +14,5 @@ exclude = [".idea/*", ".gitignore"]
 workspace = true
 
 [dependencies]
-ratatui-core = { version = "0.1", features = ["std", "layout-cache"] }
+ratatui-core = { workspace = true }
 

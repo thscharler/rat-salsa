@@ -481,7 +481,6 @@ mod glyph_info {
     use std::marker::PhantomData;
     use unic_ucd::{CanonicalCombiningClass, Name};
     use unicode_script::UnicodeScript;
-    use unicode_width::UnicodeWidthChar;
 
     pub struct GlyphInfo<'a> {
         cc: char,
@@ -538,7 +537,10 @@ mod glyph_info {
             if let Some(name) = Name::of(self.cc) {
                 txt.push_line(format!("name {}", name));
             }
-            txt.push_line(format!("width {:?}", self.cc.width().unwrap_or_default()));
+            txt.push_line(format!(
+                "width {:?}",
+                unicode_display_width::is_double_width(self.cc),
+            ));
             txt.push_line(format!("script {:?}", self.cc.script()));
             txt.push_line(format!("script-ext {:?}", self.cc.script_extension()));
             txt.push_line(format!(
@@ -575,7 +577,6 @@ mod glyphs {
     use ratatui_crossterm::crossterm::event::Event;
     use std::marker::PhantomData;
     use unic_ucd::CanonicalCombiningClass;
-    use unicode_width::UnicodeWidthChar;
 
     const CLUSTER: u32 = 16;
 
@@ -774,14 +775,18 @@ mod glyphs {
                     cell.set_style(glyph_style);
 
                     if cc as u32 >= 32 && cc as u32 != 127 {
-                        cp_area.width = cc.width().unwrap_or(1).max(1) as u16;
+                        cp_area.width = if unicode_display_width::is_double_width(cc) {
+                            2
+                        } else {
+                            1
+                        };
 
                         tmp.clear();
                         if CanonicalCombiningClass::of(cc).is_reordered() {
                             tmp.push_str(self.combining_base);
-                        } else if cc.width() == Some(0) {
-                            // would combine with the previous cell. probably.
-                            tmp.push(' ');
+                            // } else if cc.width() == Some(0) {
+                            //     // would combine with the previous cell. probably.
+                            //     tmp.push(' ');
                         }
                         tmp.push(cc);
                         cell.set_symbol(&tmp);
@@ -792,7 +797,7 @@ mod glyphs {
 
                 // need to skip. span et al. do this automatically.
                 if let Some(cell) = buf.cell_mut((cp_area.x + 1, cp_area.y)) {
-                    cell.set_diff_option(if cc.width().unwrap_or(1) > 1 {
+                    cell.set_diff_option(if unicode_display_width::is_double_width(cc) {
                         CellDiffOption::Skip
                     } else {
                         CellDiffOption::None
