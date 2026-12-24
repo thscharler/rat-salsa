@@ -1,5 +1,5 @@
 use crate::event::ScrollOutcome;
-use crate::{Scroll, ScrollState, ScrollbarPolicy};
+use crate::{Scroll, ScrollState};
 use rat_event::{HandleEvent, MouseOnly, ct_event, event_flow};
 use rat_focus::FocusFlag;
 use ratatui_core::buffer::Buffer;
@@ -118,168 +118,90 @@ impl<'a> ScrollArea<'a> {
         vscroll_state: Option<&ScrollState>,
     ) -> (Rect, Rect, Rect) {
         let mut inner = area;
+        let h_area;
+        let v_area;
 
         if let Some(block) = self.block {
             inner = block.inner(area);
         }
 
         if let Some(hscroll) = self.h_scroll {
-            let show = match hscroll.get_policy() {
-                ScrollbarPolicy::Always => true,
-                ScrollbarPolicy::Minimize => true,
-                ScrollbarPolicy::Collapse => {
-                    if let Some(hscroll_state) = hscroll_state {
-                        hscroll_state.max_offset > 0
-                    } else {
-                        true
-                    }
-                }
-            };
-            if show {
+            if hscroll.is_showing(hscroll_state) {
                 match hscroll.get_orientation() {
-                    ScrollbarOrientation::VerticalRight => {
-                        unimplemented!(
-                            "ScrollbarOrientation::VerticalRight not supported for horizontal scrolling."
-                        );
-                    }
-                    ScrollbarOrientation::VerticalLeft => {
-                        unimplemented!(
-                            "ScrollbarOrientation::VerticalLeft not supported for horizontal scrolling."
-                        );
-                    }
                     ScrollbarOrientation::HorizontalBottom => {
                         if inner.bottom() == area.bottom() {
                             inner.height = inner.height.saturating_sub(1);
                         }
+                        h_area = Rect::new(
+                            inner.x + hscroll.get_start_margin(),
+                            area.bottom().saturating_sub(1),
+                            inner.width.saturating_sub(
+                                hscroll.get_start_margin() + hscroll.get_end_margin(),
+                            ),
+                            if area.height > 0 { 1 } else { 0 },
+                        );
                     }
                     ScrollbarOrientation::HorizontalTop => {
                         if inner.top() == area.top() {
                             inner.y += 1;
                             inner.height = inner.height.saturating_sub(1);
                         }
+                        h_area = Rect::new(
+                            inner.x + hscroll.get_start_margin(),
+                            area.y,
+                            inner.width.saturating_sub(
+                                hscroll.get_start_margin() + hscroll.get_end_margin(),
+                            ),
+                            if area.height > 0 { 1 } else { 0 },
+                        );
                     }
+                    _ => unimplemented!("invalid orientation"),
                 }
+            } else {
+                h_area = Rect::new(area.x, area.y, 0, 0);
             }
+        } else {
+            h_area = Rect::new(area.x, area.y, 0, 0);
         }
 
         if let Some(vscroll) = self.v_scroll {
-            let show = match vscroll.get_policy() {
-                ScrollbarPolicy::Always => true,
-                ScrollbarPolicy::Minimize => true,
-                ScrollbarPolicy::Collapse => {
-                    if let Some(vscroll_state) = vscroll_state {
-                        vscroll_state.max_offset > 0
-                    } else {
-                        true
-                    }
-                }
-            };
-            if show {
+            if vscroll.is_showing(vscroll_state) {
                 match vscroll.get_orientation() {
                     ScrollbarOrientation::VerticalRight => {
                         if inner.right() == area.right() {
                             inner.width = inner.width.saturating_sub(1);
                         }
+                        v_area = Rect::new(
+                            area.right().saturating_sub(1),
+                            inner.y + vscroll.get_start_margin(),
+                            if area.width > 0 { 1 } else { 0 },
+                            inner.height.saturating_sub(
+                                vscroll.get_start_margin() + vscroll.get_end_margin(),
+                            ),
+                        );
                     }
                     ScrollbarOrientation::VerticalLeft => {
                         if inner.left() == area.left() {
                             inner.x += 1;
                             inner.width = inner.width.saturating_sub(1);
                         }
-                    }
-                    ScrollbarOrientation::HorizontalBottom => {
-                        unimplemented!(
-                            "ScrollbarOrientation::HorizontalBottom not supported for vertical scrolling."
+                        v_area = Rect::new(
+                            area.x,
+                            inner.y + vscroll.get_start_margin(),
+                            if area.width > 0 { 1 } else { 0 },
+                            inner.height.saturating_sub(
+                                vscroll.get_start_margin() + vscroll.get_end_margin(),
+                            ),
                         );
                     }
-                    ScrollbarOrientation::HorizontalTop => {
-                        unimplemented!(
-                            "ScrollbarOrientation::HorizontalTop not supported for vertical scrolling."
-                        );
-                    }
+                    _ => unimplemented!("invalid orientation"),
                 }
+            } else {
+                v_area = Rect::new(area.x, area.y, 0, 0);
             }
+        } else {
+            v_area = Rect::new(area.x, area.y, 0, 0);
         }
-
-        // horizontal
-        let h_area = if let Some(hscroll) = self.h_scroll {
-            let show = match hscroll.get_policy() {
-                ScrollbarPolicy::Always => true,
-                ScrollbarPolicy::Minimize => true,
-                ScrollbarPolicy::Collapse => {
-                    if let Some(hscroll_state) = hscroll_state {
-                        hscroll_state.max_offset > 0
-                    } else {
-                        true
-                    }
-                }
-            };
-            if show {
-                match hscroll.get_orientation() {
-                    ScrollbarOrientation::HorizontalBottom => Rect::new(
-                        inner.x + hscroll.get_start_margin(),
-                        area.bottom().saturating_sub(1),
-                        inner
-                            .width
-                            .saturating_sub(hscroll.get_start_margin() + hscroll.get_end_margin()),
-                        if area.height > 0 { 1 } else { 0 },
-                    ),
-                    ScrollbarOrientation::HorizontalTop => Rect::new(
-                        inner.x + hscroll.get_start_margin(),
-                        area.y,
-                        inner
-                            .width
-                            .saturating_sub(hscroll.get_start_margin() + hscroll.get_end_margin()),
-                        if area.height > 0 { 1 } else { 0 },
-                    ),
-                    _ => unreachable!(),
-                }
-            } else {
-                Rect::new(area.x, area.y, 0, 0)
-            }
-        } else {
-            Rect::new(area.x, area.y, 0, 0)
-        };
-
-        // vertical
-        let v_area = if let Some(vscroll) = self.v_scroll {
-            let show = match vscroll.get_policy() {
-                ScrollbarPolicy::Always => true,
-                ScrollbarPolicy::Minimize => true,
-                ScrollbarPolicy::Collapse => {
-                    if let Some(vscroll_state) = vscroll_state {
-                        vscroll_state.max_offset > 0
-                    } else {
-                        true
-                    }
-                }
-            };
-            if show {
-                match vscroll.get_orientation() {
-                    ScrollbarOrientation::VerticalRight => Rect::new(
-                        area.right().saturating_sub(1),
-                        inner.y + vscroll.get_start_margin(),
-                        if area.width > 0 { 1 } else { 0 },
-                        inner
-                            .height
-                            .saturating_sub(vscroll.get_start_margin() + vscroll.get_end_margin()),
-                    ),
-                    ScrollbarOrientation::VerticalLeft => Rect::new(
-                        area.x,
-                        inner.y + vscroll.get_start_margin(),
-                        if area.width > 0 { 1 } else { 0 },
-                        inner
-                            .height
-                            .saturating_sub(vscroll.get_start_margin() + vscroll.get_end_margin()),
-                    ),
-                    _ => unreachable!(),
-                }
-            } else {
-                Rect::new(area.x, area.y, 0, 0)
-            }
-        } else {
-            Rect::new(area.x, area.y, 0, 0)
-        };
 
         (inner, h_area, v_area)
     }

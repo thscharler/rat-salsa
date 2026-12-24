@@ -465,6 +465,21 @@ impl<'a> Scroll<'a> {
             ScrollbarOrientation::HorizontalTop => Padding::new(0, 0, 1, 0),
         }
     }
+
+    /// Is the scrollbar showing.
+    pub fn is_showing(&self, state: Option<&ScrollState>) -> bool {
+        match self.policy {
+            ScrollbarPolicy::Always => true,
+            ScrollbarPolicy::Minimize => true,
+            ScrollbarPolicy::Collapse => {
+                if let Some(state) = state {
+                    state.is_showing()
+                } else {
+                    false
+                }
+            }
+        }
+    }
 }
 
 impl<'a> Scroll<'a> {
@@ -614,6 +629,12 @@ impl ScrollState {
     #[inline]
     pub fn is_horizontal(&self) -> bool {
         self.orientation.is_horizontal()
+    }
+
+    /// Is this scrollbar showing with [ScrollbarPolicy::Collapse]?
+    #[inline]
+    pub fn is_showing(&self) -> bool {
+        self.max_offset > 0
     }
 
     /// Resets the offset to 0.
