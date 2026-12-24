@@ -76,9 +76,9 @@ pub mod text {
     pub use rat_text::cursor;
     pub use rat_text::undo_buffer;
     pub use rat_text::{
-        Cursor, Grapheme, HasScreenCursor, Locale, TextError, TextFocusGained, TextFocusLost,
-        TextPosition, TextRange, TextStyle, TextTab, impl_screen_cursor, ipos_type, screen_cursor,
-        upos_type,
+        Cursor, Grapheme, HasScreenCursor, Locale, STYLE_SELECT, TextError, TextFocusGained,
+        TextFocusLost, TextPosition, TextRange, TextStyle, TextTab, impl_screen_cursor, ipos_type,
+        screen_cursor, upos_type,
     };
 }
 
