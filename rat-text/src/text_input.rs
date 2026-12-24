@@ -24,8 +24,8 @@ use crate::text_core::WrapBounds;
 use crate::text_store::TextStore;
 use crate::undo_buffer::{UndoBuffer, UndoEntry, UndoVec};
 use crate::{
-    HasScreenCursor, TextError, TextFocusGained, TextFocusLost, TextPosition, TextRange, TextStyle,
-    ipos_type, upos_type,
+    HasScreenCursor, STYLE_SELECT, TextError, TextFocusGained, TextFocusLost, TextPosition,
+    TextRange, TextStyle, ipos_type, upos_type,
 };
 use rat_event::util::MouseFlags;
 use rat_event::{HandleEvent, MouseOnly, Regular, ct_event};
@@ -207,6 +207,10 @@ impl<'a> TextInput<'a> {
     ///
     /// Use [add_style](TextInputState::add_style) to refer a text range to
     /// one of these styles.
+    ///
+    /// __Note__
+    ///
+    /// Reserved style indexes: `0x1_0000_0000..=0x1_0000_00FF`.
     pub fn text_style_idx(mut self, idx: usize, style: Style) -> Self {
         self.text_style.insert(idx, style);
         self
@@ -227,6 +231,10 @@ impl<'a> TextInput<'a> {
     ///
     /// Use [add_style](TextInputState::add_style) to refer a text range to
     /// one of these styles.
+    ///
+    /// __Note__
+    ///
+    /// Reserved style indexes: `0x1_0000_0000..=0x1_0000_00FF`.
     pub fn text_style_map<T: Into<Style>>(mut self, styles: HashMap<usize, T>) -> Self {
         for (i, s) in styles.into_iter() {
             self.text_style.insert(i, s.into());
@@ -414,7 +422,9 @@ fn render_ref(widget: &TextInput<'_>, area: Rect, buf: &mut Buffer, state: &mut 
                     .value
                     .styles_at_page(g.text_bytes().start, show_range.clone(), &mut styles);
                 for style_nr in &styles {
-                    if let Some(s) = widget.text_style.get(style_nr) {
+                    if *style_nr == STYLE_SELECT {
+                        style = select_style;
+                    } else if let Some(s) = widget.text_style.get(style_nr) {
                         style = style.patch(*s);
                     }
                 }
@@ -461,7 +471,9 @@ fn render_ref(widget: &TextInput<'_>, area: Rect, buf: &mut Buffer, state: &mut 
                     .value
                     .styles_at_page(g.text_bytes().start, show_range.clone(), &mut styles);
                 for style_nr in &styles {
-                    if let Some(s) = widget.text_style.get(style_nr) {
+                    if *style_nr == STYLE_SELECT {
+                        style = select_style;
+                    } else if let Some(s) = widget.text_style.get(style_nr) {
                         style = style.patch(*s);
                     }
                 }

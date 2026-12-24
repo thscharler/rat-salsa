@@ -13,7 +13,10 @@ use crate::text_core::{TextCore, WrapBounds};
 use crate::text_store::TextStore;
 use crate::text_store::text_rope::TextRope;
 use crate::undo_buffer::{UndoBuffer, UndoEntry, UndoVec};
-use crate::{HasScreenCursor, TextError, TextPosition, TextRange, TextStyle, ipos_type, upos_type};
+use crate::{
+    HasScreenCursor, STYLE_SELECT, TextError, TextPosition, TextRange, TextStyle, ipos_type,
+    upos_type,
+};
 use rat_event::util::MouseFlags;
 use rat_event::{HandleEvent, MouseOnly, Regular, ct_event};
 use rat_focus::{FocusBuilder, FocusFlag, HasFocus, Navigation};
@@ -294,6 +297,10 @@ impl<'a> TextArea<'a> {
     ///
     /// Use [add_style](TextAreaState::add_style) to refer a text range to
     /// one of these styles.
+    ///
+    /// __Note__
+    ///
+    /// Reserved style indexes: `0x1_0000_0000..=0x1_0000_00FF`.
     pub fn text_style_idx(mut self, idx: usize, style: Style) -> Self {
         self.text_style.insert(idx, style);
         self
@@ -314,6 +321,10 @@ impl<'a> TextArea<'a> {
     ///
     /// Use [add_style](TextAreaState::add_style) to refer a text range to
     /// one of these styles.
+    ///
+    /// __Note__
+    ///
+    /// Reserved style indexes: `0x1_0000_0000..=0x1_0000_00FF`.
     pub fn text_style_map<T: Into<Style>>(mut self, styles: HashMap<usize, T>) -> Self {
         for (i, s) in styles.into_iter() {
             self.text_style.insert(i, s.into());
@@ -550,7 +561,9 @@ fn render_text_area(
                 .value
                 .styles_at_page(g.text_bytes().start, page_bytes.clone(), &mut styles);
             for style_nr in &styles {
-                if let Some(s) = widget.text_style.get(style_nr) {
+                if *style_nr == STYLE_SELECT {
+                    style = select_style;
+                } else if let Some(s) = widget.text_style.get(style_nr) {
                     style = style.patch(*s);
                 }
             }

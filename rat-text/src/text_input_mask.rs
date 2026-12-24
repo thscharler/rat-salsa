@@ -87,8 +87,8 @@ use crate::text_input_mask::masked_graphemes::MaskedGraphemes;
 use crate::text_store::TextStore;
 use crate::undo_buffer::{UndoBuffer, UndoEntry, UndoVec};
 use crate::{
-    Grapheme, HasScreenCursor, TextError, TextFocusGained, TextFocusLost, TextPosition, TextRange,
-    TextStyle, TextTab, ipos_type, upos_type,
+    Grapheme, HasScreenCursor, STYLE_SELECT, TextError, TextFocusGained, TextFocusLost,
+    TextPosition, TextRange, TextStyle, TextTab, ipos_type, upos_type,
 };
 use format_num_pattern::NumberSymbols;
 use rat_event::util::MouseFlags;
@@ -293,6 +293,10 @@ impl<'a> MaskedInput<'a> {
     ///
     /// Use [add_style](MaskedInputState::add_style) to refer a text range to
     /// one of these styles.
+    ///
+    /// __Note__
+    ///
+    /// Reserved style indexes: `0x1_0000_0000..=0x1_0000_00FF`.
     pub fn text_style_idx(mut self, idx: usize, style: Style) -> Self {
         self.text_style.insert(idx, style);
         self
@@ -313,6 +317,10 @@ impl<'a> MaskedInput<'a> {
     ///
     /// Use [add_style](MaskedInputState::add_style) to refer a text range to
     /// one of these styles.
+    ///
+    /// __Note__
+    ///
+    /// Reserved style indexes: `0x1_0000_0000..=0x1_0000_00FF`.
     pub fn text_style_map<T: Into<Style>>(mut self, styles: HashMap<usize, T>) -> Self {
         for (i, s) in styles.into_iter() {
             self.text_style.insert(i, s.into());
@@ -493,7 +501,9 @@ fn render_ref(
                 .value
                 .styles_at_page(g.text_bytes().start, show_range.clone(), &mut styles);
             for style_nr in &styles {
-                if let Some(s) = widget.text_style.get(style_nr) {
+                if *style_nr == STYLE_SELECT {
+                    style = select_style;
+                } else if let Some(s) = widget.text_style.get(style_nr) {
                     style = style.patch(*s);
                 }
             }

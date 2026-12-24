@@ -32,6 +32,17 @@ use rat_scrolled::ScrollStyle;
 use ratatui_core::style::Style;
 use ratatui_widgets::block::Block;
 
+/// Style index for the Select/Focus style.
+///
+/// This is set during rendering to the select-style or the
+/// focus-style from theming. Can be used to highlight
+/// text-ranges with the same logic switch.
+///
+/// __Note__
+///
+/// One of the reserved style indexes `0x1_0000_0000..=0x1_0000_00FF`.
+pub const STYLE_SELECT: usize = 0x1_0000_0000;
+
 pub mod event {
     //!
     //! Event-handler traits and Keybindings.
