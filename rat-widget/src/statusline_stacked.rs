@@ -48,6 +48,7 @@ use ratatui_core::style::Style;
 use ratatui_core::text::Line;
 use ratatui_core::widgets::Widget;
 use std::marker::PhantomData;
+use std::rc::Rc;
 
 /// Block cut at the diagonal.
 pub const SLANT_TL_BR: &str = "\u{e0b8}";
@@ -115,10 +116,9 @@ impl<'a> StatusLineStacked<'a> {
         self.end.push(text.into());
         self
     }
-}
 
-impl<'a> Widget for StatusLineStacked<'a> {
-    fn render(self, area: Rect, buf: &mut Buffer) {
+    /// Get the layout for all the status-line items.
+    pub fn layout(&self, area: Rect) -> Rc<[Rect]> {
         let mut constraints = Vec::new();
         for item in self.start.iter() {
             constraints.push(Constraint::Length(item.width() as u16))
@@ -128,11 +128,17 @@ impl<'a> Widget for StatusLineStacked<'a> {
             constraints.push(Constraint::Length(item.width() as u16))
         }
 
-        buf.set_style(area, self.style);
-
-        let layout = Layout::horizontal(constraints)
+        Layout::horizontal(constraints)
             .margin(self.margin)
-            .split(area);
+            .split(area)
+    }
+}
+
+impl<'a> Widget for StatusLineStacked<'a> {
+    fn render(self, area: Rect, buf: &mut Buffer) {
+        let layout = self.layout(area);
+
+        buf.set_style(area, self.style);
 
         let mut idx = 0;
         for item in self.start.iter() {
