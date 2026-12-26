@@ -1002,7 +1002,8 @@ impl TextAreaState {
         self.value.remove_style(range, style);
     }
 
-    /// Remove all ranges for the given style.
+    /// Remove all ranges for the given style without
+    /// possibly adding the fact to undo.
     #[inline]
     pub fn remove_style_fully(&mut self, style: usize) {
         self.value.remove_style_fully(style);
