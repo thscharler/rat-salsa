@@ -8,6 +8,7 @@ pub mod clipboard;
 pub mod cursor;
 pub mod date_input;
 pub mod line_number;
+pub mod line_number2;
 pub mod number_input;
 pub mod text_area;
 pub mod text_input;
@@ -22,6 +23,7 @@ mod grapheme;
 mod range_map;
 mod text_core;
 mod text_store;
+mod util;
 
 pub use grapheme::Grapheme;
 
