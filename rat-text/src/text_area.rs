@@ -728,6 +728,7 @@ impl TextAreaState {
     #[inline]
     pub fn set_tab_width(&mut self, tabs: u32) {
         self.tab_width = tabs;
+        self.value.cache().validate_byte_pos(Some(0));
     }
 
     /// Tab-width
