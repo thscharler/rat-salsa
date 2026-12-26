@@ -6,8 +6,8 @@ use crate::text_samples::{
 use log::debug;
 use rat_theme4::palette::Colors;
 use rat_theme4::{StyleName, WidgetStyle};
-use rat_vim2::vi_status::VIStatus;
-use rat_vim2::{STYLE_FIND, STYLE_MATCHES, VI};
+use rat_vim::vi_status::VIStatus;
+use rat_vim::{STYLE_FIND, STYLE_MATCHES, VI};
 use rat_widget::event::{HandleEvent, Outcome, Regular, ct_event, event_flow};
 use rat_widget::focus::FocusBuilder;
 use rat_widget::line_number::{LineNumberState, LineNumbers};
