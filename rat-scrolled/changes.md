@@ -1,3 +1,8 @@
+# 2.3.0
+
+* feat: add Scroll::is_showing() and ScrollState::is_showing()
+* refactor: simplify ScrollArea::layout()
+
 # 2.2.0
 
 * feat: add a FocusFlag to ScrollAreaState. This allows it to set the

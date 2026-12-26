@@ -1,3 +1,13 @@
+# 4.0.3
+
+* feat: Add STYLE_SELECT constant.
+  You can set this style for a text-range, and it will be colored
+  the same way as a selection. depending on focus state.
+
+* fix: set_tab_width needs to invalidate the cache.
+* fix: scrolling with TextWrap enabled doesn't work properly
+  => A change of the sub_row_offset needs to indicate a change too.
+
 # 4.0.2
 
 * feat: Ctrl+D clears a TextInput or MaskedInput, until now this

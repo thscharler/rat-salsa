@@ -45,10 +45,10 @@ rat-menu = { path = "rat-menu", version = "4.0" }
 rat-popup = { path = "rat-popup", version = "3.3" }
 rat-reloc = { path = "rat-reloc", version = "2.0" }
 rat-salsa = { path = "rat-salsa", version = "5.0" }
-rat-scrolled = { path = "rat-scrolled", version = "2.2" }
+rat-scrolled = { path = "rat-scrolled", version = "2.3" }
 rat-text = { path = "rat-text", version = "4.0" }
 rat-theme4 = { path = "rat-theme4", version = "5.0" }
-rat-widget = { path = "rat-widget", version = "4.0" }
+rat-widget = { path = "rat-widget", version = "4.1" }
 rat-widget-extra = { path = "rat-widget-extra", version = "2.2" }
 
 [workspace.lints.clippy]
