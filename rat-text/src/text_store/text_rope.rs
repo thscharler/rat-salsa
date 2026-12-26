@@ -190,7 +190,9 @@ impl TextStore for TextRope {
     /// Line ending.
     #[inline]
     fn set_newline(&mut self, newline: &str) {
-        self.newline = newline.into();
+        if self.newline != newline {
+            self.newline = newline.into();
+        }
     }
 
     #[inline]
