@@ -104,9 +104,10 @@ pub struct TextAreaState {
     /// Area inside a possible block.
     /// __read only__ renewed with each render.
     pub inner: Rect,
-    /// Rendered dimension. This may differ from (inner.width, inner.height)
-    /// if the text area has been relocated/clipped. This holds the
-    /// original rendered dimension before any relocation/clipping.
+    /// Rendered dimension.
+    /// This may differ from `(inner.width, inner.height)`.
+    /// This holds the original rendered dimension before any
+    /// relocation/clipping.
     /// __read only__ renewed with each render.
     pub rendered: Size,
     /// Cursor position on the screen.
@@ -162,7 +163,7 @@ pub struct TextAreaState {
     /// tab-width
     /// __read only__
     pub tab_width: u32,
-    /// expand tabs
+    /// expand tabs on insert. doesn't change existing ones.
     /// __read only__
     pub expand_tabs: bool,
 
@@ -698,7 +699,9 @@ impl TextAreaState {
     /// Sets the line ending used for insert.
     /// There is no auto-detection or conversion done for set_value().
     ///
-    /// Caution: If this doesn't match the line ending used in the value, you
+    /// __Caution__
+    ///
+    /// If this doesn't match the line ending used in the value, you
     /// will get a value with mixed line endings.
     #[inline]
     pub fn set_newline(&mut self, br: impl Into<String>) {
@@ -737,13 +740,15 @@ impl TextAreaState {
         self.tab_width
     }
 
-    /// Expand tabs to spaces. Only for new inputs.
+    /// Expand tabs to spaces for new inserts.
+    /// Doesn't change existing ones.
     #[inline]
     pub fn set_expand_tabs(&mut self, expand: bool) {
         self.expand_tabs = expand;
     }
 
-    /// Expand tabs to spaces. Only for new inputs.
+    /// Expand tabs to spaces for new inserts.
+    /// Doesn't change existing ones.
     #[inline]
     pub fn expand_tabs(&self) -> bool {
         self.expand_tabs
@@ -1114,9 +1119,17 @@ impl TextAreaState {
     /// You probably don't want to set this value. Use set_cursor()
     /// instead, it will automatically scroll to make the cursor visible.
     ///
-    /// If you really want, pos_to_line_start() can help to find the
+    /// __Note__
+    ///
+    /// If you really want, [pos_to_line_start] can help to find the
     /// start-position of a visual row. The x-value of the returned
     /// TextPosition is a valid value for this function.
+    ///
+    /// __Note__
+    ///
+    /// [relative_screen_to_pos] and [pos_to_relative_screen] will
+    /// map between rendered positions and a TextPosition, even outside
+    /// the currentlly visible widget bounds.
     ///
     pub fn set_sub_row_offset(&mut self, sub_row_offset: upos_type) -> bool {
         self.scroll_to_cursor.set(false);

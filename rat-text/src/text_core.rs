@@ -740,9 +740,9 @@ impl<Store: TextStore + Default> TextCore<Store> {
 
 impl<Store: TextStore + Default> TextCore<Store> {
     /// Minimum byte position that has been changed
-    /// since the last call of min_changed().
+    /// since the last call.
     ///
-    /// Can be used to invalidate caches.
+    /// Used to invalidate the cache.
     pub(crate) fn cache_validity(&self) -> Option<usize> {
         self.text.cache_validity()
     }
