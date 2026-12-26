@@ -20,16 +20,17 @@ This implements VIM style editing for a
 It needs some extra state stored in a `VI` struct.
 
 ```rust
- # use rat_vim2::VI;
+# use rat_vim::VI;
 # use rat_widget::textarea::TextAreaState;
 # use rat_widget::event::HandleEvent;
 
 # let event = ratatui_crossterm::crossterm::event::Event::FocusGained;
+# let event = & event;
 
 let mut state = TextAreaState::default ();
 let mut vi = VI::default ();
 
-state.handle(event, & mut VI) ?;
+state.handle(event, & mut vi).expect("fine");
 ```
 
 [refRatSalsa]: https://docs.rs/rat-salsa/latest/rat_salsa/

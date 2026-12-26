@@ -17,6 +17,7 @@ members = [
     "rat-scrolled",
     "rat-text",
     "rat-theme4",
+    "rat-vim",
     "rat-widget",
     "rat-widget-extra",
 ]
