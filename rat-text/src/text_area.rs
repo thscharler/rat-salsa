@@ -2485,9 +2485,11 @@ impl TextAreaState {
     ///
     /// `true` if the offset changed at all.
     pub fn set_vertical_offset(&mut self, row_offset: upos_type) -> bool {
+        let mut r = false;
         self.scroll_to_cursor.set(false);
-        self.sub_row_offset = 0;
-        self.vscroll.set_offset(row_offset as usize)
+        r |= self.set_sub_row_offset(0);
+        r |= self.vscroll.set_offset(row_offset as usize);
+        r
     }
 
     /// Change the horizontal offset.
@@ -2659,12 +2661,12 @@ impl TextAreaState {
     ///
     /// `true` if the offset changes.
     pub fn scroll_up(&mut self, delta: upos_type) -> bool {
+        let mut r = false;
         if let Some(pos) = self.relative_screen_to_pos((0, -(delta as i16))) {
-            self.sub_row_offset = pos.x;
-            self.vscroll.set_offset(pos.y as usize)
-        } else {
-            false
+            r |= self.set_sub_row_offset(pos.x);
+            r |= self.vscroll.set_offset(pos.y as usize);
         }
+        r
     }
 
     /// Scroll down by `delta` rows.
@@ -2673,12 +2675,12 @@ impl TextAreaState {
     ///
     /// `true` if the offset changes.
     pub fn scroll_down(&mut self, delta: upos_type) -> bool {
+        let mut r = false;
         if let Some(pos) = self.relative_screen_to_pos((0, delta as i16)) {
-            self.sub_row_offset = pos.x;
-            self.vscroll.set_offset(pos.y as usize)
-        } else {
-            false
+            r |= self.set_sub_row_offset(pos.x);
+            r |= self.vscroll.set_offset(pos.y as usize);
         }
+        r
     }
 
     /// Scroll left by `delta` columns.
@@ -2693,8 +2695,12 @@ impl TextAreaState {
     ///
     /// Does nothing if text-wrapping is active.
     pub fn scroll_left(&mut self, delta: upos_type) -> bool {
-        self.hscroll
-            .set_offset(self.hscroll.offset.saturating_add(delta as usize))
+        if self.text_wrap == TextWrap::Shift {
+            self.hscroll
+                .set_offset(self.hscroll.offset.saturating_add(delta as usize))
+        } else {
+            false
+        }
     }
 
     /// Scroll right by `delta` columns.
@@ -2709,8 +2715,12 @@ impl TextAreaState {
     ///
     /// Does nothing if text-wrapping is active.
     pub fn scroll_right(&mut self, delta: upos_type) -> bool {
-        self.hscroll
-            .set_offset(self.hscroll.offset.saturating_sub(delta as usize))
+        if self.text_wrap == TextWrap::Shift {
+            self.hscroll
+                .set_offset(self.hscroll.offset.saturating_sub(delta as usize))
+        } else {
+            false
+        }
     }
 }
 
