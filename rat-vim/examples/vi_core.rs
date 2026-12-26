@@ -10,7 +10,7 @@ use rat_vim::vi_status::VIStatus;
 use rat_vim::{STYLE_FIND, STYLE_MATCHES, VI};
 use rat_widget::event::{HandleEvent, Outcome, Regular, ct_event, event_flow};
 use rat_widget::focus::FocusBuilder;
-use rat_widget::line_number::{LineNumberState, LineNumbers};
+use rat_widget::line_number2::LineNumbers2;
 use rat_widget::list::{List, ListState, ListStyle};
 use rat_widget::scrolled::{Scroll, ScrollbarPolicy};
 use rat_widget::text::{HasScreenCursor, TextPosition, upos_type};
@@ -41,7 +41,6 @@ fn main() -> Result<(), anyhow::Error> {
         relative_line_nr: false,
         textarea_vim: Default::default(),
         textarea: Default::default(),
-        line_numbers: Default::default(),
         list: Default::default(),
         render_dur: Default::default(),
         event_dur: Default::default(),
@@ -70,7 +69,6 @@ struct State {
     pub relative_line_nr: bool,
     pub textarea_vim: VI,
     pub textarea: TextAreaState,
-    pub line_numbers: LineNumberState,
 
     pub list: ListState,
 
@@ -94,19 +92,21 @@ fn render(
     ])
     .split(area);
 
-    let line_number_width = if state.line_nr {
-        LineNumbers::width_for(state.textarea.vertical_offset(), 0, (0, 1), 0)
-    } else {
-        1
-    };
-
     let l_hori = Layout::horizontal([
         Constraint::Length(0),
-        Constraint::Length(line_number_width),
         Constraint::Fill(1),
         Constraint::Length(35),
     ])
     .split(l_vert[1]);
+
+    let mut linenr = LineNumbers2::new()
+        .margin((0, 1))
+        .style(ctx.theme.style(Style::CONTAINER_BASE))
+        .relative(state.relative_line_nr);
+    let (linenr_area, mut text_area) = linenr.layout(l_hori[1], &state.textarea);
+    if !state.line_nr {
+        text_area = l_hori[1];
+    }
 
     let textarea = TextArea::new()
         .vscroll(Scroll::new().scroll_by(1).policy(ScrollbarPolicy::Always))
@@ -132,8 +132,10 @@ fn render(
                 .normal_contrast(ctx.theme.p.color(Colors::Green, 1)),
         );
     let t = SystemTime::now();
-    textarea.render(l_hori[2], buf, &mut state.textarea);
+    textarea.render(text_area, buf, &mut state.textarea);
     state.render_dur = t.elapsed().expect("timinig");
+
+    linenr.render(linenr_area, buf, &mut state.textarea);
 
     let mut status_area = l_hori[1].union(l_hori[2]);
     status_area.y = l_vert[2].y;
@@ -162,20 +164,6 @@ fn render(
             buf,
             &mut (&mut state.textarea, &mut state.textarea_vim),
         );
-
-    if state.line_nr {
-        let mut l_line = l_hori[1];
-        // no autocorrection for hidden scrollbar.
-        if state.textarea.hscroll.is_showing() {
-            l_line.height -= 1;
-        }
-        LineNumbers::new()
-            .margin((0, 1))
-            .style(ctx.theme.style(Style::CONTAINER_BASE))
-            .with_textarea(&state.textarea)
-            .relative(state.relative_line_nr)
-            .render(l_line, buf, &mut state.line_numbers);
-    }
 
     let mut list_style: ListStyle = ctx.theme.style(WidgetStyle::LIST);
     list_style.style = revert_style(list_style.style);
@@ -273,7 +261,7 @@ fn render(
     .block(Block::new().padding(Padding::new(1, 0, 0, 0)))
     .scroll(Scroll::new())
     .styles(list_style)
-    .render(l_hori[3], buf, &mut state.list);
+    .render(l_hori[2], buf, &mut state.list);
 
     fill_buf_area(
         buf,
