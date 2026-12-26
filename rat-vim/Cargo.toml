@@ -1,0 +1,35 @@
+[package]
+name = "rat-vim"
+version = "0.2.0"
+edition = "2024"
+authors = ["thscharler <thscharler@gmail.com>"]
+description = "ratatui text input widgets"
+license = "MIT/Apache-2.0"
+repository = "https://github.com/thscharler/rat-salsa"
+readme = "readme.md"
+keywords = ["tui", "textarea", "editor", "input", "ratatui"]
+categories = ["command-line-interface"]
+exclude = [".idea/*", ".gitignore"]
+
+[dependencies]
+log = "0.4"
+ropey = "1.6.1"
+unicode-segmentation = { workspace = true }
+regex-cursor = "0.1.5"
+
+ratatui-core = { workspace = true }
+ratatui-widgets = { workspace = true }
+ratatui-crossterm = { workspace = true }
+
+rat-widget = { workspace = true }
+
+[dev-dependencies]
+fern = "0.7"
+anyhow = "1.0"
+lorem-rustum = "0.0.5"
+lipsum = "0.9.1"
+rat-theme4 = { workspace = true }
+rat-widget = { workspace = true, features = ["cli-clipboard"] }
+
+[lints]
+workspace = true

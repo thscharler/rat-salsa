@@ -12,11 +12,12 @@ rat-markdown: 0.9.0
 rat-menu: 4.0.0
 rat-popup: 3.3.1
 rat-reloc: 2.0.4
+rat-salsa-wgpu: 2.0.1
 rat-salsa: 5.0.1
 rat-scrolled: 2.2.0 -> 2.3.0
 rat-text: 4.0.1 -> 4.0.3
 rat-theme4: 5.0.2
+rat-vim: 0.2.0
+rat-wgpu: 1.0.8
 rat-widget-extra: 2.1.0
 rat-widget: 4.0.2 -> 4.1.0
-rat-salsa-wgpu: 2.0.1
-rat-wgpu: 1.0.8

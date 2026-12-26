@@ -10,10 +10,12 @@ cargo publish -p rat-popup
 cargo publish -p rat-cal
 cargo publish -p rat-menu
 cargo publish -p rat-text
-cargo publish -p rat-markdown
 cargo publish -p rat-ftable
 cargo publish -p rat-ftable2
 cargo publish -p rat-layout
+
+cargo publish -p rat-markdown
+cargo publish -p rat-vim
 
 cargo publish -p rat-widget
 cargo publish -p rat-widget-extra
