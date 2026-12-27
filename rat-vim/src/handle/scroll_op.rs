@@ -1,14 +1,6 @@
 use crate::VI;
 use rat_widget::textarea::TextAreaState;
 
-/// Scroll to the current match.
-pub fn scroll_to_search_idx(state: &mut TextAreaState, vi: &mut VI) {
-    if let Some(idx) = vi.matches.idx {
-        let pos = state.byte_pos(vi.matches.list[idx].0.start);
-        state.scroll_to_pos(pos);
-    }
-}
-
 /// Scroll the cursor line to the middle.
 pub fn scroll_cursor_to_middle(state: &mut TextAreaState) -> bool {
     let c = state.cursor();

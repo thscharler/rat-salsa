@@ -440,17 +440,21 @@ fn execute_preliminary_normal(
         | Vim::Delete(mul, Motion::SearchForward(s))
         | Vim::Move(mul, Motion::SearchForward(s))
         | Vim::Yank(mul, _, Motion::SearchForward(s)) => {
-            search_fwd(*mul, s, true, state, vi)?;
-            scroll_to_search_idx(state, vi);
-            TextOutcome::Changed
+            if search_fwd_preview(*mul, s, true, state, vi)? {
+                TextOutcome::Changed
+            } else {
+                TextOutcome::Unchanged
+            }
         }
         Vim::Change(mul, Motion::SearchBack(s))
         | Vim::Delete(mul, Motion::SearchBack(s))
         | Vim::Move(mul, Motion::SearchBack(s))
         | Vim::Yank(mul, _, Motion::SearchBack(s)) => {
-            search_back(*mul, s, true, state, vi)?;
-            scroll_to_search_idx(state, vi);
-            TextOutcome::Changed
+            if search_back_preview(*mul, s, true, state, vi)? {
+                TextOutcome::Changed
+            } else {
+                TextOutcome::Unchanged
+            }
         }
         _ => return Err(VimError::InvalidCommand),
     };
@@ -846,17 +850,21 @@ fn execute_preliminary_visual(
         | Vim::Delete(mul, Motion::SearchForward(s))
         | Vim::Move(mul, Motion::SearchForward(s))
         | Vim::Yank(mul, _, Motion::SearchForward(s)) => {
-            search_fwd(*mul, s, true, state, vi)?;
-            scroll_to_search_idx(state, vi);
-            TextOutcome::Changed
+            if search_fwd_preview(*mul, s, true, state, vi)? {
+                TextOutcome::Changed
+            } else {
+                TextOutcome::Unchanged
+            }
         }
         Vim::Change(mul, Motion::SearchBack(s))
         | Vim::Delete(mul, Motion::SearchBack(s))
         | Vim::Move(mul, Motion::SearchBack(s))
         | Vim::Yank(mul, _, Motion::SearchBack(s)) => {
-            search_back(*mul, s, true, state, vi)?;
-            scroll_to_search_idx(state, vi);
-            TextOutcome::Changed
+            if search_back_preview(*mul, s, true, state, vi)? {
+                TextOutcome::Changed
+            } else {
+                TextOutcome::Unchanged
+            }
         }
         _ => return Err(VimError::InvalidCommand),
     };
