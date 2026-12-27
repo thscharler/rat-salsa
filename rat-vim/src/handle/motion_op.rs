@@ -22,6 +22,49 @@ pub fn start_end_to_range(
     }
 }
 
+/// Range for a delete operation.
+pub fn delete_range(
+    mul: u32,
+    motion: &Motion,
+    state: &mut TextAreaState,
+    vi: &mut VI,
+) -> Result<Option<Range<TextPosition>>, VimError> {
+    let start = motion_start_position(motion, state)?;
+    let end = match motion {
+        Motion::NextWordStart => Some(q_next_word_end(mul, state)),
+        _ => motion_end_position(mul, motion, state, vi)?,
+    };
+    Ok(start_end_to_range(start, end))
+}
+
+/// Get the text-range for the motion.
+pub fn yank_range(
+    mul: u32,
+    motion: &Motion,
+    state: &mut TextAreaState,
+    vi: &mut VI,
+) -> Result<Option<Range<TextPosition>>, VimError> {
+    let start = motion_start_position(motion, state)?;
+    let end = motion_end_position(mul, motion, state, vi)?;
+    Ok(start_end_to_range(start, end))
+}
+
+/// Range for a change.
+pub fn change_range(
+    mul: u32,
+    motion: &Motion,
+    state: &mut TextAreaState,
+    vi: &mut VI,
+) -> Result<Option<Range<TextPosition>>, VimError> {
+    let start = motion_start_position(motion, state)?;
+    let end = match motion {
+        Motion::NextWordStart => Some(q_next_word_end(mul, state)),
+        Motion::FullLine => Some(q_end_of_line(mul, state)),
+        _ => motion_end_position(mul, motion, state, vi)?,
+    };
+    Ok(start_end_to_range(start, end))
+}
+
 /// Get the start position for the given motion.
 pub fn motion_start_position(
     motion: &Motion,

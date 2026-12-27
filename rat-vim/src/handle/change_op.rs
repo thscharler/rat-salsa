@@ -7,7 +7,6 @@ use crate::{TextPosition, upos_type};
 use rat_widget::textarea::TextAreaState;
 use std::cmp::min;
 use std::mem;
-use std::ops::Range;
 
 /// Re-prepend the last text-insert.
 pub fn prepend_line_str(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) -> bool {
@@ -117,22 +116,6 @@ pub fn change_text_str(
     }
 }
 
-/// Range for a change.
-fn change_range(
-    mul: u32,
-    motion: &Motion,
-    state: &mut TextAreaState,
-    vi: &mut VI,
-) -> Result<Option<Range<TextPosition>>, VimError> {
-    let start = motion_start_position(motion, state)?;
-    let end = match motion {
-        Motion::NextWordStart => Some(q_next_word_end(mul, state)),
-        Motion::FullLine => Some(q_end_of_line(mul, state)),
-        _ => motion_end_position(mul, motion, state, vi)?,
-    };
-    Ok(start_end_to_range(start, end))
-}
-
 /// Delete some text.
 pub fn delete_text(
     mul: u32,
@@ -160,21 +143,6 @@ pub fn delete_text(
     } else {
         Ok(false)
     }
-}
-
-/// Range for a delete operation.
-fn delete_range(
-    mul: u32,
-    motion: &Motion,
-    state: &mut TextAreaState,
-    vi: &mut VI,
-) -> Result<Option<Range<TextPosition>>, VimError> {
-    let start = motion_start_position(motion, state)?;
-    let end = match motion {
-        Motion::NextWordStart => Some(q_next_word_end(mul, state)),
-        _ => motion_end_position(mul, motion, state, vi)?,
-    };
-    Ok(start_end_to_range(start, end))
 }
 
 /// Yank text to some register.
@@ -247,18 +215,6 @@ pub fn yank_text(
         }
         _ => unreachable!(),
     }
-}
-
-/// Get the text-range for the motion.
-fn yank_range(
-    mul: u32,
-    motion: &Motion,
-    state: &mut TextAreaState,
-    vi: &mut VI,
-) -> Result<Option<Range<TextPosition>>, VimError> {
-    let start = motion_start_position(motion, state)?;
-    let end = motion_end_position(mul, motion, state, vi)?;
-    Ok(start_end_to_range(start, end))
 }
 
 /// Paste from some register.
