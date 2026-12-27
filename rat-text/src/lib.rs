@@ -45,6 +45,9 @@ use ratatui_widgets::block::Block;
 /// One of the reserved style indexes `0x1_0000_0000..=0x1_0000_00FF`.
 pub const STYLE_SELECT: usize = 0x1_0000_0000;
 
+/// Style-id for search matches.
+pub const MATCH_STYLE: usize = 0x1_0000_0001;
+
 pub mod event {
     //!
     //! Event-handler traits and Keybindings.

@@ -14,8 +14,8 @@ use crate::text_store::TextStore;
 use crate::text_store::text_rope::TextRope;
 use crate::undo_buffer::{UndoBuffer, UndoEntry, UndoVec};
 use crate::{
-    HasScreenCursor, STYLE_SELECT, TextError, TextPosition, TextRange, TextStyle, ipos_type,
-    upos_type,
+    HasScreenCursor, MATCH_STYLE, STYLE_SELECT, TextError, TextPosition, TextRange, TextStyle,
+    ipos_type, upos_type,
 };
 use rat_event::util::MouseFlags;
 use rat_event::{HandleEvent, MouseOnly, Regular, ct_event};
@@ -2880,9 +2880,6 @@ impl HandleEvent<Event, Regular, TextOutcome> for TextAreaState {
         r
     }
 }
-
-/// Style-id for search matches.
-pub const MATCH_STYLE: usize = 100_001;
 
 impl HandleEvent<Event, ReadOnly, TextOutcome> for TextAreaState {
     fn handle(&mut self, event: &Event, _keymap: ReadOnly) -> TextOutcome {
