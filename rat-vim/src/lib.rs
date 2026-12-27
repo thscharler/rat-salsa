@@ -252,6 +252,8 @@ pub mod vim_data {
     pub struct Visual {
         /// regular or block selection
         pub block: bool,
+        /// mouse drag start position
+        pub drag_start: Option<TextPosition>,
         /// start position
         pub anchor: TextPosition,
         /// end position
@@ -266,6 +268,7 @@ pub mod vim_data {
         fn default() -> Self {
             Self {
                 block: Default::default(),
+                drag_start: Default::default(),
                 anchor: Default::default(),
                 lead: Default::default(),
                 list: Vec::with_capacity(128),
@@ -277,6 +280,7 @@ pub mod vim_data {
     impl Visual {
         pub(crate) fn clear(&mut self) {
             self.sync = SyncRanges::ToTextArea;
+            self.drag_start = Default::default();
             self.block = Default::default();
             self.anchor = Default::default();
             self.lead = Default::default();
@@ -465,6 +469,7 @@ pub mod vim_data {
         Tagged(TxtObj),
         Brace(TxtObj),
         Quoted(char, TxtObj),
+
         Visual,
     }
 

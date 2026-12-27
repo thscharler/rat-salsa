@@ -1,6 +1,7 @@
 use crate::VI;
 use crate::error::VimError;
 use crate::handle::change_op::*;
+use crate::handle::handle_mouse::handle_mouse;
 use crate::handle::mark_op::*;
 use crate::handle::modes_op::*;
 use crate::handle::move_op::*;
@@ -10,16 +11,15 @@ use crate::handle::styles::*;
 use crate::handle::visual_op::*;
 use crate::parser::{Completeness, Completeness::*, ParseResult, ctrl, parse_normal, parse_visual};
 use crate::vim_data::{CommandState, History, Mode, Motion, Scrolling, SyncRanges, Vim};
-use rat_widget::event::{HandleEvent, MouseOnly, ScrollOutcome, TextOutcome, ct_event, event_flow};
+use rat_widget::event::{HandleEvent, TextOutcome, ct_event, event_flow};
 use rat_widget::focus::HasFocus;
-use rat_widget::scrolled::ScrollAreaState;
-use rat_widget::text::upos_type;
 use rat_widget::textarea::TextAreaState;
 use ratatui_crossterm::crossterm::event::Event;
 use std::cmp::max;
 use std::mem;
 
 mod change_op;
+mod handle_mouse;
 mod mark_op;
 mod modes_op;
 mod motion_op;
@@ -49,7 +49,7 @@ impl HandleEvent<Event, &mut VI, Result<TextOutcome, VimError>> for TextAreaStat
             }
         }
 
-        Ok(handle_mouse(self, event))
+        Ok(handle_mouse(event, self, vi)?)
     }
 }
 
@@ -269,88 +269,6 @@ fn handle_visual(
     }
 
     Ok(TextOutcome::Continue)
-}
-
-/// Mouse handling.
-/// A bit minimalistic. todo.
-fn handle_mouse(state: &mut TextAreaState, event: &Event) -> TextOutcome {
-    if state.is_obscured() {
-        return TextOutcome::Continue;
-    }
-
-    state.focus.set_dragging(false);
-
-    let r = match event {
-        ct_event!(mouse down Left for column,row) => {
-            if state.inner.contains((*column, *row).into()) {
-                let cx = (column - state.inner.x) as i16;
-                let cy = (row - state.inner.y) as i16;
-                if state.set_screen_cursor((cx, cy), false) {
-                    TextOutcome::Changed
-                } else {
-                    TextOutcome::Unchanged
-                }
-            } else {
-                TextOutcome::Continue
-            }
-        }
-        _ => TextOutcome::Continue,
-    };
-
-    state.focus.set_dragging(state.mouse.is_drag());
-
-    let mut sas = ScrollAreaState::new()
-        .area(state.inner)
-        .h_scroll(&mut state.hscroll)
-        .v_scroll(&mut state.vscroll)
-        .focus(&state.focus);
-    let s = match sas.handle(event, MouseOnly) {
-        ScrollOutcome::Up(v) => {
-            if state.scroll_up(v as upos_type) {
-                TextOutcome::Changed
-            } else {
-                TextOutcome::Continue
-            }
-        }
-        ScrollOutcome::Down(v) => {
-            if state.scroll_down(v as upos_type) {
-                TextOutcome::Changed
-            } else {
-                TextOutcome::Continue
-            }
-        }
-        ScrollOutcome::Left(v) => {
-            if state.scroll_left(v as upos_type) {
-                TextOutcome::Changed
-            } else {
-                TextOutcome::Continue
-            }
-        }
-        ScrollOutcome::Right(v) => {
-            if state.scroll_right(v as upos_type) {
-                TextOutcome::Changed
-            } else {
-                TextOutcome::Continue
-            }
-        }
-        ScrollOutcome::VPos(v) => {
-            if state.scroll_to_row(v as upos_type) {
-                TextOutcome::Changed
-            } else {
-                TextOutcome::Continue
-            }
-        }
-        ScrollOutcome::HPos(v) => {
-            if state.scroll_to_col(v as upos_type) {
-                TextOutcome::Changed
-            } else {
-                TextOutcome::Continue
-            }
-        }
-        _ => TextOutcome::Continue,
-    };
-
-    max(r, s)
 }
 
 /// Parse and execute a normal command.
