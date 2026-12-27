@@ -1,5 +1,5 @@
 use crate::VI;
-use crate::handle::query::*;
+use crate::handle::core_op::*;
 use crate::vim_data::Mark;
 use rat_widget::textarea::TextAreaState;
 

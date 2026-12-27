@@ -11,6 +11,7 @@ use rat_widget::textarea::TextAreaState;
 use ratatui_crossterm::crossterm::event::Event;
 
 mod change_op;
+mod core_op;
 mod handle_insert;
 mod handle_mouse;
 mod handle_normal;

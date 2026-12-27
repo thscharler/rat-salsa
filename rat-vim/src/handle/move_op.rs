@@ -1,7 +1,7 @@
 use crate::VI;
 use crate::error::VimError;
+use crate::handle::core_op::*;
 use crate::handle::motion_op::*;
-use crate::handle::query::*;
 use crate::vim_data::{Mark, Motion};
 use rat_widget::textarea::TextAreaState;
 

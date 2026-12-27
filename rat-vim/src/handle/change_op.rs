@@ -1,5 +1,6 @@
 use crate::VI;
 use crate::error::VimError;
+use crate::handle::core_op::*;
 use crate::handle::motion_op::*;
 use crate::handle::query::*;
 use crate::vim_data::{BlockCursor, Mark, Motion, PasteOpt, Register, SyncRanges};
@@ -8,8 +9,17 @@ use rat_widget::textarea::TextAreaState;
 use std::cmp::min;
 use std::mem;
 
+/// Begin a text append on the previous line in insert mode.
+pub fn prepend_line(state: &mut TextAreaState, _vi: &mut VI) -> bool {
+    let c = state.cursor();
+    state.set_cursor(TextPosition::new(0, c.y), false);
+    q_insert_newline(state);
+    state.set_cursor(TextPosition::new(0, c.y), false);
+    true
+}
+
 /// Re-prepend the last text-insert.
-pub fn prepend_line_str(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) -> bool {
+pub fn repeat_prepend_line(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) -> bool {
     let mut r = false;
     if mul > 0 {
         vi.finds.sync = SyncRanges::FromTextArea;
@@ -22,8 +32,23 @@ pub fn prepend_line_str(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) ->
     r
 }
 
+/// Begin a text append in insert mode.
+pub fn append(state: &mut TextAreaState, _vi: &mut VI) -> bool {
+    state.move_right(1, false);
+    true
+}
+
+/// Begin a text append on a new line in insert mode.
+pub fn append_line(state: &mut TextAreaState, _vi: &mut VI) -> bool {
+    let c = state.cursor();
+    let width = state.line_width(c.y);
+    state.set_cursor(TextPosition::new(width, c.y), false);
+    q_insert_newline(state);
+    true
+}
+
 /// Re-insert the last text-insert.
-pub fn append_line_str(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) -> bool {
+pub fn repeat_append_line(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) -> bool {
     let mut r = false;
     if mul > 0 {
         vi.finds.sync = SyncRanges::FromTextArea;
@@ -37,7 +62,7 @@ pub fn append_line_str(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) -> 
 }
 
 /// Re-append the last text-insert.
-pub fn append_str(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) -> bool {
+pub fn repeat_append(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) -> bool {
     let mut r = false;
     if mul > 0 {
         vi.finds.sync = SyncRanges::FromTextArea;
@@ -96,9 +121,9 @@ pub fn replace_text(
         vi.finds.sync = SyncRanges::FromTextArea;
         vi.matches.sync = SyncRanges::FromTextArea;
         state.begin_undo_seq();
-        state.delete_range(range);
+        q_delete_range(range, state);
         while mul > 0 {
-            state.insert_char(cc);
+            q_insert(cc, state);
             mul -= 1;
         }
         state.end_undo_seq();
@@ -110,7 +135,7 @@ pub fn replace_text(
 }
 
 /// Change text.
-pub fn change_text_str(
+pub fn change_text(
     mul: u32,
     motion: &Motion,
     state: &mut TextAreaState,
@@ -119,7 +144,7 @@ pub fn change_text_str(
     if let Some(range) = motion_as_change(mul, motion, state, vi)? {
         vi.finds.sync = SyncRanges::FromTextArea;
         vi.matches.sync = SyncRanges::FromTextArea;
-        state.delete_range(range);
+        q_delete_range(range, state);
         Ok(true)
     } else {
         Ok(false)
@@ -166,7 +191,7 @@ pub fn delete_text(
             | Register::Cmd => {}
         }
 
-        state.delete_range(range);
+        q_delete_range(range, state);
         Ok(true)
     } else {
         Ok(false)
@@ -339,7 +364,7 @@ fn paste(
                 let y = start.y + i as upos_type;
                 if y < len_lines {
                     state.set_cursor((start.x, y), false);
-                    state.insert_str(&text[i]);
+                    q_insert_str(&text[i], state);
                 }
             }
         }
@@ -365,9 +390,9 @@ fn paste(
         state.begin_undo_seq();
         state.set_cursor(start, false);
         for _ in 0..mul {
-            state.insert_str(&text[0]);
+            q_insert_str(&text[0], state);
             if nl {
-                state.insert_newline();
+                q_insert_newline(state);
             }
         }
         if opt != PasteOpt::CursorAtEnd {
@@ -383,7 +408,7 @@ fn paste(
 
         let cursor = state.cursor();
         for _ in 0..mul {
-            state.insert_str(&text[0]);
+            q_insert_str(&text[0], state);
         }
         if opt != PasteOpt::CursorAtEnd {
             state.set_cursor(cursor, false);
@@ -410,8 +435,8 @@ pub fn join_line(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) -> bool {
     while mul > 0 {
         let range = q_line_break_and_leading_space(state);
         if !range.is_empty() {
-            state.set_selection(range.start, range.end);
-            r |= state.insert_char(' ');
+            q_delete_range(range, state);
+            r |= q_insert(' ', state);
         }
 
         mul -= 1;
