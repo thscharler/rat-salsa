@@ -75,39 +75,6 @@ pub fn move_range(
     Ok(m)
 }
 
-/// Convert a single position to a TextRange
-#[inline]
-fn pos_to_range(pos: TextPosition) -> TextRange {
-    TextRange::new(pos, pos)
-}
-
-/// Convert a single position to a TextRange
-#[inline]
-fn opt_to_range(pos: Option<TextPosition>) -> Option<TextRange> {
-    if let Some(pos) = pos {
-        Some(TextRange::new(pos, pos))
-    } else {
-        None
-    }
-}
-
-/// Convert the positions to a TextRange.
-#[inline]
-pub fn start_end_to_range(
-    start: TextPosition,
-    end: Option<TextPosition>,
-) -> Option<Range<TextPosition>> {
-    if let Some(end) = end {
-        if start > end {
-            Some(end..start)
-        } else {
-            Some(start..end)
-        }
-    } else {
-        None
-    }
-}
-
 /// Range for a delete operation.
 pub fn delete_range(
     mul: u32,
@@ -303,5 +270,38 @@ pub fn is_motion_a_jump(motion: &Motion) -> bool {
         Motion::Tagged(_) => false,
         Motion::Brace(_) => false,
         Motion::Quoted(_, _) => false,
+    }
+}
+
+/// Convert a single position to a TextRange
+#[inline]
+fn pos_to_range(pos: TextPosition) -> TextRange {
+    TextRange::new(pos, pos)
+}
+
+/// Convert a single position to a TextRange
+#[inline]
+fn opt_to_range(pos: Option<TextPosition>) -> Option<TextRange> {
+    if let Some(pos) = pos {
+        Some(TextRange::new(pos, pos))
+    } else {
+        None
+    }
+}
+
+/// Convert the positions to a TextRange.
+#[inline]
+pub fn start_end_to_range(
+    start: TextPosition,
+    end: Option<TextPosition>,
+) -> Option<Range<TextPosition>> {
+    if let Some(end) = end {
+        if start > end {
+            Some(end..start)
+        } else {
+            Some(start..end)
+        }
+    } else {
+        None
     }
 }
