@@ -134,12 +134,16 @@ pub fn motion_end_position(
         Motion::FindTillBack(f) => Ok(q_till_back(mul, *f, state, vi)),
         Motion::FindRepeatNext => Ok(q_find_repeat_fwd(mul, state, vi)),
         Motion::FindRepeatPrev => Ok(q_find_repeat_back(mul, state, vi)),
-        Motion::SearchWordForward => Ok(q_search_word_fwd(mul, state, vi)?),
-        Motion::SearchWordBackward => Ok(q_search_word_back(mul, state, vi)?),
-        Motion::SearchForward(term) => Ok(q_search_fwd(mul, term, false, state, vi)?),
-        Motion::SearchBack(term) => Ok(q_search_back(mul, term, false, state, vi)?),
-        Motion::SearchRepeatNext => Ok(q_search_repeat_fwd(mul, state, vi)),
-        Motion::SearchRepeatPrev => Ok(q_search_repeat_back(mul, state, vi)),
+        Motion::SearchWordForward => Ok(q_search_word_fwd(mul, state, vi)?.map(|v| v.start)),
+        Motion::SearchWordBackward => Ok(q_search_word_back(mul, state, vi)?.map(|v| v.start)),
+        Motion::SearchForward(term) => {
+            Ok(q_search_fwd(mul, term, false, state, vi)?.map(|v| v.start))
+        }
+        Motion::SearchBack(term) => {
+            Ok(q_search_back(mul, term, false, state, vi)?.map(|v| v.start))
+        }
+        Motion::SearchRepeatNext => Ok(q_search_repeat_fwd(mul, state, vi).map(|v| v.start)),
+        Motion::SearchRepeatPrev => Ok(q_search_repeat_back(mul, state, vi).map(|v| v.start)),
         Motion::FullLine => Ok(Some(q_start_of_next_line(mul, state))),
         Motion::Word(to) => Ok(Some(q_end_of_word(mul, *to, state))),
         Motion::WORD(to) => Ok(Some(q_end_of_bigword(mul, *to, state))),

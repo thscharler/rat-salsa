@@ -1133,7 +1133,7 @@ pub fn q_search_word_fwd(
     mul: u32,
     state: &mut TextAreaState,
     vi: &mut VI,
-) -> Result<Option<TextPosition>, VimError> {
+) -> Result<Option<TextRange>, VimError> {
     let start = qq_word_start(state);
     let end = qq_word_end(state);
     let term = state.str_slice(TextRange::from(start..end)).to_string();
@@ -1149,7 +1149,7 @@ pub fn q_search_word_back(
     mul: u32,
     state: &mut TextAreaState,
     vi: &mut VI,
-) -> Result<Option<TextPosition>, VimError> {
+) -> Result<Option<TextRange>, VimError> {
     let start = qq_word_start(state);
     let end = qq_word_end(state);
     let term = state.str_slice(TextRange::from(start..end)).to_string();
@@ -1205,7 +1205,7 @@ pub fn q_search_back(
     tmp: bool,
     state: &mut TextAreaState,
     vi: &mut VI,
-) -> Result<Option<TextPosition>, VimError> {
+) -> Result<Option<TextRange>, VimError> {
     q_search(&mut vi.matches, term, Direction::Backward, tmp, state)?;
     q_search_idx(&mut vi.matches, mul, Direction::Forward, state);
     Ok(q_current_search_idx(state, vi))
@@ -1219,7 +1219,7 @@ pub fn q_search_fwd(
     tmp: bool,
     state: &mut TextAreaState,
     vi: &mut VI,
-) -> Result<Option<TextPosition>, VimError> {
+) -> Result<Option<TextRange>, VimError> {
     q_search(&mut vi.matches, term, Direction::Forward, tmp, state)?;
     q_search_idx(&mut vi.matches, mul, Direction::Forward, state);
     Ok(q_current_search_idx(state, vi))
@@ -1227,11 +1227,7 @@ pub fn q_search_fwd(
 
 /// Get the previous match TextPosition.
 #[inline]
-pub fn q_search_repeat_back(
-    mul: u32,
-    state: &mut TextAreaState,
-    vi: &mut VI,
-) -> Option<TextPosition> {
+pub fn q_search_repeat_back(mul: u32, state: &mut TextAreaState, vi: &mut VI) -> Option<TextRange> {
     if vi.matches.term.is_none() {
         return None;
     }
@@ -1241,11 +1237,7 @@ pub fn q_search_repeat_back(
 
 /// Get the next match TextPosition.
 #[inline]
-pub fn q_search_repeat_fwd(
-    mul: u32,
-    state: &mut TextAreaState,
-    vi: &mut VI,
-) -> Option<TextPosition> {
+pub fn q_search_repeat_fwd(mul: u32, state: &mut TextAreaState, vi: &mut VI) -> Option<TextRange> {
     if vi.matches.term.is_none() {
         return None;
     }
@@ -1332,16 +1324,15 @@ pub fn q_search_idx(matches: &mut Matches, mul: u32, dir: Direction, state: &mut
 
 /// TextPosition of the current match.
 #[inline]
-pub fn q_current_search_idx(state: &mut TextAreaState, vi: &mut VI) -> Option<TextPosition> {
+pub fn q_current_search_idx(state: &mut TextAreaState, vi: &mut VI) -> Option<TextRange> {
     if let Some(idx) = vi.matches.idx {
-        let pos = state.byte_pos(vi.matches.list[idx].0.start);
-        Some(pos)
+        Some(state.byte_range(vi.matches.list[idx].0.clone()))
     } else {
         None
     }
 }
 
-/// ??? todo
+///
 #[inline]
 pub fn q_line_break_and_leading_space(state: &mut TextAreaState) -> TextRange {
     let c = state.cursor();
@@ -1391,7 +1382,7 @@ fn skip_paragraph_whitespace<'a, C: Cursor<Item = Grapheme<'a>>>(it: &mut C) -> 
     skipped
 }
 
-/// ??? todo
+///
 #[inline]
 fn track_paragraph_fwd<'a, C: Cursor<Item = Grapheme<'a>>>(
     c: &Grapheme,
@@ -1423,7 +1414,7 @@ fn track_paragraph_fwd<'a, C: Cursor<Item = Grapheme<'a>>>(
     }
 }
 
-/// ??? todo
+///
 #[inline]
 fn track_paragraph_back<'a, C: Cursor<Item = Grapheme<'a>>>(
     c: &Grapheme,
