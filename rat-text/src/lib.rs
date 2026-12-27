@@ -411,6 +411,22 @@ impl TextRange {
         TextRange { start, end }
     }
 
+    /// New text range. Checks and corrects the order of start and end
+    /// that `end>=start`.
+    pub fn new_ordered(start: impl Into<TextPosition>, end: impl Into<TextPosition>) -> Self {
+        let start = start.into();
+        let end = end.into();
+
+        if start > end {
+            TextRange {
+                start: end,
+                end: start,
+            }
+        } else {
+            TextRange { start, end }
+        }
+    }
+
     /// Empty range
     #[inline]
     pub fn is_empty(&self) -> bool {
