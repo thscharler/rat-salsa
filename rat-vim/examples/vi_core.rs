@@ -171,14 +171,14 @@ fn render(
     List::new([
         format!("mode     {:?}", state.textarea_vim.mode),
         format!("cmd      {:?}", state.textarea_vim.cmd_str),
-        format!("cmd.stt  {:?}", state.textarea_vim.cmd_state),
-        format!("exec     {:#?}", state.textarea_vim.exec_cmd),
+        format!("cmd.stt  {:?}", state.textarea_vim.cmd_parsed),
+        format!("exec     {:#?}", state.textarea_vim.cmd_executed),
         format!("rpt      {:#?}", state.textarea_vim.repeat_cmd),
         format!("rpt.tx   {:?}", state.textarea_vim.repeat_insert_text),
+        format!("fnd      {:#?}", state.textarea_vim.finds.find),
         format!("fnd.term {:#?}", state.textarea_vim.finds.term),
         format!("fnd.row  {:#?}", state.textarea_vim.finds.row),
         format!("fnd.dir  {:#?}", state.textarea_vim.finds.dir),
-        format!("fnd.till {:#?}", state.textarea_vim.finds.till),
         format!("fnd.ix   {:#?}", state.textarea_vim.finds.idx),
         format!(
             "fnd.ls   {:#?}",
@@ -237,7 +237,7 @@ fn render(
         ),
         format!("mk.j_ix  {:#?}", state.textarea_vim.marks.jump_idx),
         format!("mk.sync  {:#?}", state.textarea_vim.marks.sync),
-        format!("vi.blk   {:#?}", state.textarea_vim.visual.block),
+        format!("vi.blk   {:#?}", state.textarea_vim.visual.mode),
         format!("vi.anch  {:#?}", state.textarea_vim.visual.anchor),
         format!("vi.lead  {:#?}", state.textarea_vim.visual.lead),
         format!(

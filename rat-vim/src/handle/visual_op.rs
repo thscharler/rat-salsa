@@ -1,7 +1,7 @@
 use crate::error::VimError;
 use crate::handle::core_op::*;
 use crate::handle::motion_op::*;
-use crate::vim_data::{Mark, Motion, Register, SyncRanges};
+use crate::vim_data::{Mark, Motion, Register, SyncRanges, VSelect};
 use crate::{STYLE_INSERT, VI};
 use crate::{STYLE_VISUAL, TextPosition};
 use rat_widget::textarea::TextAreaState;
@@ -184,7 +184,7 @@ pub fn visual_yank(register: Register, state: &mut TextAreaState, vi: &mut VI) -
 pub fn build_visual_selection(state: &mut TextAreaState, vi: &mut VI) {
     vi.visual.sync = SyncRanges::ToTextArea;
     vi.visual.list.clear();
-    if vi.visual.block {
+    if vi.visual.mode == VSelect::Block {
         let (x0, x1) = if vi.visual.anchor.x > vi.visual.lead.x {
             (vi.visual.lead.x, vi.visual.anchor.x)
         } else {

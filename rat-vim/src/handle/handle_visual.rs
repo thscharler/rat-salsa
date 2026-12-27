@@ -148,22 +148,22 @@ fn parse_and_execute_visual(
     let r = match parse_visual(&cmd_str, vi) {
         ParseResult::Continue => {
             vi.free_cmd_str(cmd_str);
-            vi.cmd_state = CommandState::Unknown;
+            vi.cmd_parsed = CommandState::Unknown;
             Ok(TextOutcome::Changed)
         }
         ParseResult::Incomplete => {
             vi.set_cmd_str(cmd_str);
-            vi.cmd_state = CommandState::Incomplete;
+            vi.cmd_parsed = CommandState::Incomplete;
             Ok(TextOutcome::Changed)
         }
         ParseResult::Break(cmd, Completed) => {
             vi.free_cmd_str(cmd_str);
-            vi.cmd_state = CommandState::Execute;
+            vi.cmd_parsed = CommandState::Execute;
             execute_visual(cmd, Completed, state, vi)
         }
         ParseResult::Break(cmd, Preliminary) => {
             vi.set_cmd_str(cmd_str);
-            vi.cmd_state = CommandState::Execute;
+            vi.cmd_parsed = CommandState::Execute;
             execute_visual(cmd, Preliminary, state, vi)
         }
     };

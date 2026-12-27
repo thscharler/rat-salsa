@@ -11,15 +11,13 @@ use std::mem;
 #[inline]
 pub fn begin_normal(_state: &mut TextAreaState, vi: &mut VI) -> bool {
     vi.mode = Mode::Normal;
-    vi.cmd_str.clear();
-    vi.cmd_state = CommandState::Execute;
-    vi.exec_cmd = Vim::NoOp;
-
     true
 }
 
 #[inline]
 pub fn end_normal(_state: &mut TextAreaState, vi: &mut VI) -> bool {
+    vi.cmd_str.clear();
+    vi.cmd_parsed = CommandState::None;
     vi.matches.clear();
     vi.finds.clear();
     true
@@ -29,7 +27,7 @@ pub fn end_normal(_state: &mut TextAreaState, vi: &mut VI) -> bool {
 #[inline]
 pub fn begin_visual(block: VSelect, state: &mut TextAreaState, vi: &mut VI) -> bool {
     vi.mode = Mode::Visual;
-    vi.visual.block = block == VSelect::Block;
+    vi.visual.mode = block;
     vi.visual.anchor = state.cursor();
     vi.visual.lead = state.cursor();
     vi.visual.sync = SyncRanges::ToTextArea;
@@ -38,6 +36,8 @@ pub fn begin_visual(block: VSelect, state: &mut TextAreaState, vi: &mut VI) -> b
 
 #[inline]
 pub fn end_visual(_state: &mut TextAreaState, vi: &mut VI) -> bool {
+    vi.cmd_str.clear();
+    vi.cmd_parsed = CommandState::None;
     vi.visual.clear();
     true
 }

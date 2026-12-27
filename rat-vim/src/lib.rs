@@ -29,11 +29,10 @@ pub struct VI {
 
     /// Current command as a string.
     pub cmd_str: String,
-    /// Parser result flag.
-    pub cmd_state: vim_data::CommandState,
-
-    /// Last executed command.
-    pub exec_cmd: vim_data::Vim,
+    /// Result of the last cmd_str parse, just info.
+    pub cmd_parsed: vim_data::CommandState,
+    /// Last executed command. Not used for repeat, just info.
+    pub cmd_executed: vim_data::Vim,
 
     /// Last repeatable command.
     pub repeat_cmd: vim_data::Vim,
@@ -68,8 +67,8 @@ impl Default for VI {
         Self {
             mode: Default::default(),
             cmd_str: Default::default(),
-            cmd_state: Default::default(),
-            exec_cmd: Default::default(),
+            cmd_parsed: Default::default(),
+            cmd_executed: Default::default(),
             repeat_cmd: Default::default(),
             repeat_insert_text: Default::default(),
             finds: Default::default(),
@@ -95,7 +94,7 @@ impl VI {
     /// Set the last executed Vim cmd.
     #[inline]
     pub(crate) fn set_last_exec(&mut self, new: vim_data::Vim) {
-        let cmd = std::mem::replace(&mut self.exec_cmd, new);
+        let cmd = std::mem::replace(&mut self.cmd_executed, new);
         self.free_cmd_vim(cmd);
     }
 }
@@ -179,14 +178,14 @@ pub mod vim_data {
     /// Data for `f` and `t`.
     #[derive(Debug)]
     pub struct Finds {
+        /// Find or Till
+        pub find: Find,
         /// Search term.
         pub term: Option<char>,
         /// Valid for this row.
         pub row: upos_type,
         /// Search direction.
         pub dir: Direction,
-        /// t instead of f
-        pub till: bool,
         /// Last selected idx.
         pub idx: Option<usize>,
         /// List of matching char-ranges
@@ -198,10 +197,10 @@ pub mod vim_data {
     impl Default for Finds {
         fn default() -> Self {
             Self {
+                find: Default::default(),
                 term: Default::default(),
                 row: Default::default(),
                 dir: Default::default(),
-                till: Default::default(),
                 idx: Default::default(),
                 list: Vec::with_capacity(8),
                 sync: Default::default(),
@@ -212,10 +211,10 @@ pub mod vim_data {
     impl Finds {
         pub(crate) fn clear(&mut self) {
             self.sync = SyncRanges::ToTextArea;
+            self.find = Default::default();
             self.term = Default::default();
             self.row = Default::default();
             self.dir = Default::default();
-            self.till = Default::default();
             self.idx = Default::default();
             self.list.clear();
         }
@@ -274,7 +273,7 @@ pub mod vim_data {
     #[derive(Debug)]
     pub struct Visual {
         /// regular or block selection
-        pub block: bool,
+        pub mode: VSelect,
         /// mouse drag start position
         pub drag_start: Option<TextPosition>,
         /// start position
@@ -290,7 +289,7 @@ pub mod vim_data {
     impl Default for Visual {
         fn default() -> Self {
             Self {
-                block: Default::default(),
+                mode: Default::default(),
                 drag_start: Default::default(),
                 anchor: Default::default(),
                 lead: Default::default(),
@@ -304,7 +303,7 @@ pub mod vim_data {
         pub(crate) fn clear(&mut self) {
             self.sync = SyncRanges::ToTextArea;
             self.drag_start = Default::default();
-            self.block = Default::default();
+            self.mode = Default::default();
             self.anchor = Default::default();
             self.lead = Default::default();
             self.list.clear();
@@ -575,6 +574,7 @@ pub mod vim_data {
     #[derive(Debug, Default, PartialEq, Eq, Clone, Copy)]
     pub enum CommandState {
         #[default]
+        None,
         Execute,
         Incomplete,
         Unknown,
@@ -588,6 +588,14 @@ pub mod vim_data {
         AfterChar,
     }
 
+    /// Find mode.
+    #[derive(Debug, Default, PartialEq, Eq, Clone, Copy)]
+    pub enum Find {
+        #[default]
+        None,
+        Find,
+        Till,
+    }
     /// Search direction.
     #[derive(Debug, Default, PartialEq, Eq, Clone, Copy)]
     pub enum Direction {

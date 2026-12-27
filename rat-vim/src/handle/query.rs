@@ -1,7 +1,7 @@
 use crate::VI;
 use crate::error::VimError;
 use crate::handle::core_op::*;
-use crate::vim_data::{Direction, Mark, MarkOpt, TxtObj};
+use crate::vim_data::*;
 use crate::{TextPosition, upos_type};
 use rat_widget::text::{Cursor, Grapheme, TextRange};
 use rat_widget::textarea::TextAreaState;
@@ -860,7 +860,7 @@ pub fn q_find_fwd(
     state: &mut TextAreaState,
     vi: &mut VI,
 ) -> Option<TextPosition> {
-    q_find(&mut vi.finds, term, Direction::Forward, false, state);
+    q_find(&mut vi.finds, term, Direction::Forward, Find::Find, state);
     q_find_idx(&mut vi.finds, mul, Direction::Forward, state);
 
     if let Some(i) = vi.finds.idx {
@@ -879,7 +879,7 @@ pub fn q_find_back(
     state: &mut TextAreaState,
     vi: &mut VI,
 ) -> Option<TextPosition> {
-    q_find(&mut vi.finds, term, Direction::Backward, false, state);
+    q_find(&mut vi.finds, term, Direction::Backward, Find::Find, state);
     q_find_idx(&mut vi.finds, mul, Direction::Forward, state);
 
     if let Some(i) = vi.finds.idx {
@@ -898,7 +898,7 @@ pub fn q_till_fwd(
     state: &mut TextAreaState,
     vi: &mut VI,
 ) -> Option<TextPosition> {
-    q_find(&mut vi.finds, term, Direction::Forward, true, state);
+    q_find(&mut vi.finds, term, Direction::Forward, Find::Till, state);
     q_find_idx(&mut vi.finds, mul, Direction::Forward, state);
 
     if let Some(i) = vi.finds.idx {
@@ -917,7 +917,7 @@ pub fn q_till_back(
     state: &mut TextAreaState,
     vi: &mut VI,
 ) -> Option<TextPosition> {
-    q_find(&mut vi.finds, term, Direction::Backward, true, state);
+    q_find(&mut vi.finds, term, Direction::Backward, Find::Till, state);
     q_find_idx(&mut vi.finds, mul, Direction::Forward, state);
 
     if let Some(i) = vi.finds.idx {
@@ -936,15 +936,15 @@ pub fn q_find_repeat_fwd(mul: u32, state: &mut TextAreaState, vi: &mut VI) -> Op
     };
 
     let last_dir = vi.finds.dir;
-    let last_till = vi.finds.till;
+    let last_find = vi.finds.find;
 
-    q_find(&mut vi.finds, last_term, last_dir, last_till, state);
+    q_find(&mut vi.finds, last_term, last_dir, last_find, state);
     q_find_idx(&mut vi.finds, mul, Direction::Forward, state);
 
     let dir = vi.finds.dir.mul(Direction::Forward);
 
     if let Some(idx) = vi.finds.idx {
-        let pos = if vi.finds.till {
+        let pos = if vi.finds.find == Find::Till {
             if dir == Direction::Backward {
                 state.byte_pos(vi.finds.list[idx].0.start)
             } else {
@@ -975,15 +975,15 @@ pub fn q_find_repeat_back(
     };
 
     let last_dir = vi.finds.dir;
-    let last_till = vi.finds.till;
+    let last_find = vi.finds.find;
 
-    q_find(&mut vi.finds, last_term, last_dir, last_till, state);
+    q_find(&mut vi.finds, last_term, last_dir, last_find, state);
     q_find_idx(&mut vi.finds, mul, Direction::Backward, state);
 
     let dir = vi.finds.dir.mul(Direction::Backward);
 
     if let Some(idx) = vi.finds.idx {
-        let pos = if vi.finds.till {
+        let pos = if vi.finds.find == Find::Till {
             if dir == Direction::Backward {
                 state.byte_pos(vi.finds.list[idx].0.start)
             } else {

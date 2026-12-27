@@ -1,7 +1,7 @@
 use crate::TextPosition;
 use crate::error::VimError;
 use crate::parser::ctrl;
-use crate::vim_data::{Direction, Finds, Mark, Matches, SyncRanges};
+use crate::vim_data::*;
 use crate::{STYLE_FIND, STYLE_MATCHES, VI};
 use rat_widget::text::TextRange;
 use rat_widget::text::core::core_op;
@@ -99,12 +99,12 @@ pub fn q_find_idx(finds: &mut Finds, mul: u32, dir: Direction, state: &mut TextA
 /// Single char find. Builds [VI::finds][VI::finds].
 /// Updates when the term or the current row changes.
 #[inline]
-pub fn q_find(finds: &mut Finds, term: char, dir: Direction, till: bool, state: &TextAreaState) {
+pub fn q_find(finds: &mut Finds, term: char, dir: Direction, find: Find, state: &TextAreaState) {
     if finds.term != Some(term) || finds.row != state.cursor().y {
+        finds.find = find;
         finds.term = Some(term);
         finds.row = state.cursor().y;
         finds.dir = dir;
-        finds.till = till;
         finds.idx = None;
         finds.list.clear();
         finds.sync = SyncRanges::ToTextArea;
@@ -125,9 +125,9 @@ pub fn q_find(finds: &mut Finds, term: char, dir: Direction, till: bool, state: 
             }
         }
     } else {
+        finds.find = find;
         finds.row = state.cursor().y;
         finds.dir = dir;
-        finds.till = till;
         finds.idx = None;
     }
 }
