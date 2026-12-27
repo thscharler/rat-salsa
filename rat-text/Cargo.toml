@@ -19,6 +19,8 @@ default = []
 cr_lines = ["ropey/cr_lines", "ropey/simd"]
 unicode_lines = ["ropey/unicode_lines", "ropey/simd"]
 cli-clipboard = ["dep:cli-clipboard"]
+# Renders a text-cursor instead of using the terminal cursor.
+rendered_cursor = []
 
 [dependencies]
 chrono = { workspace = true }
