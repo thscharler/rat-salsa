@@ -79,7 +79,7 @@ pub fn replace_text(
     state: &mut TextAreaState,
     vi: &mut VI,
 ) -> Result<bool, VimError> {
-    if let Some(range) = change_range(mul, &Motion::Right, state, vi)? {
+    if let Some(range) = motion_as_change(mul, &Motion::Right, state, vi)? {
         q_set_mark(Mark::ChangeStart, state.cursor(), vi);
         q_set_mark(Mark::ChangeEnd, state.cursor(), vi);
 
@@ -106,7 +106,7 @@ pub fn change_text_str(
     state: &mut TextAreaState,
     vi: &mut VI,
 ) -> Result<bool, VimError> {
-    if let Some(range) = change_range(mul, motion, state, vi)? {
+    if let Some(range) = motion_as_change(mul, motion, state, vi)? {
         vi.finds.sync = SyncRanges::FromTextArea;
         vi.matches.sync = SyncRanges::FromTextArea;
         state.delete_range(range);
@@ -123,7 +123,7 @@ pub fn delete_text(
     state: &mut TextAreaState,
     vi: &mut VI,
 ) -> Result<bool, VimError> {
-    if let Some(range) = delete_range(mul, motion, state, vi)? {
+    if let Some(range) = motion_as_deletion(mul, motion, state, vi)? {
         q_set_mark(Mark::ChangeStart, state.cursor(), vi);
         q_set_mark(Mark::ChangeEnd, state.cursor(), vi);
 
@@ -163,7 +163,7 @@ pub fn yank_text(
     match register {
         Register::Named(r) => {
             let register = (u8::try_from(r).expect("u8") - b'a') as usize;
-            if let Some(range) = yank_range(mul, motion, state, vi)? {
+            if let Some(range) = motion_as_yank(mul, motion, state, vi)? {
                 let text = state.str_slice(range).into_owned();
                 vi.yank.named[register].clear();
                 vi.yank.named[register].push(text);
@@ -174,7 +174,7 @@ pub fn yank_text(
         }
         Register::Append(r) => {
             let register = (u8::try_from(r).expect("u8") - b'a') as usize;
-            if let Some(range) = yank_range(mul, motion, state, vi)? {
+            if let Some(range) = motion_as_yank(mul, motion, state, vi)? {
                 let text = state.str_slice(range).into_owned();
                 if vi.yank.named[register].len() > 1 {
                     vi.yank.named[register].clear();
@@ -191,7 +191,7 @@ pub fn yank_text(
         }
         Register::Numbered(r) => {
             let register = r as usize;
-            if let Some(range) = yank_range(mul, motion, state, vi)? {
+            if let Some(range) = motion_as_yank(mul, motion, state, vi)? {
                 let text = state.str_slice(range).into_owned();
                 vi.yank.named[register].clear();
                 vi.yank.named[register].push(text);
@@ -201,7 +201,7 @@ pub fn yank_text(
             }
         }
         Register::Clipboard => {
-            if let Some(range) = yank_range(mul, motion, state, vi)? {
+            if let Some(range) = motion_as_yank(mul, motion, state, vi)? {
                 if let Some(clip) = state.clipboard() {
                     let text = state.str_slice(range);
                     _ = clip.set_string(text.as_ref());

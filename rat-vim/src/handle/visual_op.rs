@@ -13,7 +13,7 @@ pub fn visual_move(
     state: &mut TextAreaState,
     vi: &mut VI,
 ) -> Result<(), VimError> {
-    if let Some(npos) = move_range(mul, motion, state, vi)? {
+    if let Some(npos) = motion_as_move(mul, motion, state, vi)? {
         vi.visual.lead = npos.start;
         q_visual_select(state, vi);
         state.scroll_to_pos(npos.end);
