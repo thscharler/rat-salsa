@@ -81,7 +81,7 @@ impl<'a> StatefulWidget for VIStatus<'a> {
         let insert_style = self.insert_style.unwrap_or(Style::new().on_blue());
         let visual_style = self.visual_style.unwrap_or(Style::new().on_yellow());
 
-        let mut status = StatusLineStacked::new();
+        let mut status = StatusLineStacked::new().style(self.style);
 
         if vim.cmd_str.starts_with(":") {
             status = status.start(Span::from(&vim.cmd_str).style(self.style));
