@@ -649,6 +649,10 @@ fn execute_insert(
             insert_char(*ch, state, vi);
             TextOutcome::TextChanged
         }
+        Vim::String(s) => {
+            insert_str(s, state, vi);
+            TextOutcome::TextChanged
+        }
         Vim::Move(mul, m) => {
             end_insert(state, vi)?;
             move_cursor(*mul, m, state, vi)?;
@@ -845,6 +849,7 @@ fn is_normal_memo(vim: &Vim) -> bool {
         Vim::Repeat(..) => false,
         Vim::Replace(..) => true,
         Vim::Scroll(..) => false,
+        Vim::String(_) => false,
         Vim::Undo(..) => false,
         Vim::Visual(..) => false,
         Vim::VisualSwapDiagonal => false,

@@ -359,6 +359,7 @@ pub mod vim_data {
         AppendLine(u32),
         Change(u32, Motion),
         Char(char),
+        String(String),
         Dedent(u32),
         Delete(u32, Motion),
         History(u32, History),
