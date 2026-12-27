@@ -2,6 +2,9 @@ use crate::VI;
 use crate::error::VimError;
 use crate::handle::change_op::*;
 use crate::handle::handle_mouse::handle_mouse;
+use crate::handle::handle_navigation::{
+    handle_insert_navigation, handle_normal_navigation, handle_visual_navigation,
+};
 use crate::handle::mark_op::*;
 use crate::handle::modes_op::*;
 use crate::handle::move_op::*;
@@ -20,6 +23,7 @@ use std::mem;
 
 mod change_op;
 mod handle_mouse;
+mod handle_navigation;
 mod mark_op;
 mod modes_op;
 mod motion_op;
@@ -43,9 +47,9 @@ impl HandleEvent<Event, &mut VI, Result<TextOutcome, VimError>> for TextAreaStat
 
         if self.is_focused() {
             match vi.mode {
-                Mode::Normal => event_flow!(handle_normal(self, event, vi)?),
-                Mode::Insert => event_flow!(handle_insert(self, event, vi)?),
-                Mode::Visual => event_flow!(handle_visual(self, event, vi)?),
+                Mode::Normal => event_flow!(handle_normal(event, self, vi)?),
+                Mode::Insert => event_flow!(handle_insert(event, self, vi)?),
+                Mode::Visual => event_flow!(handle_visual(event, self, vi)?),
             }
         }
 
@@ -55,8 +59,8 @@ impl HandleEvent<Event, &mut VI, Result<TextOutcome, VimError>> for TextAreaStat
 
 /// Handle events for normal mode.
 fn handle_normal(
-    state: &mut TextAreaState,
     event: &Event,
+    state: &mut TextAreaState,
     vi: &mut VI,
 ) -> Result<TextOutcome, VimError> {
     match event {
@@ -97,41 +101,18 @@ fn handle_normal(
                 TextOutcome::Unchanged
             }
         }),
-
-        ct_event!(keycode press Down) => event_flow!({
-            execute_normal(&Vim::Move(1, Motion::Down), Completed, state, vi)? //
-        }),
-        ct_event!(keycode press Up) => event_flow!({
-            execute_normal(&Vim::Move(1, Motion::Up), Completed, state, vi)? //
-        }),
-        ct_event!(keycode press Left) => event_flow!({
-            execute_normal(&Vim::Move(1, Motion::Left), Completed, state, vi)? //
-        }),
-        ct_event!(keycode press Right) => event_flow!({
-            execute_normal(&Vim::Move(1, Motion::Right), Completed, state, vi)? //
-        }),
-        ct_event!(keycode press PageUp) => event_flow!({
-            execute_normal(&Vim::Move(0, Motion::HalfPageUp), Completed, state, vi)? //
-        }),
-        ct_event!(keycode press PageDown) => event_flow!({
-            execute_normal(&Vim::Move(0, Motion::HalfPageDown), Completed, state, vi)? //
-        }),
-        ct_event!(keycode press Home) => event_flow!({
-            execute_normal(&Vim::Move(1, Motion::StartOfLineText), Completed, state, vi)? //
-        }),
-        ct_event!(keycode press End) => event_flow!({
-            execute_normal(&Vim::Move(1, Motion::EndOfLineText), Completed, state, vi)? //
-        }),
         _ => {}
     }
+
+    event_flow!(handle_normal_navigation(event, state, vi)?);
 
     Ok(TextOutcome::Continue)
 }
 
 /// Handle events for insert mode.
 fn handle_insert(
-    state: &mut TextAreaState,
     event: &Event,
+    state: &mut TextAreaState,
     vi: &mut VI,
 ) -> Result<TextOutcome, VimError> {
     match event {
@@ -165,42 +146,18 @@ fn handle_insert(
         ct_event!(keycode press Delete) => {
             event_flow!(execute_insert(&Vim::Char(ctrl::DEL), state, vi)?)
         }
-
-        ct_event!(keycode press Down) => event_flow!({
-            execute_insert(&Vim::Move(1, Motion::Down), state, vi)? //
-        }),
-        ct_event!(keycode press Up) => event_flow!({
-            execute_insert(&Vim::Move(1, Motion::Up), state, vi)? //
-        }),
-        ct_event!(keycode press Left) => event_flow!({
-            execute_insert(&Vim::Move(1, Motion::Left), state, vi)? //
-        }),
-        ct_event!(keycode press Right) => event_flow!({
-            execute_insert(&Vim::Move(1, Motion::Right), state, vi)? //
-        }),
-        ct_event!(keycode press PageUp) => event_flow!({
-            execute_insert(&Vim::Move(0, Motion::HalfPageUp), state, vi)? //
-        }),
-        ct_event!(keycode press PageDown) => event_flow!({
-            execute_insert(&Vim::Move(0, Motion::HalfPageDown), state, vi)? //
-        }),
-        ct_event!(keycode press Home) => event_flow!({
-            execute_insert(&Vim::Move(1, Motion::StartOfLineText), state, vi)? //
-        }),
-        ct_event!(keycode press End) => event_flow!({
-            execute_insert(&Vim::Move(1, Motion::EndOfLineText), state, vi)? //
-        }),
-
         _ => {}
     }
+
+    event_flow!(handle_insert_navigation(event, state, vi)?);
 
     Ok(TextOutcome::Continue)
 }
 
 /// Handle events for visual mode.
 fn handle_visual(
-    state: &mut TextAreaState,
     event: &Event,
+    state: &mut TextAreaState,
     vi: &mut VI,
 ) -> Result<TextOutcome, VimError> {
     match event {
@@ -241,32 +198,10 @@ fn handle_visual(
             }
         }),
 
-        ct_event!(keycode press Down) => event_flow!({
-            execute_visual(&Vim::Move(1, Motion::Down), Completed, state, vi)? //
-        }),
-        ct_event!(keycode press Up) => event_flow!({
-            execute_visual(&Vim::Move(1, Motion::Up), Completed, state, vi)? //
-        }),
-        ct_event!(keycode press Left) => event_flow!({
-            execute_visual(&Vim::Move(1, Motion::Left), Completed, state, vi)? //
-        }),
-        ct_event!(keycode press Right) => event_flow!({
-            execute_visual(&Vim::Move(1, Motion::Right), Completed, state, vi)? //
-        }),
-        ct_event!(keycode press PageUp) => event_flow!({
-            execute_visual(&Vim::Move(0, Motion::HalfPageUp), Completed, state, vi)? //
-        }),
-        ct_event!(keycode press PageDown) => event_flow!({
-            execute_visual(&Vim::Move(0, Motion::HalfPageDown), Completed, state, vi)? //
-        }),
-        ct_event!(keycode press Home) => event_flow!({
-            execute_visual(&Vim::Move(1, Motion::StartOfLineText), Completed, state, vi)? //
-        }),
-        ct_event!(keycode press End) => event_flow!({
-            execute_visual(&Vim::Move(1, Motion::EndOfLineText), Completed, state, vi)? //
-        }),
         _ => {}
     }
+
+    event_flow!(handle_visual_navigation(event, state, vi)?);
 
     Ok(TextOutcome::Continue)
 }
@@ -622,7 +557,12 @@ fn execute_plain_normal(
                 TextOutcome::Unchanged
             }
         }
-        _ => return Err(VimError::InvalidCommand),
+        Vim::Invalid
+        | Vim::Char(_)
+        | Vim::String(_)
+        | Vim::Repeat(_)
+        | Vim::VisualSwapDiagonal
+        | Vim::VisualSwapLead => return Err(VimError::InvalidCommand),
     };
 
     let s = if sync_styles(state, vi) {
