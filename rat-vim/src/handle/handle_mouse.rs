@@ -28,9 +28,9 @@ pub fn handle_mouse(
     let mut r = TextOutcome::Continue;
     if matches!(event, Event::Mouse(_)) {
         match vi.mode {
-            Mode::Normal => r = normal_mouse(event, state, vi),
+            Mode::Normal => r = normal_mouse(event, state, vi)?,
             Mode::Insert => r = insert_mouse(event, state, vi)?,
-            Mode::Visual => r = visual_mouse(event, state, vi),
+            Mode::Visual => r = visual_mouse(event, state, vi)?,
         }
     }
     state.focus.set_dragging(state.mouse.is_drag());
@@ -119,22 +119,26 @@ fn insert_mouse(
     Ok(TextOutcome::Continue)
 }
 
-fn visual_mouse(event: &Event, state: &mut TextAreaState, vi: &mut VI) -> TextOutcome {
+fn visual_mouse(
+    event: &Event,
+    state: &mut TextAreaState,
+    vi: &mut VI,
+) -> Result<TextOutcome, VimError> {
     match event {
         ct_event!(mouse any for m) if state.mouse.drag(state.inner, m) => {
             if visual_drag(m.column, m.row, state, vi) {
-                return TextOutcome::Changed;
+                return Ok(TextOutcome::Changed);
             }
         }
         ct_event!(mouse any for m) if state.mouse.drag2(state.inner, m, KeyModifiers::ALT) => {
             if visual_drag(m.column, m.row, state, vi) {
-                return TextOutcome::Changed;
+                return Ok(TextOutcome::Changed);
             }
         }
         ct_event!(mouse down Left for column,row) => {
             if state.inner.contains((*column, *row).into()) {
                 if visual_click(*column, *row, state, vi) {
-                    return TextOutcome::Changed;
+                    return Ok(TextOutcome::Changed);
                 }
             }
         }
@@ -142,43 +146,47 @@ fn visual_mouse(event: &Event, state: &mut TextAreaState, vi: &mut VI) -> TextOu
         | ct_event!(mouse down SHIFT-Left for column,row) => {
             if state.inner.contains((*column, *row).into()) {
                 if visual_drag(*column, *row, state, vi) {
-                    return TextOutcome::Changed;
+                    return Ok(TextOutcome::Changed);
                 }
             }
         }
         ct_event!(mouse down ALT-Left for column,row) => {
             if state.inner.contains((*column, *row).into()) {
                 if visual_drag(*column, *row, state, vi) {
-                    return TextOutcome::Changed;
+                    return Ok(TextOutcome::Changed);
                 }
             }
         }
         _ => {}
     }
 
-    TextOutcome::Continue
+    Ok(TextOutcome::Continue)
 }
 
-fn normal_mouse(event: &Event, state: &mut TextAreaState, vi: &mut VI) -> TextOutcome {
+fn normal_mouse(
+    event: &Event,
+    state: &mut TextAreaState,
+    vi: &mut VI,
+) -> Result<TextOutcome, VimError> {
     match event {
         ct_event!(mouse any for m) if state.mouse.drag(state.inner, m) => {
             if normal_drag(VSelect::Range, state, vi) {
                 if visual_drag(m.column, m.row, state, vi) {
-                    return TextOutcome::Changed;
+                    return Ok(TextOutcome::Changed);
                 }
             }
         }
         ct_event!(mouse any for m) if state.mouse.drag2(state.inner, m, KeyModifiers::ALT) => {
             if normal_drag(VSelect::Block, state, vi) {
                 if visual_drag(m.column, m.row, state, vi) {
-                    return TextOutcome::Changed;
+                    return Ok(TextOutcome::Changed);
                 }
             }
         }
         ct_event!(mouse down Left for column,row) => {
             if state.inner.contains((*column, *row).into()) {
                 if normal_click(*column, *row, state, vi) {
-                    return TextOutcome::Changed;
+                    return Ok(TextOutcome::Changed);
                 }
             }
         }
@@ -187,7 +195,7 @@ fn normal_mouse(event: &Event, state: &mut TextAreaState, vi: &mut VI) -> TextOu
             if state.inner.contains((*column, *row).into()) {
                 if normal_drag(VSelect::Range, state, vi) {
                     if visual_drag(*column, *row, state, vi) {
-                        return TextOutcome::Changed;
+                        return Ok(TextOutcome::Changed);
                     }
                 }
             }
@@ -196,14 +204,14 @@ fn normal_mouse(event: &Event, state: &mut TextAreaState, vi: &mut VI) -> TextOu
             if state.inner.contains((*column, *row).into()) {
                 if normal_drag(VSelect::Block, state, vi) {
                     if visual_drag(*column, *row, state, vi) {
-                        return TextOutcome::Changed;
+                        return Ok(TextOutcome::Changed);
                     }
                 }
             }
         }
         _ => {}
     }
-    TextOutcome::Continue
+    Ok(TextOutcome::Continue)
 }
 
 fn insert_click(
