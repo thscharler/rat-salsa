@@ -1,12 +1,12 @@
 use crate::VI;
 use crate::error::VimError;
-use crate::handle::modes_op::{begin_normal, end_visual};
+use crate::handle::modes_op::{begin_insert, begin_normal, end_visual};
 use crate::handle::search_op::*;
 use crate::handle::styles::*;
 use crate::handle::visual_op::*;
 use crate::parser::Completeness::Completed;
 use crate::parser::{Completeness, Completeness::*, ParseResult, ctrl, parse_visual};
-use crate::vim_data::{CommandState, Mode, Motion, Register, Vim};
+use crate::vim_data::{CommandState, Motion, Register, Vim};
 use rat_widget::event::{TextOutcome, ct_event, event_flow};
 use rat_widget::textarea::TextAreaState;
 use ratatui_crossterm::crossterm::event::Event;
@@ -215,10 +215,14 @@ fn execute_plain_visual(
         Vim::NoOp => TextOutcome::Unchanged,
         Vim::Change(..) => {
             visual_change(state, vi);
+            end_visual(state, vi);
+            begin_insert(state, vi);
             TextOutcome::Changed
         }
         Vim::Delete(..) => {
             visual_delete(state, vi);
+            end_visual(state, vi);
+            begin_normal(state, vi);
             TextOutcome::TextChanged
         }
         Vim::Move(mul, m) => {
@@ -235,6 +239,8 @@ fn execute_plain_visual(
         }
         Vim::Yank(_, register, _) => {
             visual_yank(*register, state, vi);
+            end_visual(state, vi);
+            begin_normal(state, vi);
             TextOutcome::Changed
         }
         _ => return Err(VimError::InvalidCommand),

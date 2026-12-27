@@ -1,9 +1,9 @@
 use crate::VI;
 use crate::error::VimError;
-use crate::handle::modes_op::{begin_insert, begin_visual, end_insert};
-use crate::handle::query::q_visual_select;
+use crate::handle::core_op::*;
+use crate::handle::modes_op::*;
 use crate::handle::styles::sync_styles;
-use crate::vim_data::{CommandState, Mode, VSelect, Vim};
+use crate::vim_data::{Mode, VSelect};
 use rat_widget::event::crossterm::event::KeyModifiers;
 use rat_widget::event::{HandleEvent, MouseOnly, ScrollOutcome, TextOutcome, ct_event};
 use rat_widget::focus::HasFocus;
@@ -276,12 +276,8 @@ fn visual_click(mx: u16, my: u16, state: &mut TextAreaState, vi: &mut VI) -> boo
     let cy = (my - state.inner.y) as i16;
 
     if let Some(pos) = state.relative_screen_to_pos((cx, cy)) {
-        vi.mode = Mode::Normal;
-        vi.cmd_str.clear();
-        vi.cmd_state = CommandState::Execute;
-        vi.exec_cmd = Vim::NoOp;
-        vi.visual.clear();
-
+        end_visual(state, vi);
+        begin_normal(state, vi);
         state.set_cursor(pos, false);
         true
     } else {

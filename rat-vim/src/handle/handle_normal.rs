@@ -302,15 +302,15 @@ fn execute_repeat_normal(
     Ok(match cmd {
         Vim::NoOp => TextOutcome::Unchanged,
         Vim::Append(mul) => {
-            append_str(*mul, state, vi);
+            repeat_append(*mul, state, vi);
             TextOutcome::TextChanged
         }
         Vim::AppendLine(mul) => {
-            append_line_str(*mul, state, vi);
+            repeat_append_line(*mul, state, vi);
             TextOutcome::TextChanged
         }
         Vim::Change(mul, m) => {
-            change_text_str(*mul, m, state, vi)?;
+            change_text(*mul, m, state, vi)?;
             repeat_insert(1, state, vi);
             TextOutcome::TextChanged
         }
@@ -342,7 +342,7 @@ fn execute_repeat_normal(
             }
         }
         Vim::PrependLine(mul) => {
-            prepend_line_str(*mul, state, vi);
+            repeat_prepend_line(*mul, state, vi);
             TextOutcome::TextChanged
         }
         Vim::Replace(mul, c) => {
@@ -365,15 +365,21 @@ fn execute_plain_normal(
     Ok(match cmd {
         Vim::NoOp => TextOutcome::Unchanged,
         Vim::Append(_mul) => {
-            begin_append(state, vi);
+            end_normal(state, vi);
+            append(state, vi);
+            begin_insert(state, vi);
             TextOutcome::Changed
         }
         Vim::AppendLine(_mul) => {
-            begin_append_line(state, vi);
+            end_normal(state, vi);
+            append_line(state, vi);
+            begin_insert(state, vi);
             TextOutcome::TextChanged
         }
         Vim::Change(mul, m) => {
-            begin_change_text(*mul, m, state, vi)?;
+            end_normal(state, vi);
+            change_text(*mul, m, state, vi)?;
+            begin_insert(state, vi);
             TextOutcome::TextChanged
         }
         Vim::Dedent(_mul) => return Err(VimError::Unimplemented),
@@ -428,7 +434,9 @@ fn execute_plain_normal(
             }
         }
         Vim::PrependLine(_mul) => {
-            begin_prepend_line(state, vi);
+            end_normal(state, vi);
+            prepend_line(state, vi);
+            begin_insert(state, vi);
             TextOutcome::TextChanged
         }
         Vim::Redo(mul) => {
