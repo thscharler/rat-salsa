@@ -1,5 +1,8 @@
+use log::debug;
+use std::cmp::min;
+
 #[inline(always)]
-pub(super) fn ch_next(text: &str) -> Option<(char, &'_ str)> {
+pub fn ch_next(text: &str) -> Option<(char, &'_ str)> {
     let len = text.len();
     if len == 0 {
         return None;
@@ -113,10 +116,6 @@ macro_rules! token {
     }};
 }
 
-use log::debug;
-use std::cmp::min;
-pub(crate) use token;
-
 macro_rules! peek {
     (break $cmd:expr) => {{
         let Some((tok, rest)) = crate::parser::core::ch_next($cmd) else {
@@ -133,3 +132,4 @@ macro_rules! peek {
 }
 
 pub(crate) use peek;
+pub(crate) use token;

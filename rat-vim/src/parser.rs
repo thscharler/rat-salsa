@@ -1,12 +1,13 @@
+use crate::vim_data::Vim;
+
 mod common;
 mod core;
 mod normal;
 mod visual;
 
-pub mod ctrl;
-use crate::vim_data::Vim;
-pub use normal::parse_normal;
-pub use visual::parse_visual;
+pub(crate) mod ctrl;
+pub(crate) use normal::parse_normal;
+pub(crate) use visual::parse_visual;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Completeness {

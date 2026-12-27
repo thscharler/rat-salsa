@@ -1,6 +1,6 @@
 #![allow(dead_code)]
 
-pub(crate) fn ctrl(c: char) -> Option<char> {
+pub fn ctrl(c: char) -> Option<char> {
     match c {
         'a' | 'A' => Some(A),
         'b' | 'B' => Some(B),
@@ -32,31 +32,31 @@ pub(crate) fn ctrl(c: char) -> Option<char> {
     }
 }
 
-pub(crate) const A: char = '\x01';
-pub(crate) const B: char = '\x02';
-pub(crate) const C: char = '\x03';
-pub(crate) const D: char = '\x04';
-pub(crate) const E: char = '\x05';
-pub(crate) const F: char = '\x06';
-pub(crate) const G: char = '\x07';
-pub(crate) const H: char = '\x08';
-pub(crate) const BS: char = '\x08';
-pub(crate) const I: char = '\x09';
-pub(crate) const J: char = '\x0A';
-pub(crate) const K: char = '\x0B';
-pub(crate) const L: char = '\x0C';
-pub(crate) const M: char = '\x0D';
-pub(crate) const N: char = '\x0E';
-pub(crate) const O: char = '\x0F';
-pub(crate) const P: char = '\x10';
-pub(crate) const Q: char = '\x11';
-pub(crate) const R: char = '\x12';
-pub(crate) const S: char = '\x13';
-pub(crate) const T: char = '\x14';
-pub(crate) const U: char = '\x15';
-pub(crate) const V: char = '\x16';
-pub(crate) const W: char = '\x17';
-pub(crate) const X: char = '\x18';
-pub(crate) const Y: char = '\x19';
-pub(crate) const Z: char = '\x1A';
-pub(crate) const DEL: char = '\x7F';
+pub const A: char = '\x01';
+pub const B: char = '\x02';
+pub const C: char = '\x03';
+pub const D: char = '\x04';
+pub const E: char = '\x05';
+pub const F: char = '\x06';
+pub const G: char = '\x07';
+pub const H: char = '\x08';
+pub const BS: char = '\x08';
+pub const I: char = '\x09';
+pub const J: char = '\x0A';
+pub const K: char = '\x0B';
+pub const L: char = '\x0C';
+pub const M: char = '\x0D';
+pub const N: char = '\x0E';
+pub const O: char = '\x0F';
+pub const P: char = '\x10';
+pub const Q: char = '\x11';
+pub const R: char = '\x12';
+pub const S: char = '\x13';
+pub const T: char = '\x14';
+pub const U: char = '\x15';
+pub const V: char = '\x16';
+pub const W: char = '\x17';
+pub const X: char = '\x18';
+pub const Y: char = '\x19';
+pub const Z: char = '\x1A';
+pub const DEL: char = '\x7F';
