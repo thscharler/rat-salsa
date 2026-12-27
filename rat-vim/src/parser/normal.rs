@@ -201,11 +201,17 @@ fn parse_delete(mul: Option<u32>, mut cmd: &str, vi: &mut VI) -> ParseResult<Vim
 
     match parse_motion_or_textobject(mul2, cmd, vi) {
         ParseResult::Break(Vim::Move(mul2, motion), c) => {
-            Vim::Delete(mul.unwrap_or(1) * mul2, motion).completed_with(c)
+            return Vim::Delete(mul.unwrap_or(1) * mul2, motion).completed_with(c);
         }
-        ParseResult::Break(..) => Vim::Invalid.completed(),
-        ParseResult::Incomplete => ParseResult::Incomplete,
-        ParseResult::Continue => Vim::Invalid.completed(),
+        ParseResult::Break(..) => return Vim::Invalid.completed(),
+        ParseResult::Incomplete => return ParseResult::Incomplete,
+        ParseResult::Continue => {}
+    }
+
+    if token!(cmd) == 'd' {
+        Vim::Delete(mul.unwrap_or(1), Motion::FullLine).completed()
+    } else {
+        Vim::Invalid.completed()
     }
 }
 
