@@ -12,11 +12,12 @@ pub fn move_cursor(
     state: &mut TextAreaState,
     vi: &mut VI,
 ) -> Result<bool, VimError> {
-    if let Some(npos) = motion_end_position(mul, motion, state, vi)? {
+    if let Some(npos) = move_range(mul, motion, state, vi)? {
         if is_motion_a_jump(motion) {
             q_set_mark(Mark::Jump, state.cursor(), vi);
         }
-        state.set_cursor(npos, false);
+        state.scroll_to_pos(npos.end);
+        state.set_cursor(npos.start, false);
     }
     Ok(true)
 }

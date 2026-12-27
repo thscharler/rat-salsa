@@ -3,10 +3,96 @@ use crate::VI;
 use crate::error::VimError;
 use crate::handle::query::*;
 use crate::vim_data::{Motion, TxtObj};
+use rat_widget::text::TextRange;
 use rat_widget::textarea::TextAreaState;
 use std::ops::Range;
 
+/// Range for a delete operation.
+pub fn move_range(
+    mul: u32,
+    motion: &Motion,
+    state: &mut TextAreaState,
+    vi: &mut VI,
+) -> Result<Option<TextRange>, VimError> {
+    let m = match motion {
+        Motion::Visual => Err(VimError::InvalidCommand)?,
+        Motion::Left => Some(pos_to_range(q_move_left(mul, state))),
+        Motion::Right => Some(pos_to_range(q_move_right(mul, state))),
+        Motion::Up => Some(pos_to_range(q_move_up(mul, state))),
+        Motion::Down => Some(pos_to_range(q_move_down(mul, state))),
+        Motion::HalfPageUp => Some(pos_to_range(q_half_page_up(mul, state, vi))),
+        Motion::HalfPageDown => Some(pos_to_range(q_half_page_down(mul, state, vi))),
+        Motion::ToTopOfScreen => Err(VimError::Unimplemented)?,
+        Motion::ToMiddleOfScreen => Err(VimError::Unimplemented)?,
+        Motion::ToBottomOfScreen => Err(VimError::Unimplemented)?,
+        Motion::ToCol => Some(pos_to_range(q_col(mul, state))),
+        Motion::ToLine => Some(pos_to_range(q_line(mul, state))),
+        Motion::ToLinePercent => Some(pos_to_range(q_line_percent(mul, state))),
+        Motion::ToMatchingBrace => opt_to_range(q_matching_brace(state)),
+        Motion::ToMark(mark, line) => opt_to_range(q_mark(*mark, *line, state, vi)),
+        Motion::StartOfFile => Some(pos_to_range(q_start_of_file())),
+        Motion::EndOfFile => Some(pos_to_range(q_end_of_file(state))),
+        Motion::NextWordStart => Some(pos_to_range(q_next_word_start(mul, state))),
+        Motion::PrevWordStart => Some(pos_to_range(q_prev_word_start(mul, state))),
+        Motion::NextWordEnd => Some(pos_to_range(q_next_word_end(mul, state))),
+        Motion::PrevWordEnd => Some(pos_to_range(q_prev_word_end(mul, state))),
+        Motion::NextWORDStart => Some(pos_to_range(q_next_bigword_start(mul, state))),
+        Motion::PrevWORDStart => Some(pos_to_range(q_prev_bigword_start(mul, state))),
+        Motion::NextWORDEnd => Some(pos_to_range(q_next_bigword_end(mul, state))),
+        Motion::PrevWORDEnd => Some(pos_to_range(q_prev_bigword_end(mul, state))),
+        Motion::StartOfLine => Some(pos_to_range(q_start_of_line(state))),
+        Motion::EndOfLine => Some(pos_to_range(q_end_of_line(mul, state))),
+        Motion::StartOfLineText => Some(pos_to_range(q_start_of_text(state))),
+        Motion::EndOfLineText => Some(pos_to_range(q_end_of_text(mul, state))),
+        Motion::PrevParagraph => Some(pos_to_range(q_prev_paragraph(mul, state))),
+        Motion::NextParagraph => Some(pos_to_range(q_next_paragraph(mul, TxtObj::A, state))),
+        Motion::PrevSentence => Some(pos_to_range(q_prev_sentence(mul, TxtObj::A, state))),
+        Motion::NextSentence => Some(pos_to_range(q_next_sentence(mul, TxtObj::I, state))),
+        Motion::FindForward(f) => opt_to_range(q_find_fwd(mul, *f, state, vi)),
+        Motion::FindBack(f) => opt_to_range(q_find_back(mul, *f, state, vi)),
+        Motion::FindTillForward(f) => opt_to_range(q_till_fwd(mul, *f, state, vi)),
+        Motion::FindTillBack(f) => opt_to_range(q_till_back(mul, *f, state, vi)),
+        Motion::FindRepeatNext => opt_to_range(q_find_repeat_fwd(mul, state, vi)),
+        Motion::FindRepeatPrev => opt_to_range(q_find_repeat_back(mul, state, vi)),
+        Motion::SearchWordForward => q_search_word_fwd(mul, state, vi)?,
+        Motion::SearchWordBackward => q_search_word_back(mul, state, vi)?,
+        Motion::SearchForward(term) => q_search_fwd(mul, term, false, state, vi)?,
+        Motion::SearchBack(term) => q_search_back(mul, term, false, state, vi)?,
+        Motion::SearchRepeatNext => q_search_repeat_fwd(mul, state, vi),
+        Motion::SearchRepeatPrev => q_search_repeat_back(mul, state, vi),
+        Motion::FullLine => Some(pos_to_range(q_start_of_next_line(mul, state))),
+        Motion::Word(to) => Some(pos_to_range(q_end_of_word(mul, *to, state))),
+        Motion::WORD(to) => Some(pos_to_range(q_end_of_bigword(mul, *to, state))),
+        Motion::Sentence(to) => Some(pos_to_range(q_next_sentence(mul, *to, state))),
+        Motion::Paragraph(to) => Some(pos_to_range(q_next_paragraph(mul, *to, state))),
+        Motion::Bracket(_to) => Err(VimError::Unimplemented)?,
+        Motion::Parenthesis(_to) => Err(VimError::Unimplemented)?,
+        Motion::Angled(_to) => Err(VimError::Unimplemented)?,
+        Motion::Tagged(_to) => Err(VimError::Unimplemented)?,
+        Motion::Brace(_to) => Err(VimError::Unimplemented)?,
+        Motion::Quoted(_c, _to) => Err(VimError::Unimplemented)?,
+    };
+    Ok(m)
+}
+
+/// Convert a single position to a TextRange
+#[inline]
+fn pos_to_range(pos: TextPosition) -> TextRange {
+    TextRange::new(pos, pos)
+}
+
+/// Convert a single position to a TextRange
+#[inline]
+fn opt_to_range(pos: Option<TextPosition>) -> Option<TextRange> {
+    if let Some(pos) = pos {
+        Some(TextRange::new(pos, pos))
+    } else {
+        None
+    }
+}
+
 /// Convert the positions to a TextRange.
+#[inline]
 pub fn start_end_to_range(
     start: TextPosition,
     end: Option<TextPosition>,
