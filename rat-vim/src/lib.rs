@@ -9,11 +9,17 @@ mod parser;
 pub mod vi_status;
 
 /// Display style for '/' matches.
+/// Reserved styles: `0x1_0000_0100..=0x1_0000_01FF`
 pub const STYLE_MATCHES: usize = 0x1_0000_0100;
 /// Display style for 'f' and 't' matches.
-pub const STYLE_FIND: usize = 0x1_0000_0200;
+/// Reserved styles: `0x1_0000_0100..=0x1_0000_01FF`
+pub const STYLE_FIND: usize = 0x1_0000_0101;
 /// Display style for visual selection
+/// Same as [rat_widget::text::STYLE_SELECT].
 pub const STYLE_VISUAL: usize = rat_widget::text::STYLE_SELECT;
+/// Display style for extra insertion.
+/// Reserved styles: `0x1_0000_0100..=0x1_0000_01FF`
+pub const STYLE_INSERT: usize = 0x1_0000_0102;
 
 /// State for the VI editing mode.
 #[derive(Debug)]
@@ -40,6 +46,8 @@ pub struct VI {
     pub matches: vim_data::Matches,
     /// text marks
     pub marks: vim_data::Marks,
+    /// extra insert points
+    pub insert: vim_data::Insert,
     /// visual selection
     pub visual: vim_data::Visual,
     /// yank data
@@ -67,6 +75,7 @@ impl Default for VI {
             finds: Default::default(),
             matches: Default::default(),
             marks: Default::default(),
+            insert: Default::default(),
             visual: Default::default(),
             yank: Default::default(),
             page: Default::default(),
@@ -252,6 +261,13 @@ pub mod vim_data {
             self.idx = Default::default();
             self.list.clear();
         }
+    }
+
+    /// Insert data
+    #[derive(Debug, Default)]
+    pub struct Insert {
+        /// Extra insertion points. Only used temporarily.
+        pub inserts: Vec<(Range<usize>, usize)>,
     }
 
     /// Visual selection

@@ -1,10 +1,11 @@
-use crate::VI;
 use crate::error::VimError;
+use crate::handle::core_op::*;
 use crate::handle::motion_op::*;
-use crate::handle::query::*;
-use crate::vim_data::{Mark, Mode, Motion, Register};
+use crate::vim_data::{Mark, Motion, Register, SyncRanges};
+use crate::{STYLE_INSERT, VI};
 use crate::{STYLE_VISUAL, TextPosition};
 use rat_widget::textarea::TextAreaState;
+use std::cmp::min;
 
 /// Change the visual selection with a motion.
 pub fn visual_move(
@@ -15,7 +16,7 @@ pub fn visual_move(
 ) -> Result<(), VimError> {
     if let Some(npos) = motion_as_move(mul, motion, state, vi)? {
         vi.visual.lead = npos.start;
-        q_visual_select(state, vi);
+        build_visual_selection(state, vi);
         state.scroll_to_pos(npos.end);
         state.set_cursor(npos.start, false);
     }
@@ -29,7 +30,7 @@ pub fn visual_swap_diagonal(state: &mut TextAreaState, vi: &mut VI) {
 
     vi.visual.anchor = TextPosition::new(lead.x, anchor.y);
     vi.visual.lead = TextPosition::new(anchor.x, lead.y);
-    q_visual_select(state, vi);
+    build_visual_selection(state, vi);
     state.set_cursor(vi.visual.lead, false);
 }
 
@@ -40,7 +41,7 @@ pub fn visual_swap_lead(state: &mut TextAreaState, vi: &mut VI) {
 
     vi.visual.anchor = lead;
     vi.visual.lead = anchor;
-    q_visual_select(state, vi);
+    build_visual_selection(state, vi);
     state.set_cursor(vi.visual.lead, false);
 }
 
@@ -77,9 +78,6 @@ pub fn visual_delete(state: &mut TextAreaState, vi: &mut VI) {
     vi.yank.numbered[0] = deleted.clone();
     vi.yank.numbered[1..=9].rotate_right(1);
     vi.yank.numbered[1] = deleted;
-
-    vi.mode = Mode::Normal;
-    vi.visual.clear();
 }
 
 /// Begin visual change.
@@ -87,75 +85,55 @@ pub fn visual_delete(state: &mut TextAreaState, vi: &mut VI) {
 /// [end_insert](crate::vi::modes_op::end_insert) does the rest.
 /// Most importantly calling [end_visual_change].
 pub fn visual_change(state: &mut TextAreaState, vi: &mut VI) {
-    let Some((r, _)) = vi.visual.list.first() else {
-        vi.mode = Mode::Normal;
-        vi.visual.clear();
-        return;
-    };
-    state.remove_style(r.clone(), STYLE_VISUAL);
-    let r = state.byte_range(r.clone());
-    state.begin_undo_seq(); // ends with visual_multi_change()
-    state.delete_range(r);
-    state.set_cursor(r.start, false);
+    let cursor = vi.visual.anchor;
 
-    q_set_mark(Mark::ChangeStart, state.cursor(), vi);
+    // need to remove the styles before removal,
+    // otherwise they can reappear with an undo
+    // along with the deletion.
+    state.remove_style_fully(STYLE_VISUAL);
 
-    vi.mode = Mode::Insert;
-    vi.repeat_insert_text.clear();
+    state.begin_undo_seq();
+    for (idx, (bytes, _)) in vi.visual.list.drain(..).enumerate().rev() {
+        let range = state.byte_range(bytes.clone());
+        state.value.remove_str_range(range).expect("valid-range");
+        // enpty ranges are discarded. 1 byte ranges should be ok
+        // for what we do here. The range is never checked for valid
+        // utf8 sequences or if it's in bounds.
+        if idx > 0 {
+            state.add_style(bytes.start..bytes.start + 1, STYLE_INSERT);
+        }
+    }
+    state.end_undo_seq();
+    state.set_cursor(cursor, false);
 }
 
 /// Ends a visual change and applies it to the multi selection.
-pub fn end_visual_change(state: &mut TextAreaState, vi: &mut VI) -> Result<bool, VimError> {
-    let Some((r, _)) = vi.visual.list.first() else {
-        return Err(VimError::InvalidMode);
-    };
-    let new_cursor = state.byte_pos(r.start);
+pub fn end_visual_change(state: &mut TextAreaState, vi: &mut VI) -> bool {
+    let cursor = state.cursor();
 
-    // sync back visual selection
-    vi.visual.list.clear();
-    state.styles_in_match(0..state.len_bytes(), STYLE_VISUAL, &mut vi.visual.list);
+    state.styles_in_match(0..state.len_bytes(), STYLE_INSERT, &mut vi.insert.inserts);
 
-    // undo would restore these.
-    state.remove_style_fully(STYLE_VISUAL);
-
-    loop {
-        let Some((r, _)) = vi.visual.list.pop() else {
-            break;
-        };
-        let r = state.byte_range(r);
-        state.delete_range(r);
-        state.set_cursor(r.start, false);
+    state.begin_undo_seq();
+    for (r, _) in vi.insert.inserts.drain(..).rev() {
+        let pos = state.byte_pos(r.start);
+        state.set_cursor(pos, false);
         q_insert_str(&vi.repeat_insert_text, state);
     }
-    state.end_undo_seq(); // starts with visual_change()
+    state.end_undo_seq();
 
-    state.set_cursor(new_cursor, false);
+    state.remove_style_fully(STYLE_INSERT);
+    state.set_cursor(cursor, false);
 
-    vi.mode = Mode::Normal;
-    vi.visual.clear();
-
-    Ok(true)
+    true
 }
 
 /// Yank the visual selection to some register.
 pub fn visual_yank(register: Register, state: &mut TextAreaState, vi: &mut VI) -> bool {
-    // undo would restore these.
-    state.remove_style_fully(STYLE_VISUAL);
-
-    if matches!(
-        register,
-        Register::Sink | Register::Match | Register::Insert | Register::File | Register::Cmd
-    ) {
-        vi.mode = Mode::Normal;
-        vi.visual.clear();
-        return true;
-    }
-
     match register {
         Register::Named(r) => {
             let register = (u8::try_from(r).expect("u8") - b'a') as usize;
             vi.yank.named[register].clear();
-            for (r, _) in &vi.visual.list {
+            for (r, _) in vi.visual.list.drain(..) {
                 let r = state.byte_range(r.clone());
                 let text = state.str_slice(r).into_owned();
                 vi.yank.named[register].push(text);
@@ -163,7 +141,7 @@ pub fn visual_yank(register: Register, state: &mut TextAreaState, vi: &mut VI) -
         }
         Register::Append(r) => {
             let register = (u8::try_from(r).expect("u8") - b'a') as usize;
-            for (r, _) in &vi.visual.list {
+            for (r, _) in vi.visual.list.drain(..) {
                 let r = state.byte_range(r.clone());
                 let text = state.str_slice(r).into_owned();
                 vi.yank.named[register].push(text);
@@ -172,7 +150,7 @@ pub fn visual_yank(register: Register, state: &mut TextAreaState, vi: &mut VI) -
         Register::Numbered(r) => {
             let register = r as usize;
             vi.yank.named[register].clear();
-            for (r, _) in &vi.visual.list {
+            for (r, _) in vi.visual.list.drain(..) {
                 let r = state.byte_range(r.clone());
                 let text = state.str_slice(r).into_owned();
                 vi.yank.named[register].push(text);
@@ -180,7 +158,7 @@ pub fn visual_yank(register: Register, state: &mut TextAreaState, vi: &mut VI) -
         }
         Register::Clipboard => {
             let mut text = vi.alloc_tmp();
-            for (r, _) in &vi.visual.list {
+            for (r, _) in vi.visual.list.drain(..) {
                 let r = state.byte_range(r.clone());
                 text.push_str(state.str_slice(r).as_ref());
                 text.push('\n');
@@ -189,11 +167,54 @@ pub fn visual_yank(register: Register, state: &mut TextAreaState, vi: &mut VI) -
                 _ = clip.set_string(text.as_ref());
             }
         }
-        _ => unreachable!(),
+        Register::Sink
+        | Register::Delete
+        | Register::Match
+        | Register::Insert
+        | Register::File
+        | Register::Cmd => {
+            // noop
+        }
     }
-
-    vi.mode = Mode::Normal;
-    vi.visual.clear();
-
     true
+}
+
+/// Update the `visual.list` based on `lead` and `anchor`.
+#[inline]
+pub fn build_visual_selection(state: &mut TextAreaState, vi: &mut VI) {
+    vi.visual.sync = SyncRanges::ToTextArea;
+    vi.visual.list.clear();
+    if vi.visual.block {
+        let (x0, x1) = if vi.visual.anchor.x > vi.visual.lead.x {
+            (vi.visual.lead.x, vi.visual.anchor.x)
+        } else {
+            (vi.visual.anchor.x, vi.visual.lead.x)
+        };
+        let (y0, y1) = if vi.visual.anchor.y > vi.visual.lead.y {
+            (vi.visual.lead.y, vi.visual.anchor.y)
+        } else {
+            (vi.visual.anchor.y, vi.visual.lead.y)
+        };
+
+        for y in y0..=y1 {
+            let width = state.line_width(y);
+            // skip lines that end before the visual range start.
+            if x0 <= width {
+                let xx0 = x0;
+                let xx1 = min(x1, width);
+                let r = state.bytes_at_range((xx0, y)..(xx1, y));
+                vi.visual.list.push((r, STYLE_VISUAL));
+            }
+        }
+    } else {
+        let (begin, end) = if vi.visual.anchor > vi.visual.lead {
+            (vi.visual.lead, vi.visual.anchor)
+        } else {
+            (vi.visual.anchor, vi.visual.lead)
+        };
+
+        let begin = state.byte_at(begin);
+        let end = state.byte_at(end);
+        vi.visual.list.push((begin.start..end.start, STYLE_VISUAL));
+    }
 }

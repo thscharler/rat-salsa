@@ -1,14 +1,13 @@
+use crate::TextPosition;
 use crate::error::VimError;
 use crate::parser::ctrl;
-use crate::vim_data::{Direction, Finds, Mark, MarkOpt, Matches, SyncRanges, TxtObj};
-use crate::{STYLE_FIND, STYLE_MATCHES, STYLE_VISUAL, VI};
-use crate::{TextPosition, upos_type};
+use crate::vim_data::{Direction, Finds, Mark, Matches, SyncRanges};
+use crate::{STYLE_FIND, STYLE_MATCHES, VI};
+use rat_widget::text::TextRange;
 use rat_widget::text::core::core_op;
-use rat_widget::text::{Cursor, Grapheme, TextRange};
 use rat_widget::textarea::TextAreaState;
 use regex_cursor::engines::dfa::{Regex, find_iter};
 use regex_cursor::{Input, RopeyCursor};
-use std::cmp::min;
 
 /// Set the position of the given mark.
 #[inline]
@@ -298,41 +297,4 @@ pub fn q_insert(cc: char, state: &mut TextAreaState) -> bool {
     };
     state.scroll_cursor_to_visible();
     r.expect("valid_cursor")
-}
-
-/// Update the `visual.list` based on `lead` and `anchor`.
-#[inline]
-pub fn q_visual_select(state: &mut TextAreaState, vi: &mut VI) {
-    vi.visual.sync = SyncRanges::ToTextArea;
-    vi.visual.list.clear();
-    if vi.visual.block {
-        let (x0, x1) = if vi.visual.anchor.x > vi.visual.lead.x {
-            (vi.visual.lead.x, vi.visual.anchor.x)
-        } else {
-            (vi.visual.anchor.x, vi.visual.lead.x)
-        };
-        let (y0, y1) = if vi.visual.anchor.y > vi.visual.lead.y {
-            (vi.visual.lead.y, vi.visual.anchor.y)
-        } else {
-            (vi.visual.anchor.y, vi.visual.lead.y)
-        };
-
-        for y in y0..=y1 {
-            let width = state.line_width(y);
-            let xx0 = min(x0, width);
-            let xx1 = min(x1, width);
-            let r = state.bytes_at_range((xx0, y)..(xx1, y));
-            vi.visual.list.push((r, STYLE_VISUAL));
-        }
-    } else {
-        let (begin, end) = if vi.visual.anchor > vi.visual.lead {
-            (vi.visual.lead, vi.visual.anchor)
-        } else {
-            (vi.visual.anchor, vi.visual.lead)
-        };
-
-        let begin = state.byte_at(begin);
-        let end = state.byte_at(end);
-        vi.visual.list.push((begin.start..end.start, STYLE_VISUAL));
-    }
 }
