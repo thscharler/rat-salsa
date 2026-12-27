@@ -1,8 +1,9 @@
 use crate::VI;
 use crate::error::VimError;
+use crate::handle::core_op::*;
 use crate::handle::modes_op::*;
-use crate::handle::styles::sync_styles;
-use crate::handle::visual_op::build_visual_selection;
+use crate::handle::styles::*;
+use crate::handle::visual_op::*;
 use crate::vim_data::{Mode, VSelect};
 use rat_widget::event::crossterm::event::KeyModifiers;
 use rat_widget::event::{HandleEvent, MouseOnly, ScrollOutcome, TextOutcome, ct_event};
@@ -225,7 +226,7 @@ fn insert_click(
 
     if let Some(pos) = state.relative_screen_to_pos((cx, cy)) {
         end_insert(state, vi)?;
-        state.set_cursor(pos, false);
+        q_set_cursor(pos, state);
         begin_insert(state, vi);
         Ok(true)
     } else {
@@ -239,7 +240,7 @@ fn insert_drag(mx: u16, my: u16, state: &mut TextAreaState, vi: &mut VI) -> Resu
 
     if let Some(pos) = state.relative_screen_to_pos((cx, cy)) {
         end_insert(state, vi)?;
-        state.set_cursor(pos, false);
+        q_set_cursor(pos, state);
         begin_insert(state, vi);
         Ok(true)
     } else {
@@ -253,7 +254,7 @@ fn normal_click(mx: u16, my: u16, state: &mut TextAreaState, vi: &mut VI) -> boo
 
     if let Some(pos) = state.relative_screen_to_pos((cx, cy)) {
         vi.visual.drag_start = Some(pos);
-        state.set_cursor(pos, false);
+        q_set_cursor(pos, state);
         true
     } else {
         false
@@ -278,7 +279,7 @@ fn visual_click(mx: u16, my: u16, state: &mut TextAreaState, vi: &mut VI) -> boo
     if let Some(pos) = state.relative_screen_to_pos((cx, cy)) {
         end_visual(state, vi);
         begin_normal(state, vi);
-        state.set_cursor(pos, false);
+        q_set_cursor(pos, state);
         true
     } else {
         false
@@ -292,7 +293,7 @@ fn visual_drag(mx: u16, my: u16, state: &mut TextAreaState, vi: &mut VI) -> bool
     if let Some(pos) = state.relative_screen_to_pos((cx, cy)) {
         vi.visual.lead = pos;
         build_visual_selection(state, vi);
-        state.set_cursor(pos, false);
+        q_set_cursor(pos, state);
         true
     } else {
         false

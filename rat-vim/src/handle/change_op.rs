@@ -11,10 +11,10 @@ use std::mem;
 
 /// Begin a text append on the previous line in insert mode.
 pub fn prepend_line(state: &mut TextAreaState, _vi: &mut VI) -> bool {
-    let c = state.cursor();
-    state.set_cursor(TextPosition::new(0, c.y), false);
+    let c = q_cursor(state);
+    q_set_cursor(TextPosition::new(0, c.y), state);
     q_insert_newline(state);
-    state.set_cursor(TextPosition::new(0, c.y), false);
+    q_set_cursor(TextPosition::new(0, c.y), state);
     true
 }
 
@@ -34,15 +34,16 @@ pub fn repeat_prepend_line(mut mul: u32, state: &mut TextAreaState, vi: &mut VI)
 
 /// Begin a text append in insert mode.
 pub fn append(state: &mut TextAreaState, _vi: &mut VI) -> bool {
-    state.move_right(1, false);
+    let pos = q_move_right(1, state);
+    q_set_cursor(pos, state);
     true
 }
 
 /// Begin a text append on a new line in insert mode.
 pub fn append_line(state: &mut TextAreaState, _vi: &mut VI) -> bool {
-    let c = state.cursor();
-    let width = state.line_width(c.y);
-    state.set_cursor(TextPosition::new(width, c.y), false);
+    let c = q_cursor(state);
+    let width = q_line_width(c.y, state);
+    q_set_cursor(TextPosition::new(width, c.y), state);
     q_insert_newline(state);
     true
 }
@@ -115,18 +116,18 @@ pub fn replace_text(
     vi: &mut VI,
 ) -> Result<bool, VimError> {
     if let Some(range) = motion_as_change(mul, &Motion::Right, state, vi)? {
-        q_set_mark(Mark::ChangeStart, state.cursor(), vi);
-        q_set_mark(Mark::ChangeEnd, state.cursor(), vi);
+        q_set_mark(Mark::ChangeStart, q_cursor(state), vi);
+        q_set_mark(Mark::ChangeEnd, q_cursor(state), vi);
 
         vi.finds.sync = SyncRanges::FromTextArea;
         vi.matches.sync = SyncRanges::FromTextArea;
-        state.begin_undo_seq();
+        q_begin_undo(state);
         q_delete_range(range, state);
         while mul > 0 {
             q_insert(cc, state);
             mul -= 1;
         }
-        state.end_undo_seq();
+        q_end_undo(state);
 
         Ok(true)
     } else {
@@ -160,13 +161,13 @@ pub fn delete_text(
     vi: &mut VI,
 ) -> Result<bool, VimError> {
     if let Some(range) = motion_as_deletion(mul, motion, state, vi)? {
-        q_set_mark(Mark::ChangeStart, state.cursor(), vi);
-        q_set_mark(Mark::ChangeEnd, state.cursor(), vi);
+        q_set_mark(Mark::ChangeStart, q_cursor(state), vi);
+        q_set_mark(Mark::ChangeEnd, q_cursor(state), vi);
 
         vi.finds.sync = SyncRanges::FromTextArea;
         vi.matches.sync = SyncRanges::FromTextArea;
 
-        let deleted = state.str_slice(range.clone()).into_owned();
+        let deleted = q_range_str(range.clone(), state);
 
         match register {
             Register::Delete => {
@@ -177,7 +178,7 @@ pub fn delete_text(
                 vi.yank.numbered[1].push(deleted);
             }
             Register::Clipboard => {
-                if let Some(clip) = state.clipboard() {
+                if let Some(clip) = q_clipboard(state) {
                     _ = clip.set_string(deleted.as_ref());
                 }
             }
@@ -210,7 +211,7 @@ pub fn yank_text(
         Register::Named(r) => {
             let register = (u8::try_from(r).expect("u8") - b'a') as usize;
             if let Some(range) = motion_as_yank(mul, motion, state, vi)? {
-                let text = state.str_slice(range).into_owned();
+                let text = q_range_str(range, state);
                 vi.yank.named[register].clear();
                 vi.yank.named[register].push(text);
                 Ok(true)
@@ -221,7 +222,7 @@ pub fn yank_text(
         Register::Append(r) => {
             let register = (u8::try_from(r).expect("u8") - b'a') as usize;
             if let Some(range) = motion_as_yank(mul, motion, state, vi)? {
-                let text = state.str_slice(range).into_owned();
+                let text = q_range_str(range, state);
                 if vi.yank.named[register].len() > 1 {
                     vi.yank.named[register].clear();
                 }
@@ -238,7 +239,7 @@ pub fn yank_text(
         Register::Numbered(r) => {
             let register = r as usize;
             if let Some(range) = motion_as_yank(mul, motion, state, vi)? {
-                let text = state.str_slice(range).into_owned();
+                let text = q_range_str(range, state);
                 vi.yank.named[register].clear();
                 vi.yank.named[register].push(text);
                 Ok(true)
@@ -248,8 +249,8 @@ pub fn yank_text(
         }
         Register::Clipboard => {
             if let Some(range) = motion_as_yank(mul, motion, state, vi)? {
-                if let Some(clip) = state.clipboard() {
-                    let text = state.str_slice(range);
+                if let Some(clip) = q_clipboard(state) {
+                    let text = q_range_str(range, state);
                     _ = clip.set_string(text.as_ref());
                     Ok(true)
                 } else {
@@ -295,7 +296,7 @@ pub fn paste_text(
         }
         Register::Delete => Err(VimError::InvalidCommand),
         Register::Clipboard => {
-            let Some(clip) = state.clipboard() else {
+            let Some(clip) = q_clipboard(state) else {
                 return Ok(false);
             };
             let clip_str = clip.get_string().unwrap_or(String::default());
@@ -344,36 +345,36 @@ fn paste(
     vi: &mut VI,
 ) -> bool {
     if text.len() > 1 {
-        let cursor = state.cursor();
-        let len_lines = state.len_lines();
+        let cursor = q_cursor(state);
+        let len_lines = q_len_lines(state);
 
         // TODO: modality switch between caret-cursor and char-cursor.
         let start = if cur == BlockCursor::BeforeChar {
             cursor
         } else {
-            let x = min(cursor.x + 1, state.line_width(cursor.y));
+            let x = min(cursor.x + 1, q_line_width(cursor.y, state));
             TextPosition::new(x, cursor.y)
         };
 
-        q_set_mark(Mark::ChangeStart, state.cursor(), vi);
+        q_set_mark(Mark::ChangeStart, q_cursor(state), vi);
 
-        state.begin_undo_seq();
-        state.set_cursor(start, false);
+        q_begin_undo(state);
+        q_set_cursor(start, state);
         for _ in 0..mul {
             for i in 0..text.len() {
                 let y = start.y + i as upos_type;
                 if y < len_lines {
-                    state.set_cursor((start.x, y), false);
+                    q_set_cursor(TextPosition::new(start.x, y), state);
                     q_insert_str(&text[i], state);
                 }
             }
         }
         if opt != PasteOpt::CursorAtEnd {
-            state.set_cursor(start, false);
+            q_set_cursor(start, state);
         }
-        state.end_undo_seq();
+        q_end_undo(state);
 
-        q_set_mark(Mark::ChangeEnd, state.cursor(), vi);
+        q_set_mark(Mark::ChangeEnd, q_cursor(state), vi);
 
         true
     } else if text[0].contains('\n') {
@@ -385,10 +386,10 @@ fn paste(
             q_start_of_next_line(1, state)
         };
 
-        q_set_mark(Mark::ChangeStart, state.cursor(), vi);
+        q_set_mark(Mark::ChangeStart, q_cursor(state), vi);
 
-        state.begin_undo_seq();
-        state.set_cursor(start, false);
+        q_begin_undo(state);
+        q_set_cursor(start, state);
         for _ in 0..mul {
             q_insert_str(&text[0], state);
             if nl {
@@ -396,25 +397,25 @@ fn paste(
             }
         }
         if opt != PasteOpt::CursorAtEnd {
-            state.set_cursor(start, false);
+            q_set_cursor(start, state);
         }
-        state.end_undo_seq();
+        q_end_undo(state);
 
-        q_set_mark(Mark::ChangeEnd, state.cursor(), vi);
+        q_set_mark(Mark::ChangeEnd, q_cursor(state), vi);
 
         true
     } else if !text[0].is_empty() {
-        q_set_mark(Mark::ChangeStart, state.cursor(), vi);
+        q_set_mark(Mark::ChangeStart, q_cursor(state), vi);
 
-        let cursor = state.cursor();
+        let cursor = q_cursor(state);
         for _ in 0..mul {
             q_insert_str(&text[0], state);
         }
         if opt != PasteOpt::CursorAtEnd {
-            state.set_cursor(cursor, false);
+            q_set_cursor(cursor, state);
         }
 
-        q_set_mark(Mark::ChangeEnd, state.cursor(), vi);
+        q_set_mark(Mark::ChangeEnd, q_cursor(state), vi);
 
         true
     } else {
@@ -429,8 +430,8 @@ pub fn join_line(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) -> bool {
     vi.finds.sync = SyncRanges::FromTextArea;
     vi.matches.sync = SyncRanges::FromTextArea;
 
-    q_set_mark(Mark::ChangeStart, state.cursor(), vi);
-    q_set_mark(Mark::ChangeEnd, state.cursor(), vi);
+    q_set_mark(Mark::ChangeStart, q_cursor(state), vi);
+    q_set_mark(Mark::ChangeEnd, q_cursor(state), vi);
 
     while mul > 0 {
         let range = q_line_break_and_leading_space(state);
@@ -453,7 +454,7 @@ pub fn undo(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) -> bool {
     vi.matches.sync = SyncRanges::FromTextArea;
 
     while mul > 0 {
-        if !state.undo() {
+        if !state.value.undo() {
             break;
         }
 
@@ -472,7 +473,7 @@ pub fn redo(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) -> bool {
     vi.matches.sync = SyncRanges::FromTextArea;
 
     while mul > 0 {
-        if !state.redo() {
+        if !state.value.redo() {
             break;
         }
 

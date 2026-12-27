@@ -23,7 +23,6 @@ pub fn handle_visual(
             end_visual(state, vi);
             begin_normal(state, vi);
             sync_styles(state, vi);
-            state.scroll_cursor_to_visible();
             TextOutcome::Changed
         }),
 

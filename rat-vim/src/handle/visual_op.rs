@@ -1,6 +1,7 @@
 use crate::error::VimError;
 use crate::handle::core_op::*;
 use crate::handle::motion_op::*;
+use crate::handle::query::*;
 use crate::vim_data::{Mark, Motion, Register, SyncRanges, VSelect};
 use crate::{STYLE_INSERT, VI};
 use crate::{STYLE_VISUAL, TextPosition};
@@ -18,7 +19,7 @@ pub fn visual_move(
         vi.visual.lead = npos.start;
         build_visual_selection(state, vi);
         state.scroll_to_pos(npos.end);
-        state.set_cursor(npos.start, false);
+        q_set_cursor(npos.start, state);
     }
     Ok(())
 }
@@ -31,7 +32,7 @@ pub fn visual_swap_diagonal(state: &mut TextAreaState, vi: &mut VI) {
     vi.visual.anchor = TextPosition::new(lead.x, anchor.y);
     vi.visual.lead = TextPosition::new(anchor.x, lead.y);
     build_visual_selection(state, vi);
-    state.set_cursor(vi.visual.lead, false);
+    q_set_cursor(vi.visual.lead, state);
 }
 
 /// Switch lead and anchor of the visual selection.
@@ -42,7 +43,7 @@ pub fn visual_swap_lead(state: &mut TextAreaState, vi: &mut VI) {
     vi.visual.anchor = lead;
     vi.visual.lead = anchor;
     build_visual_selection(state, vi);
-    state.set_cursor(vi.visual.lead, false);
+    q_set_cursor(vi.visual.lead, state);
 }
 
 /// Delete the visual selection.
@@ -53,8 +54,8 @@ pub fn visual_delete(state: &mut TextAreaState, vi: &mut VI) {
     if let Some((vpos, _)) = vi.visual.list.first() {
         let vpos = state.byte_pos(vpos.start);
         q_set_mark(Mark::VisualAnchor, vpos, vi);
-        q_set_mark(Mark::ChangeStart, state.cursor(), vi);
-        q_set_mark(Mark::ChangeEnd, state.cursor(), vi);
+        q_set_mark(Mark::ChangeStart, q_cursor(state), vi);
+        q_set_mark(Mark::ChangeEnd, q_cursor(state), vi);
     }
     if let Some((vpos, _)) = vi.visual.list.last() {
         let vpos = state.byte_pos(vpos.start);
@@ -63,16 +64,16 @@ pub fn visual_delete(state: &mut TextAreaState, vi: &mut VI) {
 
     let mut deleted = Vec::new(); // todo: maybe opt
 
-    state.begin_undo_seq();
+    q_begin_undo(state);
     loop {
         let Some((r, _)) = vi.visual.list.pop() else {
             break;
         };
         let r = state.byte_range(r);
-        deleted.push(state.str_slice(r).into_owned());
+        deleted.push(q_range_str(r, state));
         state.delete_range(r);
     }
-    state.end_undo_seq();
+    q_end_undo(state);
 
     deleted.reverse();
     vi.yank.numbered[0] = deleted.clone();
@@ -92,7 +93,7 @@ pub fn visual_change(state: &mut TextAreaState, vi: &mut VI) {
     // along with the deletion.
     state.remove_style_fully(STYLE_VISUAL);
 
-    state.begin_undo_seq();
+    q_begin_undo(state);
     for (idx, (bytes, _)) in vi.visual.list.drain(..).enumerate().rev() {
         let range = state.byte_range(bytes.clone());
         state.value.remove_str_range(range).expect("valid-range");
@@ -103,26 +104,26 @@ pub fn visual_change(state: &mut TextAreaState, vi: &mut VI) {
             state.add_style(bytes.start..bytes.start + 1, STYLE_INSERT);
         }
     }
-    state.end_undo_seq();
-    state.set_cursor(cursor, false);
+    q_end_undo(state);
+    q_set_cursor(cursor, state);
 }
 
 /// Ends a visual change and applies it to the multi selection.
 pub fn end_visual_change(state: &mut TextAreaState, vi: &mut VI) -> bool {
-    let cursor = state.cursor();
+    let cursor = q_cursor(state);
 
     state.styles_in_match(0..state.len_bytes(), STYLE_INSERT, &mut vi.insert.inserts);
 
-    state.begin_undo_seq();
+    q_begin_undo(state);
     for (r, _) in vi.insert.inserts.drain(..).rev() {
         let pos = state.byte_pos(r.start);
-        state.set_cursor(pos, false);
+        q_set_cursor(pos, state);
         q_insert_str(&vi.repeat_insert_text, state);
     }
-    state.end_undo_seq();
+    q_end_undo(state);
 
     state.remove_style_fully(STYLE_INSERT);
-    state.set_cursor(cursor, false);
+    q_set_cursor(cursor, state);
 
     true
 }
@@ -143,7 +144,7 @@ pub fn visual_yank(register: Register, state: &mut TextAreaState, vi: &mut VI) -
             let register = (u8::try_from(r).expect("u8") - b'a') as usize;
             for (r, _) in vi.visual.list.drain(..) {
                 let r = state.byte_range(r.clone());
-                let text = state.str_slice(r).into_owned();
+                let text = q_range_str(r, state);
                 vi.yank.named[register].push(text);
             }
         }
@@ -152,7 +153,7 @@ pub fn visual_yank(register: Register, state: &mut TextAreaState, vi: &mut VI) -
             vi.yank.named[register].clear();
             for (r, _) in vi.visual.list.drain(..) {
                 let r = state.byte_range(r.clone());
-                let text = state.str_slice(r).into_owned();
+                let text = q_range_str(r, state);
                 vi.yank.named[register].push(text);
             }
         }
@@ -160,10 +161,10 @@ pub fn visual_yank(register: Register, state: &mut TextAreaState, vi: &mut VI) -
             let mut text = vi.alloc_tmp();
             for (r, _) in vi.visual.list.drain(..) {
                 let r = state.byte_range(r.clone());
-                text.push_str(state.str_slice(r).as_ref());
+                text.push_str(q_range_str(r, state).as_ref());
                 text.push('\n');
             }
-            if let Some(clip) = state.clipboard() {
+            if let Some(clip) = q_clipboard(state) {
                 _ = clip.set_string(text.as_ref());
             }
         }

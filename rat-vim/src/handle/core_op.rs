@@ -1,5 +1,6 @@
 use crate::TextPosition;
 use crate::error::VimError;
+use crate::handle::query::*;
 use crate::parser::ctrl;
 use crate::vim_data::*;
 use crate::{STYLE_FIND, STYLE_MATCHES, VI};
@@ -56,8 +57,9 @@ pub fn q_set_mark(mark: Mark, pos: TextPosition, vi: &mut VI) {
 
 /// Changes the current find index forward.
 #[inline]
-pub fn q_find_idx(finds: &mut Finds, mul: u32, dir: Direction, state: &mut TextAreaState) {
-    let cursor_start = state.byte_at(state.cursor()).start;
+pub fn q_find_idx(finds: &mut Finds, mul: u32, dir: Direction, state: &TextAreaState) {
+    let cursor = q_cursor(state);
+    let cursor_start = state.value.byte_at(cursor).expect("valid_pos").start;
 
     let dir = finds.dir.mul(dir);
     let mul = (mul as usize).saturating_sub(1);
@@ -100,19 +102,22 @@ pub fn q_find_idx(finds: &mut Finds, mul: u32, dir: Direction, state: &mut TextA
 /// Updates when the term or the current row changes.
 #[inline]
 pub fn q_find(finds: &mut Finds, term: char, dir: Direction, find: Find, state: &TextAreaState) {
-    if finds.term != Some(term) || finds.row != state.cursor().y {
+    if finds.term != Some(term) || finds.row != q_cursor(state).y {
         finds.find = find;
         finds.term = Some(term);
-        finds.row = state.cursor().y;
+        finds.row = q_cursor(state).y;
         finds.dir = dir;
         finds.idx = None;
         finds.list.clear();
         finds.sync = SyncRanges::ToTextArea;
 
-        let cursor = state.cursor();
+        let cursor = q_cursor(state);
         let start = TextPosition::new(0, cursor.y);
-        let end = TextPosition::new(state.line_width(cursor.y), cursor.y);
-        let mut it = state.graphemes(TextRange::new(start, end), start);
+        let end = TextPosition::new(q_line_width(cursor.y, state), cursor.y);
+        let mut it = state
+            .value
+            .graphemes(TextRange::new(start, end), start)
+            .expect("valid_args");
         loop {
             let Some(c) = it.next() else {
                 break;
@@ -126,7 +131,7 @@ pub fn q_find(finds: &mut Finds, term: char, dir: Direction, find: Find, state: 
         }
     } else {
         finds.find = find;
-        finds.row = state.cursor().y;
+        finds.row = q_cursor(state).y;
         finds.dir = dir;
         finds.idx = None;
     }
@@ -139,7 +144,7 @@ pub fn q_search(
     term: &str,
     dir: Direction,
     tmp: bool,
-    state: &mut TextAreaState,
+    state: &TextAreaState,
 ) -> Result<(), VimError> {
     if term.is_empty() {
         matches.term = Some(term.to_string());
@@ -159,7 +164,7 @@ pub fn q_search(
         matches.sync = SyncRanges::ToTextArea;
 
         if let Ok(re) = Regex::new(matches.term.as_ref().expect("term")) {
-            let cursor = RopeyCursor::new(state.rope().byte_slice(..));
+            let cursor = RopeyCursor::new(state.value.text().rope().byte_slice(..));
             let input = Input::new(cursor);
 
             for m in find_iter(&re, input) {
@@ -176,8 +181,12 @@ pub fn q_search(
 
 /// Change the search index.
 #[inline]
-pub fn q_search_idx(matches: &mut Matches, mul: u32, dir: Direction, state: &mut TextAreaState) {
-    let c = state.byte_at(state.cursor()).start;
+pub fn q_search_idx(matches: &mut Matches, mul: u32, dir: Direction, state: &TextAreaState) {
+    let c = state
+        .value
+        .byte_at(q_cursor(state))
+        .expect("valid_pos")
+        .start;
     let dir = matches.dir.mul(dir);
     let mul = (mul as usize).saturating_sub(1);
 
@@ -214,14 +223,14 @@ pub fn q_search_idx(matches: &mut Matches, mul: u32, dir: Direction, state: &mut
 pub fn q_prepend_line_str(v: &str, state: &mut TextAreaState) -> bool {
     let mut r = false;
 
-    let cursor = state.cursor();
+    let cursor = q_cursor(state);
 
-    state.begin_undo_seq();
-    state.set_cursor(TextPosition::new(0, cursor.y), false);
+    q_begin_undo(state);
+    q_set_cursor(TextPosition::new(0, cursor.y), state);
     r |= q_insert_newline(state);
-    state.set_cursor(TextPosition::new(0, cursor.y), false);
+    q_set_cursor(TextPosition::new(0, cursor.y), state);
     r |= q_insert_str(v, state);
-    state.end_undo_seq();
+    q_end_undo(state);
     r
 }
 
@@ -229,14 +238,14 @@ pub fn q_prepend_line_str(v: &str, state: &mut TextAreaState) -> bool {
 #[inline]
 pub fn q_append_line_str(v: &str, state: &mut TextAreaState) -> bool {
     let mut r = false;
-    let cursor = state.cursor();
-    let width = state.line_width(cursor.y);
+    let cursor = q_cursor(state);
+    let width = q_line_width(cursor.y, state);
 
-    state.begin_undo_seq();
-    state.set_cursor(TextPosition::new(width, cursor.y), false);
+    q_begin_undo(state);
+    q_set_cursor(TextPosition::new(width, cursor.y), state);
     r |= q_insert_newline(state);
     r |= q_insert_str(v, state);
-    state.end_undo_seq();
+    q_end_undo(state);
     r
 }
 
@@ -256,17 +265,17 @@ pub fn q_delete_range(range: TextRange, state: &mut TextAreaState) -> bool {
 #[inline]
 pub fn q_append_str(v: &str, state: &mut TextAreaState) -> bool {
     let mut r = false;
-    state.begin_undo_seq();
-    r |= state.move_right(1, false);
+    q_begin_undo(state);
+    q_set_cursor(q_move_right(1, state), state);
     r |= q_insert_str(v, state);
-    state.end_undo_seq();
+    q_end_undo(state);
     r
 }
 
 /// Insert at the cursor.
 #[inline]
 pub fn q_insert_str(v: &str, state: &mut TextAreaState) -> bool {
-    let r = state.value.insert_str(state.cursor(), v);
+    let r = state.value.insert_str(q_cursor(state), v);
     state.scroll_cursor_to_visible();
     r.expect("valid_cursor")
 }
@@ -276,7 +285,7 @@ pub fn q_insert_str(v: &str, state: &mut TextAreaState) -> bool {
 /// \n, \t, BS, DEL are treated as control characters.
 #[inline]
 pub fn q_insert_newline(state: &mut TextAreaState) -> bool {
-    let cursor = state.cursor();
+    let cursor = q_cursor(state);
     let r = state.value.insert_str(cursor, &state.newline);
     state.scroll_cursor_to_visible();
     r.expect("valid_cursor")
@@ -287,7 +296,7 @@ pub fn q_insert_newline(state: &mut TextAreaState) -> bool {
 /// \n, \t, BS, DEL are treated as control characters.
 #[inline]
 pub fn q_insert(cc: char, state: &mut TextAreaState) -> bool {
-    let cursor = state.cursor();
+    let cursor = q_cursor(state);
     let r = match cc {
         '\n' => state.value.insert_str(cursor, &state.newline),
         '\t' => core_op::insert_tab(&mut state.value, cursor, state.expand_tabs, state.tab_width),
@@ -297,4 +306,20 @@ pub fn q_insert(cc: char, state: &mut TextAreaState) -> bool {
     };
     state.scroll_cursor_to_visible();
     r.expect("valid_cursor")
+}
+
+#[inline]
+pub fn q_begin_undo(state: &mut TextAreaState) {
+    state.value.begin_undo_seq();
+}
+
+#[inline]
+pub fn q_end_undo(state: &mut TextAreaState) {
+    state.value.end_undo_seq();
+}
+
+#[inline]
+pub fn q_set_cursor(cursor: TextPosition, state: &mut TextAreaState) {
+    state.value.set_cursor(cursor.into(), false);
+    state.scroll_cursor_to_visible();
 }

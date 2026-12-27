@@ -2,6 +2,7 @@ use crate::VI;
 use crate::error::VimError;
 use crate::handle::change_op::*;
 use crate::handle::core_op::*;
+use crate::handle::query::*;
 use crate::handle::visual_op::*;
 use crate::vim_data::{CommandState, Mark, Mode, Motion, SyncRanges, VSelect, Vim};
 use rat_widget::textarea::TextAreaState;
@@ -28,8 +29,8 @@ pub fn end_normal(_state: &mut TextAreaState, vi: &mut VI) -> bool {
 pub fn begin_visual(block: VSelect, state: &mut TextAreaState, vi: &mut VI) -> bool {
     vi.mode = Mode::Visual;
     vi.visual.mode = block;
-    vi.visual.anchor = state.cursor();
-    vi.visual.lead = state.cursor();
+    vi.visual.anchor = q_cursor(state);
+    vi.visual.lead = q_cursor(state);
     vi.visual.sync = SyncRanges::ToTextArea;
     true
 }
@@ -46,7 +47,7 @@ pub fn end_visual(_state: &mut TextAreaState, vi: &mut VI) -> bool {
 pub fn begin_insert(state: &mut TextAreaState, vi: &mut VI) -> bool {
     vi.mode = Mode::Insert;
     vi.repeat_insert_text.clear();
-    q_set_mark(Mark::ChangeStart, state.cursor(), vi);
+    q_set_mark(Mark::ChangeStart, q_cursor(state), vi);
     true
 }
 
@@ -74,8 +75,8 @@ pub fn end_insert(state: &mut TextAreaState, vi: &mut VI) -> Result<bool, VimErr
         _ => return Err(VimError::InvalidCommand),
     };
 
-    q_set_mark(Mark::Insert, state.cursor(), vi);
-    q_set_mark(Mark::ChangeEnd, state.cursor(), vi);
+    q_set_mark(Mark::Insert, q_cursor(state), vi);
+    q_set_mark(Mark::ChangeEnd, q_cursor(state), vi);
 
     vi.repeat_cmd = last_cmd;
 

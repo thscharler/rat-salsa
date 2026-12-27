@@ -132,7 +132,7 @@ fn change_start(motion: &Motion, state: &mut TextAreaState) -> Result<TextPositi
         Motion::Tagged(_to) => Err(VimError::Unimplemented),
         Motion::Brace(_to) => Err(VimError::Unimplemented),
         Motion::Quoted(_c, _to) => Err(VimError::Unimplemented),
-        _ => Ok(state.cursor()),
+        _ => Ok(q_cursor(state)),
     }
 }
 

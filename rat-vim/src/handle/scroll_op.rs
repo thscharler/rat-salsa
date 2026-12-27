@@ -1,9 +1,11 @@
 use crate::VI;
+use crate::handle::query::*;
+use rat_widget::text::TextPosition;
 use rat_widget::textarea::TextAreaState;
 
 /// Scroll the cursor line to the middle.
 pub fn scroll_cursor_to_middle(state: &mut TextAreaState) -> bool {
-    let c = state.cursor();
+    let c = q_cursor(state);
     if let Some((_rx, ry)) = state.pos_to_relative_screen(c) {
         let noy = ry - (state.rendered.height as i16) / 2;
         if let Some(no) = state.relative_screen_to_pos((0, noy)) {
@@ -23,7 +25,7 @@ pub fn scroll_cursor_to_middle(state: &mut TextAreaState) -> bool {
 
 /// Scroll the cursor line to the bottom.
 pub fn scroll_cursor_to_bottom(state: &mut TextAreaState) -> bool {
-    let c = state.cursor();
+    let c = q_cursor(state);
     if let Some((_rx, ry)) = state.pos_to_relative_screen(c) {
         let noy = ry - state.rendered.height.saturating_sub(1) as i16;
         if let Some(no) = state.relative_screen_to_pos((0, noy)) {
@@ -43,7 +45,7 @@ pub fn scroll_cursor_to_bottom(state: &mut TextAreaState) -> bool {
 
 /// Scroll the cursor line to the top.
 pub fn scroll_cursor_to_top(state: &mut TextAreaState) -> bool {
-    let c = state.cursor();
+    let c = q_cursor(state);
     if let Some((_rx, ry)) = state.pos_to_relative_screen(c) {
         if let Some(no) = state.relative_screen_to_pos((0, ry)) {
             let mut r = false;
@@ -86,4 +88,8 @@ pub fn scroll_page_down(mul: u32, state: &mut TextAreaState, vi: &mut VI) -> boo
     }
 
     state.scroll_down((vi.page.0 * mul).saturating_sub(2))
+}
+
+pub fn scroll_to_pos(pos: TextPosition, state: &mut TextAreaState) -> bool {
+    state.scroll_to_pos(pos)
 }
