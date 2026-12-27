@@ -94,6 +94,15 @@ impl<'a> StatusLineStacked<'a> {
         self
     }
 
+    /// Get the layout-index for the last start flag.
+    ///
+    /// __Panic__
+    ///
+    /// Panics if there is no start item.
+    pub fn start_idx(&mut self) -> usize {
+        self.start.len() - 1
+    }
+
     /// Margin around centered text rendered in x
     pub fn center_margin(mut self, margin: u16) -> Self {
         self.center_margin = margin;
@@ -115,6 +124,15 @@ impl<'a> StatusLineStacked<'a> {
     pub fn end(mut self, text: impl Into<Line<'a>>) -> Self {
         self.end.push(text.into());
         self
+    }
+
+    /// Get the layout-index for the last end flag.
+    ///
+    /// __Panic__
+    ///
+    /// Panics if there is no start item.
+    pub fn end_idx(&mut self) -> usize {
+        self.start.len() + 1 + (self.end.len() - 1)
     }
 
     /// Get the layout for all the status-line items.

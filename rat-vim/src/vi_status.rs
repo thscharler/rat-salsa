@@ -9,7 +9,7 @@ use rat_widget::textarea::TextAreaState;
 use ratatui_core::buffer::Buffer;
 use ratatui_core::layout::Rect;
 use ratatui_core::style::{Color, Style};
-use ratatui_core::text::Span;
+use ratatui_core::text::{Line, Span};
 use ratatui_core::widgets::{StatefulWidget, Widget};
 use std::marker::PhantomData;
 use std::mem;
@@ -24,6 +24,9 @@ pub struct VIStatus<'a> {
     insert_style: Option<Style>,
     visual_style: Option<Style>,
     pos_style: Option<Style>,
+    start: Vec<Line<'a>>,
+    center: Line<'a>,
+    end: Vec<Line<'a>>,
     _phantom: PhantomData<&'a ()>,
 }
 
@@ -35,6 +38,9 @@ impl<'a> VIStatus<'a> {
             insert_style: Default::default(),
             visual_style: Default::default(),
             pos_style: Default::default(),
+            start: Default::default(),
+            center: Default::default(),
+            end: Default::default(),
             _phantom: Default::default(),
         }
     }
@@ -68,6 +74,49 @@ impl<'a> VIStatus<'a> {
         self.pos_style = Some(style);
         self
     }
+
+    /// Add to the start group of status flags.
+    /// These stack from left to right in the order
+    /// of addition.
+    pub fn start(mut self, text: impl Into<Line<'a>>) -> Self {
+        self.start.push(text.into());
+        self
+    }
+
+    /// Get the layout-index for the last start flag.
+    ///
+    /// __Panic__
+    ///
+    /// Panics if there is no start item.
+    pub fn start_idx(&mut self) -> usize {
+        self.start.len() - 1
+    }
+
+    /// Centered text.
+    ///
+    /// Renders a single Line in the area left over between the
+    /// start and end elements.
+    pub fn center(mut self, text: impl Into<Line<'a>>) -> Self {
+        self.center = text.into();
+        self
+    }
+
+    /// Add to the end group of status flags.
+    /// These also stack from **left to right** in the order
+    /// of adding.
+    pub fn end(mut self, text: impl Into<Line<'a>>) -> Self {
+        self.end.push(text.into());
+        self
+    }
+
+    /// Get the layout-index for the last end flag.
+    ///
+    /// __Panic__
+    ///
+    /// Panics if there is no start item.
+    pub fn end_idx(&mut self) -> usize {
+        self.start.len() + 1 + (self.end.len() - 1)
+    }
 }
 
 impl<'a> StatefulWidget for VIStatus<'a> {
@@ -83,10 +132,23 @@ impl<'a> StatefulWidget for VIStatus<'a> {
 
         let mut status = StatusLineStacked::new().style(self.style);
 
-        if vim.cmd_str.starts_with(":") {
+        for l in self.start {
+            status = status.start(l);
+        }
+        status = status.center(self.center);
+        for l in self.end {
+            status = status.end(l);
+        }
+
+        let mut cmd_idx = None;
+        if !vim.cmd_str.is_empty() && vim.cmd_str.starts_with(":") {
             status = status.start(Span::from(&vim.cmd_str).style(self.style));
-        } else {
-            status = status.end(Span::from(&vim.cmd_str).style(self.style))
+            cmd_idx = Some(status.start_idx());
+            status = status.end(" ");
+        } else if !vim.cmd_str.is_empty() && !vim.cmd_str.starts_with(":") {
+            status = status.end(Span::from(&vim.cmd_str).style(self.style));
+            cmd_idx = Some(status.end_idx());
+            status = status.end(" ");
         }
         if vim.cmd_str == "/" {
             status = status.end(Span::from(" -/-".to_string()));
@@ -147,11 +209,8 @@ impl<'a> StatefulWidget for VIStatus<'a> {
             }
         }
 
-        if vim.cmd_str.starts_with(":") {
-            let cmd_area = status.layout(area)[0];
-            vim.scr_cursor = Some((cmd_area.right(), cmd_area.y));
-        } else if !vim.cmd_str.is_empty() {
-            let cmd_area = status.layout(area)[1];
+        if let Some(cmd_idx) = cmd_idx {
+            let cmd_area = status.layout(area)[cmd_idx];
             vim.scr_cursor = Some((cmd_area.right(), cmd_area.y));
         } else {
             vim.scr_cursor = None;
