@@ -4,7 +4,7 @@ use crate::handle::change_op::*;
 use crate::handle::handle_visual::execute_visual;
 use crate::handle::modes_op::*;
 use crate::handle::move_op::*;
-use crate::handle::styles::*;
+use crate::handle::sync_styles::*;
 use crate::parser::Completeness::Completed;
 use crate::parser::ctrl;
 use crate::vim_data::*;

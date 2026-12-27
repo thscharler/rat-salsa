@@ -2,7 +2,7 @@ use crate::VI;
 use crate::error::VimError;
 use crate::handle::modes_op::{begin_insert, begin_normal, end_visual};
 use crate::handle::search_op::*;
-use crate::handle::styles::*;
+use crate::handle::sync_styles::*;
 use crate::handle::visual_op::*;
 use crate::parser::Completeness::Completed;
 use crate::parser::{Completeness, Completeness::*, ParseResult, ctrl, parse_visual};
@@ -148,11 +148,13 @@ fn parse_and_execute_visual(
         ParseResult::Continue => {
             vi.free_cmd_str(cmd_str);
             vi.cmd_parsed = CommandState::Unknown;
+            vi.cmd_executed = Vim::NoOp;
             Ok(TextOutcome::Changed)
         }
         ParseResult::Incomplete => {
             vi.set_cmd_str(cmd_str);
             vi.cmd_parsed = CommandState::Incomplete;
+            vi.cmd_executed = Vim::NoOp;
             Ok(TextOutcome::Changed)
         }
         ParseResult::Break(cmd, Completed) => {

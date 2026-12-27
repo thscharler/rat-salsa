@@ -11,6 +11,7 @@ pub fn sync_styles(state: &mut TextAreaState, vi: &mut VI) -> bool {
     r |= sync_matches(state, vi);
     r |= sync_finds(state, vi);
     r |= sync_visual(state, vi);
+    vi.marks.sync = SyncRanges::None;
     r
 }
 

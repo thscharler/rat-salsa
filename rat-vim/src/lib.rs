@@ -342,7 +342,7 @@ pub mod vim_data {
         pub jump_idx: usize,
 
         /// sync
-        pub sync: SyncRanges,
+        pub sync: SyncRanges, //todo: not function yet
     }
 
     impl Default for Marks {
@@ -621,6 +621,7 @@ pub mod vim_data {
     #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
     pub enum VSelect {
         #[default]
+        None,
         Range,
         Lines,
         Block,

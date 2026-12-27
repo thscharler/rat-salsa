@@ -2,7 +2,7 @@ use crate::VI;
 use crate::error::VimError;
 use crate::handle::core_op::*;
 use crate::handle::modes_op::*;
-use crate::handle::styles::*;
+use crate::handle::sync_styles::*;
 use crate::handle::visual_op::*;
 use crate::vim_data::{Mode, VSelect};
 use rat_widget::event::crossterm::event::KeyModifiers;

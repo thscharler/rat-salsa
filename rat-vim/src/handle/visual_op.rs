@@ -221,7 +221,7 @@ pub fn build_visual_selection(state: &mut TextAreaState, vi: &mut VI) {
         let end = state.byte_at(end);
 
         vi.visual.list.push((begin.start..end.start, STYLE_VISUAL));
-    } else {
+    } else if vi.visual.mode == VSelect::Range {
         let (begin, end) = if vi.visual.anchor > vi.visual.lead {
             (vi.visual.lead, vi.visual.anchor)
         } else {

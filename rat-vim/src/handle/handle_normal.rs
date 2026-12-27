@@ -7,7 +7,7 @@ use crate::handle::modes_op::*;
 use crate::handle::move_op::*;
 use crate::handle::scroll_op::*;
 use crate::handle::search_op::*;
-use crate::handle::styles::*;
+use crate::handle::sync_styles::*;
 use crate::parser::{Completeness, Completeness::*, ParseResult, ctrl, parse_normal};
 use crate::vim_data::{
     BlockCursor, CommandState, History, Motion, PasteOpt, Register, Scrolling, VSelect, Vim,
@@ -178,11 +178,13 @@ fn parse_and_execute_normal(
         ParseResult::Continue => {
             vi.free_cmd_str(cmd_str);
             vi.cmd_parsed = CommandState::Unknown;
+            vi.cmd_executed = Vim::NoOp;
             Ok(TextOutcome::Changed)
         }
         ParseResult::Incomplete => {
             vi.set_cmd_str(cmd_str);
             vi.cmd_parsed = CommandState::Incomplete;
+            vi.cmd_executed = Vim::NoOp;
             Ok(TextOutcome::Changed)
         }
         ParseResult::Break(cmd, Completed) => {
