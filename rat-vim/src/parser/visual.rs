@@ -28,7 +28,7 @@ pub fn parse_visual(mut cmd: &str, vi: &mut VI) -> ParseResult<Vim> {
         'O' => Vim::VisualSwapDiagonal.completed(),
         'd' => Vim::Delete(1, Motion::Visual).completed(),
         'c' => Vim::Change(1, Motion::Visual).completed(),
-        'y' => Vim::Yank(1, Register::Numbered(0), Motion::Visual).completed(),
+        'y' => Vim::Yank(1, Register::default(), Motion::Visual).completed(),
         '"' => {
             if token!(cmd) != '*' {
                 return Vim::Invalid.completed();

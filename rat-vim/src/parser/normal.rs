@@ -73,7 +73,7 @@ fn parse_yank(mul: Option<u32>, mut cmd: &str, vi: &mut VI) -> ParseResult<Vim> 
                 true,
             )
         }
-        _ => (Register::Numbered(0), false),
+        _ => (Register::default(), false),
     };
 
     match token!(cmd) {

@@ -533,7 +533,7 @@ pub mod vim_data {
 
     impl Default for Register {
         fn default() -> Self {
-            Register::Numbered(0)
+            Register::Clipboard
         }
     }
 
