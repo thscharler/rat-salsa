@@ -35,8 +35,8 @@
 //!
 //! ```
 use crate::_private::NonExhaustive;
-use crate::splitter::split_impl::{get_fill_char, get_join_0, get_join_1, get_mark_0, get_mark_1};
-use crate::splitter::split_layout::layout_split;
+use crate::splitter::layout::layout_split;
+use crate::splitter::util::{get_fill_char, get_join_0, get_join_1, get_mark_0, get_mark_1};
 use crate::util::{fill_buf_area, revert_style};
 use rat_cursor::HasScreenCursor;
 use rat_event::util::{MouseFlagsN, item_at};
@@ -53,9 +53,6 @@ use ratatui_widgets::borders::BorderType;
 use std::cmp::{max, min};
 use std::rc::Rc;
 use unicode_segmentation::UnicodeSegmentation;
-
-mod split_impl;
-mod split_layout;
 
 #[derive(Debug, Clone)]
 /// Splits the area in multiple parts and renders a UI that
@@ -379,6 +376,10 @@ impl<'a> Split<'a> {
     }
 
     /// Set the behaviour for each area when resizing the split-widget itself.
+    ///
+    /// __Panic__
+    ///
+    /// n must be within the bounds given by [constraints][Self::constraints].
     pub fn resize_constraint(mut self, n: usize, constraint: ResizeConstraint) -> Self {
         self.resize_constraints[n] = constraint;
         self
@@ -701,6 +702,220 @@ fn render_split(split: &Split<'_>, buf: &mut Buffer, state: &mut SplitState) {
         if let Some((pos_1, c_1)) = get_join_1(split, *split_area, state) {
             if let Some(cell) = buf.cell_mut((pos_1.x, pos_1.y)) {
                 cell.set_symbol(c_1);
+            }
+        }
+    }
+}
+
+mod layout {
+    use crate::splitter::{ResizeConstraint, SPLIT_WIDTH, Split, SplitState, SplitType};
+    use ratatui_core::layout::{Constraint, Direction, Flex, Layout, Position, Rect};
+    use ratatui_widgets::block::BlockExt;
+
+    /// Calculates the first layout according to the constraints.
+    /// When a resize is detected, the current widths are used as constraints.
+    pub(super) fn layout_split<'a>(widget: &Split<'a>, area: Rect, state: &mut SplitState) {
+        state.area = area;
+        state.inner = widget.block.inner_if_some(area);
+        state.relocate_split = true;
+
+        // use only the inner from here on
+        let inner = state.inner;
+
+        let initial_layout = state.area_length.len() != widget.constraints.len();
+        let meta_change = state.direction != widget.direction
+            || state.split_type != widget.split_type
+            || state.mark_offset != widget.mark_offset;
+
+        let old_len = |v: &Rect| {
+            // must use the old direction to get a correct value.
+            if state.direction == Direction::Horizontal {
+                v.width
+            } else {
+                v.height
+            }
+        };
+        let new_len = |v: &Rect| {
+            // must use the old direction to get a correct value.
+            if widget.direction == Direction::Horizontal {
+                v.width
+            } else {
+                v.height
+            }
+        };
+
+        let new_split_areas = if initial_layout {
+            // initial
+            let new_areas = Layout::new(widget.direction, widget.constraints.clone())
+                .flex(Flex::Legacy)
+                .split(inner);
+            Some(new_areas)
+        } else {
+            let old_length: u16 = state.area_length.iter().sum();
+            if meta_change || old_len(&inner) != old_length {
+                // use cached constraints. avoids cumulative errors.
+                if state.area_constraint.is_empty() {
+                    for i in 0..state.area_length.len() {
+                        match widget.resize_constraints[i] {
+                            ResizeConstraint::Fixed => {
+                                state
+                                    .area_constraint
+                                    .push(Constraint::Length(state.area_length[i]));
+                            }
+                            ResizeConstraint::ScaleProportional => {
+                                if state.is_hidden(i) {
+                                    state.area_constraint.push(Constraint::Length(0));
+                                } else {
+                                    state
+                                        .area_constraint
+                                        .push(Constraint::Fill(state.area_length[i]));
+                                }
+                            }
+                            ResizeConstraint::ScaleEqual => {
+                                if state.is_hidden(i) {
+                                    state.area_constraint.push(Constraint::Length(0));
+                                } else {
+                                    state.area_constraint.push(Constraint::Fill(1));
+                                }
+                            }
+                        }
+                    }
+                }
+                let new_areas =
+                    Layout::new(widget.direction, state.area_constraint.clone()).split(inner);
+                Some(new_areas)
+            } else {
+                None
+            }
+        };
+
+        if let Some(new_split_areas) = new_split_areas {
+            state.area_length.clear();
+            for v in new_split_areas.iter() {
+                state.area_length.push(new_len(v));
+            }
+            state.hidden_length.resize(state.area_length.len(), 0);
+        }
+
+        state.direction = widget.direction;
+        state.split_type = widget.split_type;
+        state.resize = widget.resize;
+        state.mark_offset = widget.mark_offset;
+
+        layout_from_widths(widget, state);
+    }
+
+    fn layout_from_widths<'a>(widget: &Split<'a>, state: &mut SplitState) {
+        // Areas changed, create areas and splits.
+        state.widget_areas.clear();
+        state.splitline_areas.clear();
+        state.splitline_mark_position.clear();
+
+        let inner = state.inner;
+
+        if !state.area_length.is_empty() {
+            let mut total = 0;
+            for idx in 0..state.area_length.len() - 1 {
+                let length = state.area_length[idx];
+
+                let mut area = if widget.direction == Direction::Horizontal {
+                    Rect::new(inner.x + total, inner.y, length, inner.height)
+                } else {
+                    Rect::new(inner.x, inner.y + total, inner.width, length)
+                };
+
+                // all remaining splits are hidden?
+                let split_width = if state.is_hidden(idx) || state.remaining_all_hidden(idx) {
+                    0
+                } else {
+                    SPLIT_WIDTH
+                };
+                let mut split = if widget.direction == Direction::Horizontal {
+                    Rect::new(
+                        inner.x + total + length.saturating_sub(split_width),
+                        inner.y,
+                        split_width,
+                        inner.height,
+                    )
+                } else {
+                    Rect::new(
+                        inner.x,
+                        inner.y + total + length.saturating_sub(split_width),
+                        inner.width,
+                        split_width,
+                    )
+                };
+                let mut mark = if widget.direction == Direction::Horizontal {
+                    Position::new(
+                        inner.x + total + length.saturating_sub(split_width),
+                        inner.y + widget.mark_offset,
+                    )
+                } else {
+                    Position::new(
+                        inner.x + widget.mark_offset,
+                        inner.y + total + length.saturating_sub(split_width),
+                    )
+                };
+
+                adjust_for_split_type(
+                    widget.direction,
+                    widget.split_type,
+                    &mut area,
+                    &mut split,
+                    &mut mark,
+                );
+
+                state.widget_areas.push(area);
+                state.splitline_areas.push(split);
+                state.splitline_mark_position.push(mark);
+
+                total += length;
+            }
+
+            let length = state.area_length[state.area_length.len() - 1];
+            let area = if widget.direction == Direction::Horizontal {
+                Rect::new(inner.x + total, inner.y, length, inner.height)
+            } else {
+                Rect::new(inner.x, inner.y + total, inner.width, length)
+            };
+            state.widget_areas.push(area);
+        }
+    }
+
+    /// Adjust area and split according to the split_type.
+    fn adjust_for_split_type(
+        direction: Direction,
+        split_type: SplitType,
+        area: &mut Rect,
+        split: &mut Rect,
+        mark: &mut Position,
+    ) {
+        use Direction::*;
+        use SplitType::*;
+
+        if direction == Horizontal {
+            match split_type {
+                FullEmpty | FullPlain | FullDouble | FullThick | FullQuadrantInside
+                | FullQuadrantOutside => {
+                    area.width = area.width.saturating_sub(split.width);
+                }
+                Scroll => {
+                    split.y = mark.y;
+                    split.height = 2;
+                }
+                Widget => {}
+            }
+        } else {
+            match split_type {
+                FullEmpty | FullPlain | FullDouble | FullThick | FullQuadrantInside
+                | FullQuadrantOutside => {
+                    area.height = area.height.saturating_sub(split.height);
+                }
+                Scroll => {
+                    split.x = mark.x;
+                    split.width = 2;
+                }
+                Widget => {}
             }
         }
     }
@@ -1462,6 +1677,230 @@ impl SplitState {
         } else {
             false
         }
+    }
+}
+
+mod util {
+    use crate::splitter::{Split, SplitState};
+    use ratatui_core::layout::{Direction, Position, Rect};
+    use ratatui_widgets::borders::BorderType;
+
+    pub(super) fn get_mark_0<'a>(widget: &Split<'a>) -> &'a str {
+        if let Some(mark) = widget.mark_0_char {
+            mark
+        } else if widget.direction == Direction::Horizontal {
+            "<"
+        } else {
+            "^"
+        }
+    }
+
+    pub(super) fn get_mark_1<'a>(widget: &Split<'a>) -> &'a str {
+        if let Some(mark) = widget.mark_1_char {
+            mark
+        } else if widget.direction == Direction::Horizontal {
+            ">"
+        } else {
+            "v"
+        }
+    }
+
+    pub(super) fn get_fill_char<'a>(widget: &Split<'a>) -> Option<&'a str> {
+        use super::SplitType::*;
+        use Direction::*;
+
+        match (widget.direction, widget.split_type) {
+            (Horizontal, FullEmpty) => Some(" "),
+            (Vertical, FullEmpty) => Some(" "),
+            (Horizontal, FullPlain) => Some("\u{2502}"),
+            (Vertical, FullPlain) => Some("\u{2500}"),
+            (Horizontal, FullDouble) => Some("\u{2551}"),
+            (Vertical, FullDouble) => Some("\u{2550}"),
+            (Horizontal, FullThick) => Some("\u{2503}"),
+            (Vertical, FullThick) => Some("\u{2501}"),
+            (Horizontal, FullQuadrantInside) => Some("\u{258C}"),
+            (Vertical, FullQuadrantInside) => Some("\u{2580}"),
+            (Horizontal, FullQuadrantOutside) => Some("\u{2590}"),
+            (Vertical, FullQuadrantOutside) => Some("\u{2584}"),
+            (_, Scroll) => None,
+            (_, Widget) => None,
+        }
+    }
+
+    #[allow(unreachable_patterns)]
+    pub(super) fn get_join_0<'a>(
+        widget: &Split<'a>,
+        split_area: Rect,
+        state: &SplitState,
+    ) -> Option<(Position, &'a str)> {
+        use super::SplitType::*;
+        use Direction::*;
+
+        let s: Option<&str> = if let Some(join_0) = widget.join_0 {
+            match (widget.direction, join_0, widget.split_type) {
+                (
+                    Horizontal,
+                    BorderType::Plain | BorderType::Rounded,
+                    FullPlain | FullQuadrantInside | FullQuadrantOutside | FullEmpty | Scroll,
+                ) => Some("\u{252C}"),
+                (
+                    Vertical,
+                    BorderType::Plain | BorderType::Rounded,
+                    FullPlain | FullQuadrantInside | FullQuadrantOutside | FullEmpty | Scroll,
+                ) => Some("\u{251C}"),
+                (
+                    Horizontal,
+                    BorderType::Plain | BorderType::Rounded | BorderType::Thick,
+                    FullDouble,
+                ) => Some("\u{2565}"),
+                (
+                    Vertical,
+                    BorderType::Plain | BorderType::Rounded | BorderType::Thick,
+                    FullDouble,
+                ) => Some("\u{255E}"),
+                (Horizontal, BorderType::Plain | BorderType::Rounded, FullThick) => {
+                    Some("\u{2530}")
+                }
+                (Vertical, BorderType::Plain | BorderType::Rounded, FullThick) => Some("\u{251D}"),
+
+                (
+                    Horizontal,
+                    BorderType::Double,
+                    FullPlain | FullThick | FullQuadrantInside | FullQuadrantOutside | FullEmpty
+                    | Scroll,
+                ) => Some("\u{2564}"),
+                (
+                    Vertical,
+                    BorderType::Double,
+                    FullPlain | FullThick | FullQuadrantInside | FullQuadrantOutside | FullEmpty
+                    | Scroll,
+                ) => Some("\u{255F}"),
+                (Horizontal, BorderType::Double, FullDouble) => Some("\u{2566}"),
+                (Vertical, BorderType::Double, FullDouble) => Some("\u{2560}"),
+
+                (
+                    Horizontal,
+                    BorderType::Thick,
+                    FullPlain | FullQuadrantInside | FullQuadrantOutside | FullEmpty | Scroll,
+                ) => Some("\u{252F}"),
+                (
+                    Vertical,
+                    BorderType::Thick,
+                    FullPlain | FullQuadrantInside | FullQuadrantOutside | FullEmpty | Scroll,
+                ) => Some("\u{2520}"),
+                (Horizontal, BorderType::Thick, FullThick) => Some("\u{2533}"),
+                (Vertical, BorderType::Thick, FullThick) => Some("\u{2523}"),
+
+                (Horizontal, BorderType::QuadrantOutside, FullEmpty) => Some("\u{2588}"),
+                (Vertical, BorderType::QuadrantOutside, FullEmpty) => Some("\u{2588}"),
+
+                (_, BorderType::QuadrantInside, _) => None,
+                (_, BorderType::QuadrantOutside, _) => None,
+
+                (_, _, Widget) => None,
+                (_, _, _) => None,
+            }
+        } else {
+            None
+        };
+
+        s.map(|s| {
+            (
+                match widget.direction {
+                    Horizontal => Position::new(split_area.x, state.area.y),
+                    Vertical => Position::new(state.area.x, split_area.y),
+                },
+                s,
+            )
+        })
+    }
+
+    #[allow(unreachable_patterns)]
+    pub(super) fn get_join_1<'a>(
+        widget: &Split<'a>,
+        split_area: Rect,
+        state: &SplitState,
+    ) -> Option<(Position, &'a str)> {
+        use super::SplitType::*;
+        use Direction::*;
+
+        let s: Option<&str> = if let Some(join_1) = widget.join_1 {
+            match (widget.direction, join_1, widget.split_type) {
+                (
+                    Horizontal,
+                    BorderType::Plain | BorderType::Rounded,
+                    FullPlain | FullQuadrantInside | FullQuadrantOutside | FullEmpty | Scroll,
+                ) => Some("\u{2534}"),
+                (
+                    Vertical,
+                    BorderType::Plain | BorderType::Rounded,
+                    FullPlain | FullQuadrantInside | FullQuadrantOutside | FullEmpty | Scroll,
+                ) => Some("\u{2524}"),
+                (
+                    Horizontal,
+                    BorderType::Plain | BorderType::Rounded | BorderType::Thick,
+                    FullDouble,
+                ) => Some("\u{2568}"),
+                (
+                    Vertical,
+                    BorderType::Plain | BorderType::Rounded | BorderType::Thick,
+                    FullDouble,
+                ) => Some("\u{2561}"),
+                (Horizontal, BorderType::Plain | BorderType::Rounded, FullThick) => {
+                    Some("\u{2538}")
+                }
+                (Vertical, BorderType::Plain | BorderType::Rounded, FullThick) => Some("\u{2525}"),
+
+                (
+                    Horizontal,
+                    BorderType::Double,
+                    FullPlain | FullThick | FullQuadrantInside | FullQuadrantOutside | FullEmpty
+                    | Scroll,
+                ) => Some("\u{2567}"),
+                (
+                    Vertical,
+                    BorderType::Double,
+                    FullPlain | FullThick | FullQuadrantInside | FullQuadrantOutside | FullEmpty
+                    | Scroll,
+                ) => Some("\u{2562}"),
+                (Horizontal, BorderType::Double, FullDouble) => Some("\u{2569}"),
+                (Vertical, BorderType::Double, FullDouble) => Some("\u{2563}"),
+
+                (
+                    Horizontal,
+                    BorderType::Thick,
+                    FullPlain | FullQuadrantInside | FullQuadrantOutside | FullEmpty | Scroll,
+                ) => Some("\u{2537}"),
+                (
+                    Vertical,
+                    BorderType::Thick,
+                    FullPlain | FullQuadrantInside | FullQuadrantOutside | FullEmpty | Scroll,
+                ) => Some("\u{2528}"),
+                (Horizontal, BorderType::Thick, FullThick) => Some("\u{253B}"),
+                (Vertical, BorderType::Thick, FullThick) => Some("\u{252B}"),
+
+                (Horizontal, BorderType::QuadrantOutside, FullEmpty) => Some("\u{2588}"),
+                (Vertical, BorderType::QuadrantOutside, FullEmpty) => Some("\u{2588}"),
+
+                (_, BorderType::QuadrantInside, _) => None,
+                (_, BorderType::QuadrantOutside, _) => None,
+
+                (_, _, Widget) => None,
+                (_, _, _) => None,
+            }
+        } else {
+            None
+        };
+
+        s.map(|s| {
+            (
+                match widget.direction {
+                    Horizontal => Position::new(split_area.x, state.area.y + state.area.height - 1),
+                    Vertical => Position::new(state.area.x + state.area.width - 1, split_area.y),
+                },
+                s,
+            )
+        })
     }
 }
 
