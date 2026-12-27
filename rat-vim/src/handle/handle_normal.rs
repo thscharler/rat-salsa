@@ -10,7 +10,7 @@ use crate::handle::search_op::*;
 use crate::handle::styles::*;
 use crate::parser::{Completeness, Completeness::*, ParseResult, ctrl, parse_normal};
 use crate::vim_data::{
-    BlockCursor, CommandState, History, Mode, Motion, PasteOpt, Register, Scrolling, VSelect, Vim,
+    BlockCursor, CommandState, History, Motion, PasteOpt, Register, Scrolling, VSelect, Vim,
 };
 use rat_widget::event::{TextOutcome, ct_event, event_flow};
 use rat_widget::textarea::TextAreaState;
@@ -26,17 +26,10 @@ pub fn handle_normal(
 ) -> Result<TextOutcome, VimError> {
     match event {
         ct_event!(keycode press Esc) | ct_event!(key press CONTROL-'c') => event_flow!({
-            vi.mode = Mode::Normal;
-            vi.cmd_str.clear();
-            vi.cmd_state = CommandState::Execute;
-            vi.exec_cmd = Vim::NoOp;
-            vi.matches.clear();
-            vi.finds.clear();
-
+            end_normal(state, vi);
+            begin_normal(state, vi);
             sync_styles(state, vi);
-
             state.scroll_cursor_to_visible();
-
             TextOutcome::Changed
         }),
 
@@ -79,7 +72,7 @@ fn handle_normal_navigation(
     match event {
         ct_event!(key press CONTROL-'v') => event_flow!({
             execute_normal(
-                &Vim::Paste(
+                Vim::Paste(
                     1,
                     Register::Clipboard,
                     BlockCursor::BeforeChar,
@@ -92,75 +85,82 @@ fn handle_normal_navigation(
         }),
 
         ct_event!(keycode press Down) => event_flow!({
-            execute_normal(&Vim::Move(1, Motion::Down), Completed, state, vi)? //
+            execute_normal(Vim::Move(1, Motion::Down), Completed, state, vi)? //
         }),
         ct_event!(keycode press Up) => event_flow!({
-            execute_normal(&Vim::Move(1, Motion::Up), Completed, state, vi)? //
+            execute_normal(Vim::Move(1, Motion::Up), Completed, state, vi)? //
         }),
         ct_event!(keycode press Left) => event_flow!({
-            execute_normal(&Vim::Move(1, Motion::Left), Completed, state, vi)? //
+            execute_normal(Vim::Move(1, Motion::Left), Completed, state, vi)? //
         }),
         ct_event!(keycode press Right) => event_flow!({
-            execute_normal(&Vim::Move(1, Motion::Right), Completed, state, vi)? //
+            execute_normal(Vim::Move(1, Motion::Right), Completed, state, vi)? //
         }),
         ct_event!(keycode press PageUp) => event_flow!({
-            execute_normal(&Vim::Move(0, Motion::HalfPageUp), Completed, state, vi)? //
+            execute_normal(Vim::Move(0, Motion::HalfPageUp), Completed, state, vi)? //
         }),
         ct_event!(keycode press PageDown) => event_flow!({
-            execute_normal(&Vim::Move(0, Motion::HalfPageDown), Completed, state, vi)? //
+            execute_normal(Vim::Move(0, Motion::HalfPageDown), Completed, state, vi)? //
         }),
         ct_event!(keycode press Home) => event_flow!({
-            execute_normal(&Vim::Move(1, Motion::StartOfLineText), Completed, state, vi)? //
+            execute_normal(Vim::Move(1, Motion::StartOfLineText), Completed, state, vi)? //
         }),
         ct_event!(keycode press End) => event_flow!({
-            execute_normal(&Vim::Move(1, Motion::EndOfLineText), Completed, state, vi)? //
+            execute_normal(Vim::Move(1, Motion::EndOfLineText), Completed, state, vi)? //
         }),
         ct_event!(keycode press CONTROL-Left) => event_flow!({
-            execute_normal(&Vim::Move(1, Motion::PrevWordStart), Completed, state, vi)? //
+            execute_normal(Vim::Move(1, Motion::PrevWordStart), Completed, state, vi)? //
         }),
         ct_event!(keycode press CONTROL-Right) => event_flow!({
-            execute_normal(&Vim::Move(1, Motion::NextWordStart), Completed, state, vi)? //
+            execute_normal(Vim::Move(1, Motion::NextWordStart), Completed, state, vi)? //
         }),
         ct_event!(keycode press CONTROL-Home) => event_flow!({
-            execute_normal(&Vim::Move(1, Motion::StartOfFile), Completed, state, vi)? //
+            execute_normal(Vim::Move(1, Motion::StartOfFile), Completed, state, vi)? //
         }),
         ct_event!(keycode press CONTROL-End) => event_flow!({
-            execute_normal(&Vim::Move(1, Motion::EndOfFile), Completed, state, vi)? //
+            execute_normal(Vim::Move(1, Motion::EndOfFile), Completed, state, vi)? //
         }),
 
         ct_event!(keycode press SHIFT-Left) => event_flow!({
+            end_normal(state, vi);
             begin_visual(VSelect::Range, state, vi);
-            execute_visual(&Vim::Move(1, Motion::Left), Completed, state, vi)?
+            execute_visual(Vim::Move(1, Motion::Left), Completed, state, vi)?
         }),
         ct_event!(keycode press SHIFT-Right) => event_flow!({
+            end_normal(state, vi);
             begin_visual(VSelect::Range, state, vi);
-            execute_visual(&Vim::Move(1, Motion::Right), Completed, state, vi)?
+            execute_visual(Vim::Move(1, Motion::Right), Completed, state, vi)?
         }),
         ct_event!(keycode press SHIFT-Up) => event_flow!({
+            end_normal(state, vi);
             begin_visual(VSelect::Range, state, vi);
-            execute_visual(&Vim::Move(1, Motion::Up), Completed, state, vi)?
+            execute_visual(Vim::Move(1, Motion::Up), Completed, state, vi)?
         }),
         ct_event!(keycode press SHIFT-Down) => event_flow!({
+            end_normal(state, vi);
             begin_visual(VSelect::Range, state, vi);
-            execute_visual(&Vim::Move(1, Motion::Down), Completed, state, vi)?
+            execute_visual(Vim::Move(1, Motion::Down), Completed, state, vi)?
         }),
         ct_event!(keycode press SHIFT-PageUp) => event_flow!({
+            end_normal(state, vi);
             begin_visual(VSelect::Range, state, vi);
-            execute_visual(&Vim::Move(0, Motion::HalfPageUp), Completed, state, vi)?
+            execute_visual(Vim::Move(0, Motion::HalfPageUp), Completed, state, vi)?
         }),
         ct_event!(keycode press SHIFT-PageDown) => event_flow!({
+            end_normal(state, vi);
             begin_visual(VSelect::Range, state, vi);
-            execute_visual(&Vim::Move(0, Motion::HalfPageDown), Completed, state, vi)?
+            execute_visual(Vim::Move(0, Motion::HalfPageDown), Completed, state, vi)?
         }),
         ct_event!(keycode press SHIFT-Home) => event_flow!({
+            end_normal(state, vi);
             begin_visual(VSelect::Range, state, vi);
-            execute_visual(&Vim::Move(1, Motion::StartOfLineText), Completed, state, vi)?
+            execute_visual(Vim::Move(1, Motion::StartOfLineText), Completed, state, vi)?
         }),
         ct_event!(keycode press SHIFT-End) => event_flow!({
+            end_normal(state, vi);
             begin_visual(VSelect::Range, state, vi);
-            execute_visual(&Vim::Move(1, Motion::EndOfLineText), Completed, state, vi)?
+            execute_visual(Vim::Move(1, Motion::EndOfLineText), Completed, state, vi)?
         }),
-
         _ => {}
     }
 
@@ -177,28 +177,24 @@ fn parse_and_execute_normal(
 
     let r = match parse_normal(&cmd_str, vi) {
         ParseResult::Continue => {
-            vi.cmd_state = CommandState::Unknown;
             vi.free_cmd_str(cmd_str);
-            TextOutcome::Changed
+            vi.cmd_state = CommandState::Unknown;
+            Ok(TextOutcome::Changed)
         }
         ParseResult::Incomplete => {
-            vi.cmd_state = CommandState::Incomplete;
             vi.set_cmd_str(cmd_str);
-            TextOutcome::Changed
+            vi.cmd_state = CommandState::Incomplete;
+            Ok(TextOutcome::Changed)
         }
         ParseResult::Break(cmd, Completed) => {
-            vi.cmd_state = CommandState::Execute;
             vi.free_cmd_str(cmd_str);
-            let r = execute_normal(&cmd, Completed, state, vi)?;
-            vi.set_last_exec(cmd);
-            r
+            vi.cmd_state = CommandState::Execute;
+            execute_normal(cmd, Completed, state, vi)
         }
         ParseResult::Break(cmd, Preliminary) => {
-            vi.cmd_state = CommandState::Execute;
             vi.set_cmd_str(cmd_str);
-            let r = execute_normal(&cmd, Preliminary, state, vi)?;
-            vi.set_last_exec(cmd);
-            r
+            vi.cmd_state = CommandState::Execute;
+            execute_normal(cmd, Preliminary, state, vi)
         }
     };
 
@@ -208,46 +204,60 @@ fn parse_and_execute_normal(
         TextOutcome::Continue
     };
 
-    Ok(max(r, s))
+    Ok(max(r?, s))
 }
 
 /// Execute a normal command.
 pub fn execute_normal(
-    cmd: &Vim,
+    cmd: Vim,
     complete: Completeness,
     state: &mut TextAreaState,
     vi: &mut VI,
 ) -> Result<TextOutcome, VimError> {
-    if is_normal_memo(cmd) {
+    if is_normal_memo(&cmd) {
         vi.repeat_cmd = cmd.clone();
     }
 
-    if let Vim::Repeat(mul) = cmd {
+    let r = if let Vim::Repeat(mul) = &cmd {
         let last_cmd = mem::take(&mut vi.repeat_cmd);
-        let mut last_result = Ok(TextOutcome::Changed);
-        let mut mul = *mul;
+
+        let mut r = Ok(TextOutcome::Changed);
+        let mut n = *mul;
         loop {
-            if mul == 0 {
+            if n == 0 {
                 break;
             }
             match execute_repeat_normal(&last_cmd, state, vi) {
-                Ok(v) => last_result = Ok(v),
+                Ok(v) => {
+                    r = Ok(v);
+                }
                 Err(e) => {
-                    last_result = Err(e);
+                    r = Err(e);
                     break;
                 }
             }
-            mul -= 1;
+            n -= 1;
         }
+        // reinstate cmd
         vi.repeat_cmd = last_cmd;
-        last_result
+        r
     } else {
         if complete == Completed {
-            execute_plain_normal(cmd, state, vi)
+            execute_plain_normal(&cmd, state, vi)
         } else {
-            execute_preliminary_normal(cmd, state, vi)
+            execute_preliminary_normal(&cmd, state, vi)
         }
-    }
+    };
+
+    vi.set_last_exec(cmd);
+
+    let s = if sync_styles(state, vi) {
+        TextOutcome::Changed
+    } else {
+        TextOutcome::Unchanged
+    };
+
+    Ok(max(r?, s))
 }
 
 /// Some commands can be executed before being finished to produce some preview.
@@ -256,7 +266,7 @@ fn execute_preliminary_normal(
     state: &mut TextAreaState,
     vi: &mut VI,
 ) -> Result<TextOutcome, VimError> {
-    let r = match vim {
+    Ok(match vim {
         Vim::NoOp => TextOutcome::Unchanged,
 
         Vim::Change(mul, Motion::SearchForward(s))
@@ -280,15 +290,7 @@ fn execute_preliminary_normal(
             }
         }
         _ => return Err(VimError::InvalidCommand),
-    };
-
-    let s = if sync_styles(state, vi) {
-        TextOutcome::Changed
-    } else {
-        TextOutcome::Unchanged
-    };
-
-    Ok(max(r, s))
+    })
 }
 
 /// Repeat the last normal command.
@@ -297,7 +299,7 @@ fn execute_repeat_normal(
     state: &mut TextAreaState,
     vi: &mut VI,
 ) -> Result<TextOutcome, VimError> {
-    let r = match cmd {
+    Ok(match cmd {
         Vim::NoOp => TextOutcome::Unchanged,
         Vim::Append(mul) => {
             append_str(*mul, state, vi);
@@ -351,15 +353,7 @@ fn execute_repeat_normal(
             }
         }
         _ => return Err(VimError::InvalidCommand),
-    };
-
-    let s = if sync_styles(state, vi) {
-        TextOutcome::Changed
-    } else {
-        TextOutcome::Unchanged
-    };
-
-    Ok(max(r, s))
+    })
 }
 
 /// Execute a command in Normal mode.
@@ -368,7 +362,7 @@ fn execute_plain_normal(
     state: &mut TextAreaState,
     vi: &mut VI,
 ) -> Result<TextOutcome, VimError> {
-    let r = match cmd {
+    Ok(match cmd {
         Vim::NoOp => TextOutcome::Unchanged,
         Vim::Append(_mul) => {
             begin_append(state, vi);
@@ -524,15 +518,7 @@ fn execute_plain_normal(
         | Vim::Repeat(_)
         | Vim::VisualSwapDiagonal
         | Vim::VisualSwapLead => return Err(VimError::InvalidCommand),
-    };
-
-    let s = if sync_styles(state, vi) {
-        TextOutcome::Changed
-    } else {
-        TextOutcome::Unchanged
-    };
-
-    Ok(max(r, s))
+    })
 }
 
 /// Remember the command for repeat?
