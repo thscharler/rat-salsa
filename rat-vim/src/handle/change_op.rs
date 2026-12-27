@@ -34,16 +34,15 @@ pub fn repeat_prepend_line(mut mul: u32, state: &mut TextAreaState, vi: &mut VI)
 
 /// Begin a text append in insert mode.
 pub fn append(state: &mut TextAreaState, _vi: &mut VI) -> bool {
-    let pos = q_move_right(1, state);
-    q_set_cursor(pos, state);
+    q_set_cursor(q_move_right(1, state), state);
     true
 }
 
 /// Begin a text append on a new line in insert mode.
 pub fn append_line(state: &mut TextAreaState, _vi: &mut VI) -> bool {
-    let c = q_cursor(state);
-    let width = q_line_width(c.y, state);
-    q_set_cursor(TextPosition::new(width, c.y), state);
+    let cursor = q_cursor(state);
+    let width = q_line_width(cursor.y, state);
+    q_set_cursor(TextPosition::new(width, cursor.y), state);
     q_insert_newline(state);
     true
 }
@@ -105,7 +104,7 @@ pub fn insert_char(cc: char, state: &mut TextAreaState, vi: &mut VI) -> bool {
     vi.finds.sync = SyncRanges::FromTextArea;
     vi.matches.sync = SyncRanges::FromTextArea;
     vi.repeat_insert_text.push(cc);
-    q_insert(cc, state)
+    q_insert_char(cc, state)
 }
 
 /// Replace text with single char.
@@ -124,7 +123,7 @@ pub fn replace_text(
         q_begin_undo(state);
         q_delete_range(range, state);
         while mul > 0 {
-            q_insert(cc, state);
+            q_insert_char(cc, state);
             mul -= 1;
         }
         q_end_undo(state);
@@ -437,7 +436,7 @@ pub fn join_line(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) -> bool {
         let range = q_line_break_and_leading_space(state);
         if !range.is_empty() {
             q_delete_range(range, state);
-            r |= q_insert(' ', state);
+            r |= q_insert_char(' ', state);
         }
 
         mul -= 1;

@@ -295,7 +295,7 @@ pub fn q_insert_newline(state: &mut TextAreaState) -> bool {
 ///
 /// \n, \t, BS, DEL are treated as control characters.
 #[inline]
-pub fn q_insert(cc: char, state: &mut TextAreaState) -> bool {
+pub fn q_insert_char(cc: char, state: &mut TextAreaState) -> bool {
     let cursor = q_cursor(state);
     let r = match cc {
         '\n' => state.value.insert_str(cursor, &state.newline),
