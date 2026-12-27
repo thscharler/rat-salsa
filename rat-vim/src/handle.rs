@@ -276,30 +276,30 @@ fn parse_and_execute_normal(
     state: &mut TextAreaState,
     vi: &mut VI,
 ) -> Result<TextOutcome, VimError> {
-    let cmd_str = vi.take_cmd();
+    let cmd_str = vi.take_cmd_str();
     let cmd_displayed = cmd_str.len() > 1;
 
     let r = match parse_normal(&cmd_str, vi) {
         ParseResult::Continue => {
             vi.cmd_state = CommandState::Unknown;
-            vi.free_cmd(cmd_str);
+            vi.free_cmd_str(cmd_str);
             TextOutcome::Changed
         }
         ParseResult::Incomplete => {
             vi.cmd_state = CommandState::Incomplete;
-            vi.set_cmd(cmd_str);
+            vi.set_cmd_str(cmd_str);
             TextOutcome::Changed
         }
         ParseResult::Break(cmd, Completed) => {
             vi.cmd_state = CommandState::Execute;
-            vi.free_cmd(cmd_str);
+            vi.free_cmd_str(cmd_str);
             let r = execute_normal(&cmd, Completed, state, vi)?;
             vi.set_last_exec(cmd);
             r
         }
         ParseResult::Break(cmd, Preliminary) => {
             vi.cmd_state = CommandState::Execute;
-            vi.set_cmd(cmd_str);
+            vi.set_cmd_str(cmd_str);
             let r = execute_normal(&cmd, Preliminary, state, vi)?;
             vi.set_last_exec(cmd);
             r
@@ -673,30 +673,30 @@ fn parse_and_execute_visual(
     state: &mut TextAreaState,
     vi: &mut VI,
 ) -> Result<TextOutcome, VimError> {
-    let cmd_str = vi.take_cmd();
+    let cmd_str = vi.take_cmd_str();
     let cmd_displayed = cmd_str.len() > 1;
 
     let r = match parse_visual(&cmd_str, vi) {
         ParseResult::Continue => {
             vi.cmd_state = CommandState::Unknown;
-            vi.free_cmd(cmd_str);
+            vi.free_cmd_str(cmd_str);
             TextOutcome::Changed
         }
         ParseResult::Incomplete => {
             vi.cmd_state = CommandState::Incomplete;
-            vi.set_cmd(cmd_str);
+            vi.set_cmd_str(cmd_str);
             TextOutcome::Changed
         }
         ParseResult::Break(cmd, Completed) => {
             vi.cmd_state = CommandState::Execute;
-            vi.free_cmd(cmd_str);
+            vi.free_cmd_str(cmd_str);
             let r = execute_visual(&cmd, Completed, state, vi)?;
             vi.set_last_exec(cmd);
             r
         }
         ParseResult::Break(cmd, Preliminary) => {
             vi.cmd_state = CommandState::Execute;
-            vi.set_cmd(cmd_str);
+            vi.set_cmd_str(cmd_str);
             let r = execute_visual(&cmd, Preliminary, state, vi)?;
             vi.set_last_exec(cmd);
             r

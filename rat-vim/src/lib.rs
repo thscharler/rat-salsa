@@ -87,12 +87,41 @@ impl VI {
     #[inline]
     pub(crate) fn set_last_exec(&mut self, new: vim_data::Vim) {
         let cmd = std::mem::replace(&mut self.exec_cmd, new);
+        self.free_cmd_vim(cmd);
+    }
+}
+
+impl VI {
+    /// Move out the current cmd, either set_cmd() or reclaim_cmd() after use.
+    #[inline]
+    pub(crate) fn take_cmd_str(&mut self) -> String {
+        let tmp_str = self.alloc_tmp();
+        std::mem::replace(&mut self.cmd_str, tmp_str)
+    }
+
+    /// Set as active cmd, can be edited.
+    #[inline]
+    pub(crate) fn set_cmd_str(&mut self, cmd: String) {
+        let tmp_str = std::mem::replace(&mut self.cmd_str, cmd);
+        self.free_tmp(tmp_str);
+    }
+
+    /// Free the cmd String and reuse the buffer.
+    #[inline]
+    pub(crate) fn free_cmd_str(&mut self, tmp: String) {
+        self.free_tmp(tmp);
+    }
+
+    #[inline]
+    pub(crate) fn free_cmd_vim(&mut self, cmd: vim_data::Vim) {
         match cmd {
-            vim_data::Vim::Change(
+            vim_data::Vim::String(s)
+            | vim_data::Vim::Change(
                 _,
                 vim_data::Motion::SearchForward(s) | vim_data::Motion::SearchBack(s),
             )
             | vim_data::Vim::Delete(
+                _,
                 _,
                 vim_data::Motion::SearchForward(s) | vim_data::Motion::SearchBack(s),
             )
@@ -109,28 +138,6 @@ impl VI {
             }
             _ => {}
         }
-    }
-}
-
-impl VI {
-    /// Move out the current cmd, either set_cmd() or reclaim_cmd() after use.
-    #[inline]
-    pub(crate) fn take_cmd(&mut self) -> String {
-        let tmp_str = self.alloc_tmp();
-        std::mem::replace(&mut self.cmd_str, tmp_str)
-    }
-
-    /// Set as active cmd, can be edited.
-    #[inline]
-    pub(crate) fn set_cmd(&mut self, cmd: String) {
-        let tmp_str = std::mem::replace(&mut self.cmd_str, cmd);
-        self.free_tmp(tmp_str);
-    }
-
-    /// Free the cmd String and reuse the buffer.
-    #[inline]
-    pub(crate) fn free_cmd(&mut self, tmp: String) {
-        self.free_tmp(tmp);
     }
 }
 
