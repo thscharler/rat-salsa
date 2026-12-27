@@ -277,33 +277,42 @@ fn parse_and_execute_normal(
     vi: &mut VI,
 ) -> Result<TextOutcome, VimError> {
     let cmd_str = vi.take_cmd();
+    let cmd_displayed = cmd_str.len() > 1;
 
-    match parse_normal(&cmd_str, vi) {
+    let r = match parse_normal(&cmd_str, vi) {
         ParseResult::Continue => {
             vi.cmd_state = CommandState::Unknown;
             vi.free_cmd(cmd_str);
-            Ok(TextOutcome::Changed)
+            TextOutcome::Changed
         }
         ParseResult::Incomplete => {
             vi.cmd_state = CommandState::Incomplete;
             vi.set_cmd(cmd_str);
-            Ok(TextOutcome::Changed)
+            TextOutcome::Changed
         }
         ParseResult::Break(cmd, Completed) => {
             vi.cmd_state = CommandState::Execute;
             vi.free_cmd(cmd_str);
-            let r = execute_normal(&cmd, Completed, state, vi);
+            let r = execute_normal(&cmd, Completed, state, vi)?;
             vi.set_last_exec(cmd);
             r
         }
         ParseResult::Break(cmd, Preliminary) => {
             vi.cmd_state = CommandState::Execute;
             vi.set_cmd(cmd_str);
-            let r = execute_normal(&cmd, Preliminary, state, vi);
+            let r = execute_normal(&cmd, Preliminary, state, vi)?;
             vi.set_last_exec(cmd);
             r
         }
-    }
+    };
+
+    let s = if cmd_displayed {
+        TextOutcome::Changed
+    } else {
+        TextOutcome::Continue
+    };
+
+    Ok(max(r, s))
 }
 
 /// Execute a normal command.
@@ -665,33 +674,42 @@ fn parse_and_execute_visual(
     vi: &mut VI,
 ) -> Result<TextOutcome, VimError> {
     let cmd_str = vi.take_cmd();
+    let cmd_displayed = cmd_str.len() > 1;
 
-    match parse_visual(&cmd_str, vi) {
+    let r = match parse_visual(&cmd_str, vi) {
         ParseResult::Continue => {
             vi.cmd_state = CommandState::Unknown;
             vi.free_cmd(cmd_str);
-            Ok(TextOutcome::Changed)
+            TextOutcome::Changed
         }
         ParseResult::Incomplete => {
             vi.cmd_state = CommandState::Incomplete;
             vi.set_cmd(cmd_str);
-            Ok(TextOutcome::Changed)
+            TextOutcome::Changed
         }
         ParseResult::Break(cmd, Completed) => {
             vi.cmd_state = CommandState::Execute;
             vi.free_cmd(cmd_str);
-            let r = execute_visual(&cmd, Completed, state, vi);
+            let r = execute_visual(&cmd, Completed, state, vi)?;
             vi.set_last_exec(cmd);
             r
         }
         ParseResult::Break(cmd, Preliminary) => {
             vi.cmd_state = CommandState::Execute;
             vi.set_cmd(cmd_str);
-            let r = execute_visual(&cmd, Preliminary, state, vi);
+            let r = execute_visual(&cmd, Preliminary, state, vi)?;
             vi.set_last_exec(cmd);
             r
         }
-    }
+    };
+
+    let s = if cmd_displayed {
+        TextOutcome::Changed
+    } else {
+        TextOutcome::Continue
+    };
+
+    Ok(max(r, s))
 }
 
 /// Execute visual command.
