@@ -83,7 +83,7 @@ pub fn end_insert(state: &mut TextAreaState, vi: &mut VI) -> Result<bool, VimErr
     let mut last_cmd = mem::take(&mut vi.repeat_cmd);
     match &last_cmd {
         Vim::Insert(mul) => {
-            insert_str(mul.saturating_sub(1), state, vi);
+            repeat_insert(mul.saturating_sub(1), state, vi);
         }
         Vim::Change(_, Motion::Visual) => {
             end_visual_change(state, vi)?;

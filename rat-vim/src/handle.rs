@@ -413,7 +413,7 @@ fn execute_repeat_normal(
         }
         Vim::Change(mul, m) => {
             change_text_str(*mul, m, state, vi)?;
-            insert_str(1, state, vi);
+            repeat_insert(1, state, vi);
             TextOutcome::TextChanged
         }
         Vim::Dedent(_mul) => return Err(VimError::Unimplemented),
@@ -426,7 +426,7 @@ fn execute_repeat_normal(
         }
         Vim::Indent(_mul) => return Err(VimError::Unimplemented),
         Vim::Insert(mul) => {
-            insert_str(*mul, state, vi);
+            repeat_insert(*mul, state, vi);
             TextOutcome::TextChanged
         }
         Vim::JoinLines(mul) => {

@@ -1678,10 +1678,7 @@ pub fn q_append_str(v: &str, state: &mut TextAreaState) -> bool {
 pub fn q_insert_str(v: &str, state: &mut TextAreaState) -> bool {
     let mut r = false;
     state.begin_undo_seq();
-    for c in v.chars() {
-        // todo: maybe use insert_str()
-        r |= q_insert(c, state);
-    }
+    r = state.insert_str(v);
     state.end_undo_seq();
     r
 }
