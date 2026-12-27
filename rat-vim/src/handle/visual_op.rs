@@ -207,6 +207,20 @@ pub fn build_visual_selection(state: &mut TextAreaState, vi: &mut VI) {
                 vi.visual.list.push((r, STYLE_VISUAL));
             }
         }
+    } else if vi.visual.mode == VSelect::Lines {
+        let (begin, end) = if vi.visual.anchor > vi.visual.lead {
+            (vi.visual.lead, vi.visual.anchor)
+        } else {
+            (vi.visual.anchor, vi.visual.lead)
+        };
+
+        let begin = TextPosition::new(0, begin.y);
+        let end = TextPosition::new(0, end.y + 1);
+
+        let begin = state.byte_at(begin);
+        let end = state.byte_at(end);
+
+        vi.visual.list.push((begin.start..end.start, STYLE_VISUAL));
     } else {
         let (begin, end) = if vi.visual.anchor > vi.visual.lead {
             (vi.visual.lead, vi.visual.anchor)

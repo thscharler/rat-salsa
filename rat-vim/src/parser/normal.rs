@@ -236,8 +236,8 @@ fn parse_scroll(mul: Option<u32>, mut cmd: &str) -> ParseResult<Vim> {
 #[inline]
 fn parse_visual(mut cmd: &str) -> ParseResult<Vim> {
     match token!(cmd) {
-        'v' => Vim::Visual(VSelect::Block).completed(),
-        'V' => Vim::Visual(VSelect::Range).completed(),
+        'v' => Vim::Visual(VSelect::Range).completed(),
+        'V' => Vim::Visual(VSelect::Lines).completed(),
         ctrl::V => Vim::Visual(VSelect::Block).completed(),
         _ => ParseResult::Continue,
     }

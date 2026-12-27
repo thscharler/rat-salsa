@@ -621,8 +621,9 @@ pub mod vim_data {
     #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
     pub enum VSelect {
         #[default]
-        Block,
         Range,
+        Lines,
+        Block,
     }
 
     /// Flag to sync any ranges with TextArea styles.
