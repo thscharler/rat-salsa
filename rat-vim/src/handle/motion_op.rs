@@ -5,7 +5,6 @@ use crate::handle::query::*;
 use crate::vim_data::{Motion, TxtObj};
 use rat_widget::text::TextRange;
 use rat_widget::textarea::TextAreaState;
-use std::ops::Range;
 
 /// Range for a delete operation.
 pub fn move_range(
@@ -81,7 +80,7 @@ pub fn delete_range(
     motion: &Motion,
     state: &mut TextAreaState,
     vi: &mut VI,
-) -> Result<Option<Range<TextPosition>>, VimError> {
+) -> Result<Option<TextRange>, VimError> {
     let start = motion_start_position(motion, state)?;
     let end = match motion {
         Motion::NextWordStart => Some(q_next_word_end(mul, state)),
@@ -96,7 +95,7 @@ pub fn yank_range(
     motion: &Motion,
     state: &mut TextAreaState,
     vi: &mut VI,
-) -> Result<Option<Range<TextPosition>>, VimError> {
+) -> Result<Option<TextRange>, VimError> {
     let start = motion_start_position(motion, state)?;
     let end = motion_end_position(mul, motion, state, vi)?;
     Ok(start_end_to_range(start, end))
@@ -108,7 +107,7 @@ pub fn change_range(
     motion: &Motion,
     state: &mut TextAreaState,
     vi: &mut VI,
-) -> Result<Option<Range<TextPosition>>, VimError> {
+) -> Result<Option<TextRange>, VimError> {
     let start = motion_start_position(motion, state)?;
     let end = match motion {
         Motion::NextWordStart => Some(q_next_word_end(mul, state)),
@@ -291,15 +290,12 @@ fn opt_to_range(pos: Option<TextPosition>) -> Option<TextRange> {
 
 /// Convert the positions to a TextRange.
 #[inline]
-pub fn start_end_to_range(
-    start: TextPosition,
-    end: Option<TextPosition>,
-) -> Option<Range<TextPosition>> {
+pub fn start_end_to_range(start: TextPosition, end: Option<TextPosition>) -> Option<TextRange> {
     if let Some(end) = end {
         if start > end {
-            Some(end..start)
+            Some(TextRange::new(end, start))
         } else {
-            Some(start..end)
+            Some(TextRange::new(start, end))
         }
     } else {
         None
