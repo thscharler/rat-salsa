@@ -170,7 +170,12 @@ impl<'a> StatefulWidget for VIStatus<'a> {
             ),
         );
         status = status.end(
-            Span::from(format!(" {}:{} ", state.cursor().x, state.cursor().y)).style(pos_style),
+            Span::from(format!(
+                " {}:{} ",
+                state.cursor().x + 1,
+                state.cursor().y + 1
+            ))
+            .style(pos_style),
         );
 
         match vim.mode {
