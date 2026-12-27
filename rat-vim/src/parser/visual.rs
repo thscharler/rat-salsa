@@ -26,7 +26,7 @@ pub fn parse_visual(mut cmd: &str, vi: &mut VI) -> ParseResult<Vim> {
     match token!(cmd) {
         'o' => Vim::VisualSwapLead.completed(),
         'O' => Vim::VisualSwapDiagonal.completed(),
-        'd' => Vim::Delete(1, Motion::Visual).completed(),
+        'd' => Vim::Delete(1, Register::Delete, Motion::Visual).completed(),
         'c' => Vim::Change(1, Motion::Visual).completed(),
         'y' => Vim::Yank(1, Register::default(), Motion::Visual).completed(),
         '"' => {

@@ -364,7 +364,7 @@ fn execute_preliminary_normal(
         Vim::NoOp => TextOutcome::Unchanged,
 
         Vim::Change(mul, Motion::SearchForward(s))
-        | Vim::Delete(mul, Motion::SearchForward(s))
+        | Vim::Delete(mul, _, Motion::SearchForward(s))
         | Vim::Move(mul, Motion::SearchForward(s))
         | Vim::Yank(mul, _, Motion::SearchForward(s)) => {
             if search_fwd_preview(*mul, s, true, state, vi)? {
@@ -374,7 +374,7 @@ fn execute_preliminary_normal(
             }
         }
         Vim::Change(mul, Motion::SearchBack(s))
-        | Vim::Delete(mul, Motion::SearchBack(s))
+        | Vim::Delete(mul, _, Motion::SearchBack(s))
         | Vim::Move(mul, Motion::SearchBack(s))
         | Vim::Yank(mul, _, Motion::SearchBack(s)) => {
             if search_back_preview(*mul, s, true, state, vi)? {
@@ -417,8 +417,8 @@ fn execute_repeat_normal(
             TextOutcome::TextChanged
         }
         Vim::Dedent(_mul) => return Err(VimError::Unimplemented),
-        Vim::Delete(mul, m) => {
-            if delete_text(*mul, m, state, vi)? {
+        Vim::Delete(mul, register, m) => {
+            if delete_text(*mul, *register, m, state, vi)? {
                 TextOutcome::TextChanged
             } else {
                 TextOutcome::Unchanged
@@ -487,8 +487,8 @@ fn execute_plain_normal(
             TextOutcome::TextChanged
         }
         Vim::Dedent(_mul) => return Err(VimError::Unimplemented),
-        Vim::Delete(mul, m) => {
-            if delete_text(*mul, m, state, vi)? {
+        Vim::Delete(mul, register, m) => {
+            if delete_text(*mul, *register, m, state, vi)? {
                 TextOutcome::TextChanged
             } else {
                 TextOutcome::Unchanged
@@ -742,11 +742,11 @@ fn execute_plain_visual(
 ) -> Result<TextOutcome, VimError> {
     let r = match vim {
         Vim::NoOp => TextOutcome::Unchanged,
-        Vim::Change(_, _) => {
+        Vim::Change(..) => {
             visual_change(state, vi);
             TextOutcome::Changed
         }
-        Vim::Delete(_, _) => {
+        Vim::Delete(..) => {
             visual_delete(state, vi);
             TextOutcome::TextChanged
         }
@@ -787,7 +787,7 @@ fn execute_preliminary_visual(
     let r = match vim {
         Vim::NoOp => TextOutcome::Unchanged,
         Vim::Change(mul, Motion::SearchForward(s))
-        | Vim::Delete(mul, Motion::SearchForward(s))
+        | Vim::Delete(mul, _, Motion::SearchForward(s))
         | Vim::Move(mul, Motion::SearchForward(s))
         | Vim::Yank(mul, _, Motion::SearchForward(s)) => {
             if search_fwd_preview(*mul, s, true, state, vi)? {
@@ -797,7 +797,7 @@ fn execute_preliminary_visual(
             }
         }
         Vim::Change(mul, Motion::SearchBack(s))
-        | Vim::Delete(mul, Motion::SearchBack(s))
+        | Vim::Delete(mul, _, Motion::SearchBack(s))
         | Vim::Move(mul, Motion::SearchBack(s))
         | Vim::Yank(mul, _, Motion::SearchBack(s)) => {
             if search_back_preview(*mul, s, true, state, vi)? {

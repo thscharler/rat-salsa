@@ -38,9 +38,9 @@ fn parse_other_edits(mul: Option<u32>, mut cmd: &str) -> ParseResult<Vim> {
         's' => Vim::Change(mul.unwrap_or(1), Motion::Right).completed(),
         'S' => Vim::Change(mul.unwrap_or(1), Motion::EndOfLine).completed(),
         '<' => Vim::Dedent(mul.unwrap_or(1)).completed(),
-        'D' => Vim::Delete(mul.unwrap_or(1), Motion::EndOfLine).completed(),
-        'x' => Vim::Delete(mul.unwrap_or(1), Motion::Right).completed(),
-        'X' => Vim::Delete(mul.unwrap_or(1), Motion::Left).completed(),
+        'D' => Vim::Delete(mul.unwrap_or(1), Register::Delete, Motion::EndOfLine).completed(),
+        'x' => Vim::Delete(mul.unwrap_or(1), Register::Delete, Motion::Right).completed(),
+        'X' => Vim::Delete(mul.unwrap_or(1), Register::Delete, Motion::Left).completed(),
         '>' => Vim::Indent(mul.unwrap_or(1)).completed(),
         'i' => Vim::Insert(mul.unwrap_or(1)).completed(),
         'J' => Vim::JoinLines(mul.unwrap_or(1)).completed(),
@@ -201,7 +201,8 @@ fn parse_delete(mul: Option<u32>, mut cmd: &str, vi: &mut VI) -> ParseResult<Vim
 
     match parse_motion_or_textobject(mul2, cmd, vi) {
         ParseResult::Break(Vim::Move(mul2, motion), c) => {
-            return Vim::Delete(mul.unwrap_or(1) * mul2, motion).completed_with(c);
+            return Vim::Delete(mul.unwrap_or(1) * mul2, Register::Delete, motion)
+                .completed_with(c);
         }
         ParseResult::Break(..) => return Vim::Invalid.completed(),
         ParseResult::Incomplete => return ParseResult::Incomplete,
@@ -209,7 +210,7 @@ fn parse_delete(mul: Option<u32>, mut cmd: &str, vi: &mut VI) -> ParseResult<Vim
     }
 
     if token!(cmd) == 'd' {
-        Vim::Delete(mul.unwrap_or(1), Motion::FullLine).completed()
+        Vim::Delete(mul.unwrap_or(1), Register::Delete, Motion::FullLine).completed()
     } else {
         Vim::Invalid.completed()
     }
