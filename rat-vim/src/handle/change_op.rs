@@ -51,7 +51,7 @@ pub fn append_str(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) -> bool 
 }
 
 /// Re-insert the last text-insert.
-pub fn insert_str(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) -> bool {
+pub fn repeat_insert(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) -> bool {
     let mut r = false;
     if mul > 0 {
         vi.finds.sync = SyncRanges::FromTextArea;
@@ -61,6 +61,16 @@ pub fn insert_str(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) -> bool 
         r |= q_insert_str(&vi.repeat_insert_text, state);
         mul -= 1;
     }
+    r
+}
+
+/// Insert a string.
+pub fn insert_str(s: &str, state: &mut TextAreaState, vi: &mut VI) -> bool {
+    let mut r = false;
+    vi.finds.sync = SyncRanges::FromTextArea;
+    vi.matches.sync = SyncRanges::FromTextArea;
+    vi.repeat_insert_text.push_str(s);
+    r |= q_insert_str(s, state);
     r
 }
 
@@ -119,6 +129,7 @@ pub fn change_text_str(
 /// Delete some text.
 pub fn delete_text(
     mul: u32,
+    register: Register,
     motion: &Motion,
     state: &mut TextAreaState,
     vi: &mut VI,
@@ -132,11 +143,28 @@ pub fn delete_text(
 
         let deleted = state.str_slice(range.clone()).into_owned();
 
-        vi.yank.numbered[0].clear();
-        vi.yank.numbered[0].push(deleted.clone());
-        vi.yank.numbered[1..=9].rotate_right(1);
-        vi.yank.numbered[1].clear();
-        vi.yank.numbered[1].push(deleted);
+        match register {
+            Register::Delete => {
+                vi.yank.numbered[0].clear();
+                vi.yank.numbered[0].push(deleted.clone());
+                vi.yank.numbered[1..=9].rotate_right(1);
+                vi.yank.numbered[1].clear();
+                vi.yank.numbered[1].push(deleted);
+            }
+            Register::Clipboard => {
+                if let Some(clip) = state.clipboard() {
+                    _ = clip.set_string(deleted.as_ref());
+                }
+            }
+            Register::Sink
+            | Register::Named(_)
+            | Register::Append(_)
+            | Register::Numbered(_)
+            | Register::Match
+            | Register::Insert
+            | Register::File
+            | Register::Cmd => {}
+        }
 
         state.delete_range(range);
         Ok(true)
@@ -153,13 +181,6 @@ pub fn yank_text(
     state: &mut TextAreaState,
     vi: &mut VI,
 ) -> Result<bool, VimError> {
-    if matches!(
-        register,
-        Register::Sink | Register::Match | Register::Insert | Register::File | Register::Cmd
-    ) {
-        return Ok(false);
-    }
-
     match register {
         Register::Named(r) => {
             let register = (u8::try_from(r).expect("u8") - b'a') as usize;
@@ -213,7 +234,12 @@ pub fn yank_text(
                 Ok(false)
             }
         }
-        _ => unreachable!(),
+        Register::Sink
+        | Register::Delete
+        | Register::Match
+        | Register::Insert
+        | Register::File
+        | Register::Cmd => Err(VimError::InvalidCommand),
     }
 }
 
@@ -242,6 +268,7 @@ pub fn paste_text(
             vi.yank.named[register] = text;
             Ok(r)
         }
+        Register::Delete => Err(VimError::InvalidCommand),
         Register::Clipboard => {
             let Some(clip) = state.clipboard() else {
                 return Ok(false);
