@@ -17,6 +17,8 @@ default = []
 user_directories = ["dep:dirs", "dep:sysinfo"]
 # setup cli-clipboard.
 cli-clipboard = ["rat-text/cli-clipboard"]
+# use a rendered cursor in text-widgets
+rendered_cursor = ["rat-text/rendered_cursor"]
 
 [dependencies]
 chrono = { workspace = true }

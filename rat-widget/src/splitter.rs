@@ -84,6 +84,8 @@ pub struct Split<'a> {
     constraints: Vec<Constraint>,
     // resize constraints for each area.
     resize_constraints: Vec<ResizeConstraint>,
+    // default hidden splits.
+    hidden: Vec<bool>,
     // resize options
     resize: SplitResize,
 
@@ -322,6 +324,7 @@ impl<'a> Default for Split<'a> {
             direction: Direction::Horizontal,
             constraints: Default::default(),
             resize_constraints: Default::default(),
+            hidden: Default::default(),
             resize: Default::default(),
             split_type: Default::default(),
             join_0: Default::default(),
@@ -372,6 +375,7 @@ impl<'a> Split<'a> {
         self.constraints = constraints.into_iter().collect();
         self.resize_constraints
             .resize(self.constraints.len(), ResizeConstraint::ScaleProportional);
+        self.hidden.resize(self.constraints.len(), false);
         self
     }
 
@@ -382,6 +386,16 @@ impl<'a> Split<'a> {
     /// n must be within the bounds given by [constraints][Self::constraints].
     pub fn resize_constraint(mut self, n: usize, constraint: ResizeConstraint) -> Self {
         self.resize_constraints[n] = constraint;
+        self
+    }
+
+    /// Set the split to hidden as a default.
+    ///
+    /// __Panic__
+    ///
+    /// n must be within the bounds given by [constraints][Self::constraints].
+    pub fn hidden(mut self, n: usize) -> Self {
+        self.hidden[n] = true;
         self
     }
 
@@ -795,6 +809,15 @@ mod layout {
                 state.area_length.push(new_len(v));
             }
             state.hidden_length.resize(state.area_length.len(), 0);
+
+            if initial_layout {
+                for idx in 0..state.area_length.len() {
+                    if widget.hidden[idx] {
+                        state.hidden_length[idx] = state.area_length[idx];
+                        state.area_length[idx] = 0;
+                    }
+                }
+            }
         }
 
         state.direction = widget.direction;
