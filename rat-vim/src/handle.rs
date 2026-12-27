@@ -599,6 +599,12 @@ fn execute_insert(
             begin_insert(state, vi);
             TextOutcome::Changed
         }
+        Vim::Paste(mul, register, cursor, opt) => {
+            end_insert(state, vi)?;
+            paste_text(*mul, *register, *cursor, *opt, state, vi)?;
+            begin_insert(state, vi);
+            TextOutcome::Changed
+        }
         Vim::NoOp => TextOutcome::Unchanged,
         _ => return Err(VimError::InvalidCommand),
     };
