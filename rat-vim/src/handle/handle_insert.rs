@@ -73,7 +73,7 @@ fn handle_insert_navigation(
         }),
         ct_event!(paste v) => event_flow!({
             if !v.is_empty() {
-                let mut buf = vi.alloc_tmp();
+                let mut buf = vi.tmp.alloc_str();
                 buf.push_str(v);
                 let cmd = Vim::String(buf);
                 to_change(execute_insert(cmd, state, vi)?)

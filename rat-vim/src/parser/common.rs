@@ -5,7 +5,7 @@ use crate::vim_data::{Mark, MarkOpt, Motion, Register, TxtObj, Vim};
 
 #[inline]
 pub fn parse_multiplier<'a>(mut cmd: &'a str, vi: &mut VI) -> (Option<u32>, &'a str) {
-    let mut mul = vi.alloc_tmp();
+    let mut mul = vi.tmp.alloc_str();
 
     loop {
         let Some((tok, rest)) = ch_next(cmd) else {
@@ -21,7 +21,7 @@ pub fn parse_multiplier<'a>(mut cmd: &'a str, vi: &mut VI) -> (Option<u32>, &'a 
 
     let mul_u32 = mul.parse::<u32>().ok();
 
-    vi.free_tmp(mul);
+    vi.tmp.free_str(mul);
 
     (mul_u32, cmd)
 }
@@ -158,7 +158,7 @@ pub fn parse_motion(cmd: &str, vi: &mut VI) -> Result<Option<(Vim, Completeness)
             _ => Err(ParseResult::Invalid),
         },
         '/' => 'f: {
-            let mut buf = vi.alloc_tmp();
+            let mut buf = vi.tmp.alloc_str();
             loop {
                 let tok = token!(break cmd);
                 if tok == '\n' {
@@ -170,7 +170,7 @@ pub fn parse_motion(cmd: &str, vi: &mut VI) -> Result<Option<(Vim, Completeness)
             Vim::Move(mul.unwrap_or(1), Motion::SearchForward(buf)).preliminary()
         }
         '?' => 'f: {
-            let mut buf = vi.alloc_tmp();
+            let mut buf = vi.tmp.alloc_str();
             loop {
                 let tok = token!(break cmd);
                 if tok == '\n' {

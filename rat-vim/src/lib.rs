@@ -29,7 +29,7 @@ pub const STYLE_VISUAL: usize = rat_widget::text::STYLE_SELECT;
 pub const STYLE_INSERT: usize = 0x1_0000_0102;
 
 /// State for the VI editing mode.
-#[derive(Debug)]
+#[derive(Debug, Default)]
 pub struct VI {
     /// VI  mode
     pub mode: Mode,
@@ -48,6 +48,8 @@ pub struct VI {
     /// Text inserted with the last insert.
     pub repeat_insert_text: String,
 
+    /// Insert
+    pub insert: Inserts,
     /// f and t matches
     pub finds: Finds,
     /// / matches
@@ -66,33 +68,45 @@ pub struct VI {
     pub scr_cursor: Option<(u16, u16)>,
 
     /// Vec of temp strings.
-    pub tmp: Vec<String>,
+    pub tmp: Tmp,
+}
+
+#[derive(Debug)]
+pub struct Tmp {
+    /// Reservoir of String's.
+    pub tmp_str: Vec<String>,
     /// Vec for styles.
     pub tmp_style: Vec<(Range<usize>, usize)>,
 }
 
-impl Default for VI {
+impl Default for Tmp {
     fn default() -> Self {
         Self {
-            mode: Default::default(),
-            cmd_str: Default::default(),
-            cmd_parsed: Default::default(),
-            cmd_unknown: Default::default(),
-            cmd_executed: Default::default(),
-            repeat_cmd: Default::default(),
-            repeat_insert_text: Default::default(),
-            finds: Default::default(),
-            matches: Default::default(),
-            marks: Default::default(),
-            visual: Default::default(),
-            yank: Default::default(),
-            page: Default::default(),
-            scr_cursor: Default::default(),
-            tmp: vec![String::with_capacity(32); 4],
+            tmp_str: vec![String::with_capacity(32); 4],
             tmp_style: Default::default(),
         }
     }
 }
+
+impl Tmp {
+    /// Get a tmp string.
+    #[inline]
+    pub(crate) fn alloc_str(&mut self) -> String {
+        self.tmp_str.pop().unwrap_or_else(String::new)
+    }
+
+    /// Free a tmp string.
+    #[inline]
+    pub(crate) fn free_str(&mut self, mut tmp: String) {
+        if tmp.capacity() > 0 {
+            tmp.clear();
+            self.tmp_str.push(tmp);
+        }
+    }
+}
+
+#[derive(Debug, Default)]
+pub struct Inserts {}
 
 impl HasScreenCursor for VI {
     /// The vi-status line can show the cursor during cmd
@@ -164,13 +178,13 @@ impl VI {
     #[inline]
     pub(crate) fn set_cmd_unknown(&mut self, new: String) {
         let cmd = mem::replace(&mut self.cmd_unknown, new);
-        self.free_tmp(cmd);
+        self.tmp.free_str(cmd);
     }
 
     /// Move out the current cmd, either set_cmd() or reclaim_cmd() after use.
     #[inline]
     pub(crate) fn take_cmd_str(&mut self) -> String {
-        let tmp_str = self.alloc_tmp();
+        let tmp_str = self.tmp.alloc_str();
         mem::replace(&mut self.cmd_str, tmp_str)
     }
 
@@ -178,13 +192,13 @@ impl VI {
     #[inline]
     pub(crate) fn set_cmd_str(&mut self, cmd: String) {
         let tmp_str = mem::replace(&mut self.cmd_str, cmd);
-        self.free_tmp(tmp_str);
+        self.tmp.free_str(tmp_str);
     }
 
     /// Free the cmd String and reuse the buffer.
     #[inline]
     pub(crate) fn free_cmd_str(&mut self, tmp: String) {
-        self.free_tmp(tmp);
+        self.tmp.free_str(tmp);
     }
 
     #[inline]
@@ -195,26 +209,9 @@ impl VI {
             | Vim::Delete(_, _, Motion::SearchForward(s) | Motion::SearchBack(s))
             | Vim::Move(_, Motion::SearchForward(s) | Motion::SearchBack(s))
             | Vim::Yank(_, _, Motion::SearchForward(s) | Motion::SearchBack(s)) => {
-                self.free_tmp(s);
+                self.tmp.free_str(s);
             }
             _ => {}
-        }
-    }
-}
-
-impl VI {
-    /// Get a tmp string.
-    #[inline]
-    pub(crate) fn alloc_tmp(&mut self) -> String {
-        self.tmp.pop().unwrap_or_else(String::new)
-    }
-
-    /// Free a tmp string.
-    #[inline]
-    pub(crate) fn free_tmp(&mut self, mut tmp: String) {
-        if tmp.capacity() > 0 {
-            tmp.clear();
-            self.tmp.push(tmp);
         }
     }
 }
