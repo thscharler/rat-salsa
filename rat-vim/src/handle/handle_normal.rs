@@ -196,7 +196,7 @@ fn parse_and_execute_normal(
         }
         ParseResult::Break(cmd, Preliminary) => {
             vi.set_cmd_str(cmd_str);
-            vi.cmd_parsed = CommandState::Execute;
+            vi.cmd_parsed = CommandState::Preliminary;
             execute_normal(cmd, Preliminary, state, vi)
         }
     };

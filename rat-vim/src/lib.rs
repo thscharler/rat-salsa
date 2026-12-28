@@ -683,6 +683,10 @@ pub mod vim_data {
         #[default]
         None,
         Execute,
+        /// Command has been partially executed, `cmd_str` is
+        /// still active. Used for preview of '/' search results
+        /// while still editing the search term.
+        Preliminary,
         Incomplete,
         Unknown,
     }
