@@ -7,7 +7,6 @@ use crate::parser::Completeness::Completed;
 use crate::parser::{Completeness, Completeness::*, ParseResult, ctrl, parse_visual};
 use crate::sync_styles::*;
 use crate::vim_data::{CommandState, Motion, Register, Vim};
-use log::debug;
 use rat_widget::event::{TextOutcome, ct_event, event_flow};
 use rat_widget::textarea::TextAreaState;
 use ratatui_crossterm::crossterm::event::Event;
@@ -227,9 +226,7 @@ fn parse_and_execute_visual(
 
     vi.set_cmd_unknown(String::default());
 
-    let vvv = parse_visual(&cmd_str, vi);
-    debug!("vvv {:?}", vvv);
-    let r = match vvv {
+    let r = match parse_visual(&cmd_str, vi) {
         Ok(Some((cmd, Preliminary))) => {
             vi.set_cmd_str(cmd_str);
             vi.cmd_parsed = CommandState::Preliminary;
