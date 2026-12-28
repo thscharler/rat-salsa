@@ -313,8 +313,10 @@ pub fn q_end_undo(state: &mut TextAreaState) {
     state.value.end_undo_seq();
 }
 
+// todo: propagate bool
 #[inline]
-pub fn q_set_cursor(cursor: TextPosition, state: &mut TextAreaState) {
-    state.value.set_cursor(cursor.into(), false);
+pub fn q_set_cursor(cursor: TextPosition, state: &mut TextAreaState) -> bool {
+    let r = state.value.set_cursor(cursor.into(), false);
     state.scroll_cursor_to_visible();
+    r
 }
