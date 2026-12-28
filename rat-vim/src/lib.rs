@@ -426,7 +426,6 @@ pub mod vim_data {
     /// line-breaks.
     #[derive(Debug, Default)]
     pub struct Yank {
-        // todo: add default register.
         /// Named register.
         pub named: [Vec<String>; 26],
         /// Numbered Yank/Delete registers.
@@ -435,6 +434,7 @@ pub mod vim_data {
         pub numbered: [Vec<String>; 10],
         /// Current file-name.
         pub file: String,
+        // note: default depends on op. yank is numbered[0], delete is numbered[1].
         // note: no small deletes, just deletes.
     }
 
@@ -458,7 +458,7 @@ pub mod vim_data {
         /// last insert position
         pub insert: Option<TextPosition>,
         /// last change
-        pub change: Vec<(TextPosition, TextPosition)>, // todo: textrange
+        pub change: Vec<(TextPosition, TextPosition)>,
         /// index into changes.
         pub change_idx: Option<usize>,
         /// last jump
@@ -635,15 +635,14 @@ pub mod vim_data {
     pub enum Register {
         /// Yank to nowhere
         Sink,
-        // todo: add default register
+        /// Default register
+        Default,
         /// a-z
         Named(char),
         /// a-z, but append text.
         Append(char),
         /// 0-9. used as Yank/Delete history.
         Numbered(u8),
-        // todo: use for small deletes
-        Delete,
         /// use clipboard
         Clipboard,
         /// last match. read-only.
@@ -654,12 +653,6 @@ pub mod vim_data {
         File,
         /// last cmd. read-only
         Cmd,
-    }
-
-    impl Default for Register {
-        fn default() -> Self {
-            Register::Clipboard
-        }
     }
 
     /// VI mode.

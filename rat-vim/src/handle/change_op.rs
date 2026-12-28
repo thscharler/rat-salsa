@@ -7,7 +7,6 @@ use crate::parser::ctrl;
 use crate::vim_data::{Mark, Motion, PasteOpt, PastePos, Register, Synchronize};
 use crate::{TextPosition, upos_type};
 use rat_widget::textarea::TextAreaState;
-use std::cmp::min;
 use std::mem;
 
 /// Begin a text append on the previous line in insert mode.
@@ -215,32 +214,67 @@ pub fn delete_text(
         let deleted = q_range_str(range.clone(), state);
 
         match register {
-            Register::Delete => {
-                vi.yank.numbered[0].clear();
-                vi.yank.numbered[0].push(deleted.clone());
+            Register::Default => {
                 vi.yank.numbered[1..=9].rotate_right(1);
-                vi.yank.numbered[1].clear();
-                vi.yank.numbered[1].push(deleted);
+                copy_to_register(&mut vi.yank.numbered[1], deleted.clone(), false);
+                copy_to_register(&mut vi.yank.numbered[0], deleted, true);
+            }
+            Register::Named(r) => {
+                let register = (u8::try_from(r).expect("u8") - b'a') as usize;
+                copy_to_register(&mut vi.yank.named[register], deleted.clone(), false);
+                vi.yank.numbered[1..=9].rotate_right(1);
+                copy_to_register(&mut vi.yank.numbered[1], deleted.clone(), false);
+                copy_to_register(&mut vi.yank.numbered[0], deleted, true);
+            }
+            Register::Append(r) => {
+                let register = (u8::try_from(r).expect("u8") - b'a') as usize;
+                copy_to_register(&mut vi.yank.named[register], deleted.clone(), true);
+                vi.yank.numbered[1..=9].rotate_right(1);
+                copy_to_register(&mut vi.yank.numbered[1], deleted.clone(), true);
+                copy_to_register(&mut vi.yank.numbered[0], deleted, true);
+            }
+            Register::Numbered(r) => {
+                let register = r as usize;
+                copy_to_register(&mut vi.yank.numbered[register], deleted.clone(), false);
+                vi.yank.numbered[1..=9].rotate_right(1);
+                copy_to_register(&mut vi.yank.numbered[1], deleted.clone(), true);
+                copy_to_register(&mut vi.yank.numbered[0], deleted, true);
             }
             Register::Clipboard => {
                 if let Some(clip) = q_clipboard(state) {
                     _ = clip.set_string(deleted.as_ref());
                 }
+                vi.yank.numbered[1..=9].rotate_right(1);
+                copy_to_register(&mut vi.yank.numbered[1], deleted.clone(), true);
+                copy_to_register(&mut vi.yank.numbered[0], deleted, true);
             }
-            Register::Sink
-            | Register::Named(_)
-            | Register::Append(_)
-            | Register::Numbered(_)
-            | Register::Match
-            | Register::Insert
-            | Register::File
-            | Register::Cmd => {}
+            Register::Sink => {}
+            Register::Match | Register::Insert | Register::File | Register::Cmd => {
+                Err(VimError::InvalidCommand)?
+            }
         }
 
         q_delete_range(range, state);
+
         Ok(true)
     } else {
         Ok(false)
+    }
+}
+
+fn copy_to_register(register: &mut Vec<String>, str: String, append: bool) {
+    if append {
+        if register.len() == 0 {
+            register.push(str);
+        } else if register.len() == 1 {
+            register[0].push_str(&str);
+        } else {
+            register.clear();
+            register.push(str);
+        }
+    } else {
+        register.clear();
+        register.push(str);
     }
 }
 
@@ -253,12 +287,21 @@ pub fn yank_text(
     vi: &mut VI,
 ) -> Result<bool, VimError> {
     match register {
+        Register::Default => {
+            if let Some(range) = motion_as_yank(mul, motion, state, vi)? {
+                let text = q_range_str(range, state);
+                copy_to_register(&mut vi.yank.numbered[0], text, false);
+                Ok(true)
+            } else {
+                Ok(false)
+            }
+        }
         Register::Named(r) => {
             let register = (u8::try_from(r).expect("u8") - b'a') as usize;
             if let Some(range) = motion_as_yank(mul, motion, state, vi)? {
                 let text = q_range_str(range, state);
-                vi.yank.named[register].clear();
-                vi.yank.named[register].push(text);
+                copy_to_register(&mut vi.yank.named[register], text.clone(), false);
+                copy_to_register(&mut vi.yank.numbered[0], text, false);
                 Ok(true)
             } else {
                 Ok(false)
@@ -268,25 +311,21 @@ pub fn yank_text(
             let register = (u8::try_from(r).expect("u8") - b'a') as usize;
             if let Some(range) = motion_as_yank(mul, motion, state, vi)? {
                 let text = q_range_str(range, state);
-                if vi.yank.named[register].len() > 1 {
-                    vi.yank.named[register].clear();
-                }
-                if vi.yank.named[register].len() == 1 {
-                    vi.yank.named[register][0].push_str(&text);
-                } else {
-                    vi.yank.named[register].push(text);
-                }
+                copy_to_register(&mut vi.yank.named[register], text.clone(), true);
+                copy_to_register(&mut vi.yank.numbered[0], text, true);
                 Ok(true)
             } else {
                 Ok(false)
             }
         }
         Register::Numbered(r) => {
-            let register = r as usize;
             if let Some(range) = motion_as_yank(mul, motion, state, vi)? {
+                let register = r as usize;
                 let text = q_range_str(range, state);
-                vi.yank.named[register].clear();
-                vi.yank.named[register].push(text);
+                copy_to_register(&mut vi.yank.numbered[register], text.clone(), false);
+                if r != 0 {
+                    copy_to_register(&mut vi.yank.numbered[0], text, false);
+                }
                 Ok(true)
             } else {
                 Ok(false)
@@ -294,23 +333,20 @@ pub fn yank_text(
         }
         Register::Clipboard => {
             if let Some(range) = motion_as_yank(mul, motion, state, vi)? {
+                let text = q_range_str(range, state);
                 if let Some(clip) = q_clipboard(state) {
-                    let text = q_range_str(range, state);
                     _ = clip.set_string(text.as_ref());
-                    Ok(true)
-                } else {
-                    Ok(false)
                 }
+                copy_to_register(&mut vi.yank.numbered[0], text, false);
+                Ok(true)
             } else {
                 Ok(false)
             }
         }
-        Register::Sink
-        | Register::Delete
-        | Register::Match
-        | Register::Insert
-        | Register::File
-        | Register::Cmd => Err(VimError::InvalidCommand),
+        Register::Sink => Ok(false),
+        Register::Match | Register::Insert | Register::File | Register::Cmd => {
+            Err(VimError::InvalidCommand)
+        }
     }
 }
 
@@ -324,7 +360,12 @@ pub fn paste_text(
     vi: &mut VI,
 ) -> Result<bool, VimError> {
     match register {
-        Register::Sink => Ok(false),
+        Register::Default => {
+            let text = mem::take(&mut vi.yank.numbered[0]);
+            let r = paste(&text, mul, cur, opt, state, vi);
+            vi.yank.numbered[0] = text;
+            Ok(r)
+        }
         Register::Named(r) | Register::Append(r) => {
             let register = (u8::try_from(r).expect("u8") - b'a') as usize;
             let text = mem::take(&mut vi.yank.named[register]);
@@ -339,7 +380,6 @@ pub fn paste_text(
             vi.yank.named[register] = text;
             Ok(r)
         }
-        Register::Delete => Err(VimError::InvalidCommand),
         Register::Clipboard => {
             let Some(clip) = q_clipboard(state) else {
                 return Ok(false);
@@ -376,6 +416,7 @@ pub fn paste_text(
                 Ok(false)
             }
         }
+        Register::Sink => Ok(false),
         Register::Cmd => Err(VimError::Unimplemented),
     }
 }

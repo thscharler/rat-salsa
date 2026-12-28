@@ -210,8 +210,8 @@ fn render(
         format!(".*.sync  {:#?}", state.textarea_vim.matches.sync),
         format!("mk.marks {:#?}", state.textarea_vim.marks.list),
         format!("mk.ins   {:#?}", state.textarea_vim.marks.insert),
-        format!("mk.anch  {:#?}", state.textarea_vim.marks.visual_anchor),
-        format!("mk.lead  {:#?}", state.textarea_vim.marks.visual_lead),
+        format!("mk.anch  {:#?}", state.textarea_vim.visual.last_anchor),
+        format!("mk.lead  {:#?}", state.textarea_vim.visual.last_lead),
         format!(
             "mk.chg   {:#?}",
             state
