@@ -1,5 +1,6 @@
 use crate::VI;
 use crate::error::VimError;
+use crate::event::VimOutcome;
 use crate::handle::modes_op::{begin_insert, begin_normal, end_visual};
 use crate::handle::search_op::*;
 use crate::handle::visual_op::*;
@@ -7,7 +8,7 @@ use crate::parser::Completeness::Completed;
 use crate::parser::{Completeness, Completeness::*, ParseResult, ctrl, parse_visual};
 use crate::sync_styles::*;
 use crate::vim_data::{CommandState, Motion, Register, Vim};
-use rat_widget::event::{TextOutcome, ct_event, event_flow};
+use rat_widget::event::{ct_event, event_flow};
 use rat_widget::textarea::TextAreaState;
 use ratatui_crossterm::crossterm::event::Event;
 use std::cmp::max;
@@ -17,13 +18,13 @@ pub fn handle_visual(
     event: &Event,
     state: &mut TextAreaState,
     vi: &mut VI,
-) -> Result<TextOutcome, VimError> {
+) -> Result<VimOutcome, VimError> {
     match event {
         ct_event!(keycode press Esc) | ct_event!(key press CONTROL-'c') => event_flow!({
             end_visual(state, vi);
             begin_normal(state, vi);
             sync_styles(state, vi);
-            TextOutcome::Changed
+            VimOutcome::Changed
         }),
 
         ct_event!(key press c)
@@ -45,7 +46,7 @@ pub fn handle_visual(
                 vi.cmd_str.push(cc);
                 parse_and_execute_visual(state, vi)?
             } else {
-                TextOutcome::Unchanged
+                VimOutcome::Unchanged
             }
         }),
 
@@ -54,7 +55,7 @@ pub fn handle_visual(
 
     event_flow!(handle_visual_navigation(event, state, vi)?);
 
-    Ok(TextOutcome::Continue)
+    Ok(VimOutcome::Continue)
 }
 
 /// Arrow keys&company
@@ -62,7 +63,7 @@ fn handle_visual_navigation(
     event: &Event,
     state: &mut TextAreaState,
     vi: &mut VI,
-) -> Result<TextOutcome, VimError> {
+) -> Result<VimOutcome, VimError> {
     match event {
         ct_event!(key press CONTROL-'c') => event_flow!({
             execute_visual(
@@ -133,14 +134,14 @@ fn handle_visual_navigation(
         }),
         _ => {}
     }
-    Ok(TextOutcome::Continue)
+    Ok(VimOutcome::Continue)
 }
 
 /// Parse a visual command and execute when done.
 fn parse_and_execute_visual(
     state: &mut TextAreaState,
     vi: &mut VI,
-) -> Result<TextOutcome, VimError> {
+) -> Result<VimOutcome, VimError> {
     let cmd_str = vi.take_cmd_str();
     let cmd_displayed = cmd_str.len() > 1;
 
@@ -149,13 +150,13 @@ fn parse_and_execute_visual(
             vi.free_cmd_str(cmd_str);
             vi.cmd_parsed = CommandState::Unknown;
             vi.cmd_executed = Vim::None;
-            Ok(TextOutcome::Changed)
+            Ok(VimOutcome::Changed)
         }
         ParseResult::Incomplete => {
             vi.set_cmd_str(cmd_str);
             vi.cmd_parsed = CommandState::Incomplete;
             vi.cmd_executed = Vim::None;
-            Ok(TextOutcome::Changed)
+            Ok(VimOutcome::Changed)
         }
         ParseResult::Break(cmd, Completed) => {
             vi.free_cmd_str(cmd_str);
@@ -170,9 +171,9 @@ fn parse_and_execute_visual(
     };
 
     let s = if cmd_displayed {
-        TextOutcome::Changed
+        VimOutcome::Changed
     } else {
-        TextOutcome::Continue
+        VimOutcome::Continue
     };
 
     Ok(max(r?, s))
@@ -184,7 +185,7 @@ pub fn execute_visual(
     complete: Completeness,
     state: &mut TextAreaState,
     vi: &mut VI,
-) -> Result<TextOutcome, VimError> {
+) -> Result<VimOutcome, VimError> {
     if is_visual_memo(&cmd) {
         vi.repeat_cmd = cmd.clone();
     }
@@ -198,9 +199,9 @@ pub fn execute_visual(
     vi.set_last_exec(cmd);
 
     let s = if sync_styles(state, vi) {
-        TextOutcome::Changed
+        VimOutcome::Changed
     } else {
-        TextOutcome::Unchanged
+        VimOutcome::Unchanged
     };
 
     Ok(max(r?, s))
@@ -211,38 +212,38 @@ fn execute_plain_visual(
     vim: &Vim,
     state: &mut TextAreaState,
     vi: &mut VI,
-) -> Result<TextOutcome, VimError> {
+) -> Result<VimOutcome, VimError> {
     Ok(match vim {
-        Vim::None => TextOutcome::Unchanged,
+        Vim::None => VimOutcome::Unchanged,
         Vim::Change(..) => {
             visual_change(state, vi);
             end_visual(state, vi);
             begin_insert(state, vi);
-            TextOutcome::Changed
+            VimOutcome::Changed
         }
         Vim::Delete(..) => {
             visual_delete(state, vi);
             end_visual(state, vi);
             begin_normal(state, vi);
-            TextOutcome::TextChanged
+            VimOutcome::TextChanged
         }
         Vim::Move(mul, m) => {
             visual_move(*mul, m, state, vi)?;
-            TextOutcome::Changed
+            VimOutcome::Changed
         }
         Vim::VisualSwapDiagonal => {
             visual_swap_diagonal(state, vi);
-            TextOutcome::Changed
+            VimOutcome::Changed
         }
         Vim::VisualSwapLead => {
             visual_swap_lead(state, vi);
-            TextOutcome::Changed
+            VimOutcome::Changed
         }
         Vim::Yank(_, register, _) => {
             visual_yank(*register, state, vi);
             end_visual(state, vi);
             begin_normal(state, vi);
-            TextOutcome::Changed
+            VimOutcome::Changed
         }
         _ => return Err(VimError::InvalidCommand),
     })
@@ -253,17 +254,17 @@ fn execute_preliminary_visual(
     vim: &Vim,
     state: &mut TextAreaState,
     vi: &mut VI,
-) -> Result<TextOutcome, VimError> {
+) -> Result<VimOutcome, VimError> {
     Ok(match vim {
-        Vim::None => TextOutcome::Unchanged,
+        Vim::None => VimOutcome::Unchanged,
         Vim::Change(mul, Motion::SearchForward(s))
         | Vim::Delete(mul, _, Motion::SearchForward(s))
         | Vim::Move(mul, Motion::SearchForward(s))
         | Vim::Yank(mul, _, Motion::SearchForward(s)) => {
             if search_fwd_preview(*mul, s, true, state, vi)? {
-                TextOutcome::Changed
+                VimOutcome::Changed
             } else {
-                TextOutcome::Unchanged
+                VimOutcome::Unchanged
             }
         }
         Vim::Change(mul, Motion::SearchBack(s))
@@ -271,9 +272,9 @@ fn execute_preliminary_visual(
         | Vim::Move(mul, Motion::SearchBack(s))
         | Vim::Yank(mul, _, Motion::SearchBack(s)) => {
             if search_back_preview(*mul, s, true, state, vi)? {
-                TextOutcome::Changed
+                VimOutcome::Changed
             } else {
-                TextOutcome::Unchanged
+                VimOutcome::Unchanged
             }
         }
         _ => return Err(VimError::InvalidCommand),
