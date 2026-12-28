@@ -32,12 +32,15 @@ pub fn jump_history(mul: i32, state: &mut TextAreaState, vi: &mut VI) -> bool {
         return false;
     }
     let idx = if let Some(idx) = vi.marks.jump_idx {
-        min(idx, vi.marks.jump.len() - 1)
+        min(idx, vi.marks.jump.len())
     } else {
-        vi.marks.jump.len() - 1
+        vi.marks.jump.len()
     };
 
-    let new_idx = min(idx.saturating_add_signed(mul as isize), vi.marks.jump.len());
+    let new_idx = min(
+        idx.saturating_add_signed(mul as isize),
+        vi.marks.jump.len() - 1,
+    );
     vi.marks.jump_idx = Some(new_idx);
 
     q_set_cursor(vi.marks.jump[new_idx], state)
@@ -50,14 +53,14 @@ pub fn jump_change(mul: i32, state: &mut TextAreaState, vi: &mut VI) -> bool {
         return false;
     }
     let idx = if let Some(idx) = vi.marks.change_idx {
-        min(idx, vi.marks.change.len() - 1)
+        min(idx, vi.marks.change.len())
     } else {
-        vi.marks.change.len() - 1
+        vi.marks.change.len()
     };
 
     let new_idx = min(
         idx.saturating_add_signed(mul as isize),
-        vi.marks.change.len(),
+        vi.marks.change.len() - 1,
     );
     vi.marks.change_idx = Some(new_idx);
 

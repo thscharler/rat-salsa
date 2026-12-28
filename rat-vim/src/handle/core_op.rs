@@ -23,13 +23,13 @@ pub fn q_set_mark(mark: Mark, pos: TextPosition, vi: &mut VI) {
             vi.marks.insert = Some(pos);
         }
         Mark::ChangeStart => {
-            if vi.marks.change_idx != vi.marks.change.len() {
-                while vi.marks.change_idx + 1 < vi.marks.change.len() {
-                    vi.marks.change.pop();
+            if let Some(idx) = vi.marks.change_idx {
+                if idx <= vi.marks.change.len() {
+                    _ = vi.marks.change.drain(idx..);
                 }
             }
             vi.marks.change.push((pos, pos));
-            vi.marks.change_idx = vi.marks.change.len();
+            vi.marks.change_idx = Some(vi.marks.change.len());
         }
         Mark::ChangeEnd => {
             if let Some(last) = vi.marks.change.last_mut() {
@@ -37,13 +37,13 @@ pub fn q_set_mark(mark: Mark, pos: TextPosition, vi: &mut VI) {
             }
         }
         Mark::Jump => {
-            if vi.marks.jump_idx != vi.marks.jump.len() {
-                while vi.marks.jump_idx + 1 < vi.marks.jump.len() {
-                    vi.marks.jump.pop();
+            if let Some(idx) = vi.marks.jump_idx {
+                if idx <= vi.marks.jump.len() {
+                    _ = vi.marks.jump.drain(idx..);
                 }
             }
             vi.marks.jump.push(pos);
-            vi.marks.jump_idx = vi.marks.jump.len();
+            vi.marks.jump_idx = Some(vi.marks.jump.len());
         }
         Mark::VisualAnchor | Mark::VisualLead => {}
     };
