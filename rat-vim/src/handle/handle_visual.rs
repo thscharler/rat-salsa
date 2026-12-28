@@ -2,10 +2,10 @@ use crate::VI;
 use crate::error::VimError;
 use crate::handle::modes_op::{begin_insert, begin_normal, end_visual};
 use crate::handle::search_op::*;
-use crate::handle::sync_styles::*;
 use crate::handle::visual_op::*;
 use crate::parser::Completeness::Completed;
 use crate::parser::{Completeness, Completeness::*, ParseResult, ctrl, parse_visual};
+use crate::sync_styles::*;
 use crate::vim_data::{CommandState, Motion, Register, Vim};
 use rat_widget::event::{TextOutcome, ct_event, event_flow};
 use rat_widget::textarea::TextAreaState;
@@ -148,13 +148,13 @@ fn parse_and_execute_visual(
         ParseResult::Continue => {
             vi.free_cmd_str(cmd_str);
             vi.cmd_parsed = CommandState::Unknown;
-            vi.cmd_executed = Vim::NoOp;
+            vi.cmd_executed = Vim::None;
             Ok(TextOutcome::Changed)
         }
         ParseResult::Incomplete => {
             vi.set_cmd_str(cmd_str);
             vi.cmd_parsed = CommandState::Incomplete;
-            vi.cmd_executed = Vim::NoOp;
+            vi.cmd_executed = Vim::None;
             Ok(TextOutcome::Changed)
         }
         ParseResult::Break(cmd, Completed) => {
@@ -213,7 +213,7 @@ fn execute_plain_visual(
     vi: &mut VI,
 ) -> Result<TextOutcome, VimError> {
     Ok(match vim {
-        Vim::NoOp => TextOutcome::Unchanged,
+        Vim::None => TextOutcome::Unchanged,
         Vim::Change(..) => {
             visual_change(state, vi);
             end_visual(state, vi);
@@ -255,7 +255,7 @@ fn execute_preliminary_visual(
     vi: &mut VI,
 ) -> Result<TextOutcome, VimError> {
     Ok(match vim {
-        Vim::NoOp => TextOutcome::Unchanged,
+        Vim::None => TextOutcome::Unchanged,
         Vim::Change(mul, Motion::SearchForward(s))
         | Vim::Delete(mul, _, Motion::SearchForward(s))
         | Vim::Move(mul, Motion::SearchForward(s))

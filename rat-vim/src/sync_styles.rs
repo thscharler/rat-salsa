@@ -1,5 +1,4 @@
-use crate::handle::core_op::*;
-use crate::vim_data::{Direction, SyncRanges};
+use crate::vim_data::SyncRanges;
 use crate::{STYLE_FIND, STYLE_MATCHES, STYLE_VISUAL, VI};
 use rat_widget::textarea::TextAreaState;
 
@@ -31,7 +30,6 @@ fn sync_matches(state: &mut TextAreaState, vi: &mut VI) -> bool {
             vi.matches.sync = SyncRanges::None;
             vi.matches.list.clear();
             state.styles_in_match(0..state.len_bytes(), STYLE_MATCHES, &mut vi.matches.list);
-            q_search_idx(&mut vi.matches, 1, Direction::Forward, state);
             false
         }
     }
@@ -53,7 +51,6 @@ fn sync_finds(state: &mut TextAreaState, vi: &mut VI) -> bool {
             vi.finds.sync = SyncRanges::None;
             vi.finds.list.clear();
             state.styles_in_match(0..state.len_bytes(), STYLE_FIND, &mut vi.finds.list);
-            q_find_idx(&mut vi.finds, 1, Direction::Forward, state);
             false
         }
     }

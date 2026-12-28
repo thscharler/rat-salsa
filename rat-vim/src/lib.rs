@@ -2,10 +2,12 @@
 
 use rat_widget::text::HasScreenCursor;
 pub(crate) use rat_widget::text::{TextPosition, upos_type};
+use rat_widget::textarea::TextAreaState;
 
 pub mod error;
 mod handle;
 mod parser;
+mod sync_styles;
 pub mod vi_status;
 
 /// Display style for '/' matches.
@@ -87,6 +89,34 @@ impl Default for VI {
 impl HasScreenCursor for VI {
     fn screen_cursor(&self) -> Option<(u16, u16)> {
         self.scr_cursor
+    }
+}
+
+impl VI {
+    /// Clear.
+    pub fn clear(&mut self) {
+        self.mode = vim_data::Mode::Normal;
+        self.cmd_str.clear();
+        self.cmd_parsed = vim_data::CommandState::None;
+        self.cmd_executed = vim_data::Vim::None;
+        self.repeat_cmd = vim_data::Vim::None;
+        self.repeat_insert_text.clear();
+        self.finds.clear();
+        self.matches.clear();
+        self.marks.clear();
+        self.insert.clear();
+        self.visual.clear();
+        self.yank.clear();
+    }
+
+    /// After updating the text in the TextArea, you may want
+    /// to sync VI state to visual ranges in the TextArea.
+    pub fn sync(&mut self, state: &mut TextAreaState) {
+        self.finds.sync = vim_data::SyncRanges::ToTextArea;
+        self.matches.sync = vim_data::SyncRanges::ToTextArea;
+        self.marks.sync = vim_data::SyncRanges::ToTextArea;
+        self.visual.sync = vim_data::SyncRanges::ToTextArea;
+        sync_styles::sync_styles(state, self);
     }
 }
 
@@ -269,6 +299,12 @@ pub mod vim_data {
         pub inserts: Vec<(Range<usize>, usize)>,
     }
 
+    impl Insert {
+        pub fn clear(&mut self) {
+            self.inserts.clear();
+        }
+    }
+
     /// Visual selection
     #[derive(Debug)]
     pub struct Visual {
@@ -322,6 +358,21 @@ pub mod vim_data {
         pub numbered: [Vec<String>; 10],
     }
 
+    impl Yank {
+        pub fn clear(&mut self) {
+            for v in &mut self.named {
+                for vv in v {
+                    vv.clear();
+                }
+            }
+            for v in &mut self.numbered {
+                for vv in v {
+                    vv.clear();
+                }
+            }
+        }
+    }
+
     /// Mark_ data
     #[derive(Debug)]
     pub struct Marks {
@@ -343,6 +394,22 @@ pub mod vim_data {
 
         /// sync
         pub sync: SyncRanges, //todo: not function yet
+    }
+
+    impl Marks {
+        pub fn clear(&mut self) {
+            for v in &mut self.list {
+                *v = None;
+            }
+            self.insert = None;
+            self.visual_anchor = None;
+            self.visual_lead = None;
+            self.change.clear();
+            self.change_idx = 0;
+            self.jump.clear();
+            self.jump_idx = 0;
+            self.sync = SyncRanges::ToTextArea;
+        }
     }
 
     impl Default for Marks {
@@ -367,7 +434,7 @@ pub mod vim_data {
     #[derive(Debug, Default, Clone, PartialEq, Eq)]
     pub enum Vim {
         #[default]
-        NoOp,
+        None,
         Invalid,
 
         Append(u32),

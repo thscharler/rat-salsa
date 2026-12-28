@@ -4,9 +4,9 @@ use crate::handle::change_op::*;
 use crate::handle::handle_visual::execute_visual;
 use crate::handle::modes_op::*;
 use crate::handle::move_op::*;
-use crate::handle::sync_styles::*;
 use crate::parser::Completeness::Completed;
 use crate::parser::ctrl;
+use crate::sync_styles::sync_styles;
 use crate::vim_data::*;
 use rat_widget::event::TextOutcome;
 use rat_widget::event::{ct_event, event_flow};
@@ -202,7 +202,7 @@ fn execute_plain_insert(
             begin_insert(state, vi);
             TextOutcome::Changed
         }
-        Vim::NoOp => {
+        Vim::None => {
             TextOutcome::Unchanged //
         }
         _ => Err(VimError::InvalidCommand)?,

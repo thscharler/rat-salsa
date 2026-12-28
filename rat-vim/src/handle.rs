@@ -23,7 +23,6 @@ mod move_op;
 mod query;
 mod scroll_op;
 mod search_op;
-mod sync_styles;
 mod visual_op;
 
 /// Event-Handler for VI style editing with a TextArea.

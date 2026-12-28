@@ -7,8 +7,8 @@ use crate::handle::modes_op::*;
 use crate::handle::move_op::*;
 use crate::handle::scroll_op::*;
 use crate::handle::search_op::*;
-use crate::handle::sync_styles::*;
 use crate::parser::{Completeness, Completeness::*, ParseResult, ctrl, parse_normal};
+use crate::sync_styles::*;
 use crate::vim_data::{
     BlockCursor, CommandState, History, Motion, PasteOpt, Register, Scrolling, VSelect, Vim,
 };
@@ -178,13 +178,13 @@ fn parse_and_execute_normal(
         ParseResult::Continue => {
             vi.free_cmd_str(cmd_str);
             vi.cmd_parsed = CommandState::Unknown;
-            vi.cmd_executed = Vim::NoOp;
+            vi.cmd_executed = Vim::None;
             Ok(TextOutcome::Changed)
         }
         ParseResult::Incomplete => {
             vi.set_cmd_str(cmd_str);
             vi.cmd_parsed = CommandState::Incomplete;
-            vi.cmd_executed = Vim::NoOp;
+            vi.cmd_executed = Vim::None;
             Ok(TextOutcome::Changed)
         }
         ParseResult::Break(cmd, Completed) => {
@@ -268,7 +268,7 @@ fn execute_preliminary_normal(
     vi: &mut VI,
 ) -> Result<TextOutcome, VimError> {
     Ok(match vim {
-        Vim::NoOp => TextOutcome::Unchanged,
+        Vim::None => TextOutcome::Unchanged,
 
         Vim::Change(mul, Motion::SearchForward(s))
         | Vim::Delete(mul, _, Motion::SearchForward(s))
@@ -301,7 +301,7 @@ fn execute_repeat_normal(
     vi: &mut VI,
 ) -> Result<TextOutcome, VimError> {
     Ok(match cmd {
-        Vim::NoOp => TextOutcome::Unchanged,
+        Vim::None => TextOutcome::Unchanged,
         Vim::Append(mul) => {
             repeat_append(*mul, state, vi);
             TextOutcome::TextChanged
@@ -364,7 +364,7 @@ fn execute_plain_normal(
     vi: &mut VI,
 ) -> Result<TextOutcome, VimError> {
     Ok(match cmd {
-        Vim::NoOp => TextOutcome::Unchanged,
+        Vim::None => TextOutcome::Unchanged,
         Vim::Append(_mul) => {
             end_normal(state, vi);
             append(state, vi);
@@ -533,7 +533,7 @@ fn execute_plain_normal(
 /// Remember the command for repeat?
 fn is_normal_memo(vim: &Vim) -> bool {
     match vim {
-        Vim::NoOp => false,
+        Vim::None => false,
         Vim::Invalid => false,
         Vim::Append(..) => true,
         Vim::AppendLine(..) => true,
