@@ -3,6 +3,7 @@ use crate::error::VimError;
 use crate::handle::core_op::*;
 use crate::handle::motion_op::*;
 use crate::handle::query::*;
+use crate::parser::ctrl;
 use crate::vim_data::{BlockCursor, Mark, Motion, PasteOpt, Register, SyncRanges};
 use crate::{TextPosition, upos_type};
 use rat_widget::textarea::TextAreaState;
@@ -94,8 +95,14 @@ pub fn insert_str(s: &str, state: &mut TextAreaState, vi: &mut VI) -> bool {
     let mut r = false;
     vi.finds.sync = SyncRanges::FromTextArea;
     vi.matches.sync = SyncRanges::FromTextArea;
-    vi.repeat_insert_text.push_str(s);
-    r |= q_insert_str(s, state);
+
+    let s = sanitize_str(s, state, vi);
+
+    vi.repeat_insert_text.push_str(&s);
+    r |= q_insert_str(&s, state);
+
+    vi.free_tmp(s);
+
     r
 }
 
@@ -103,8 +110,47 @@ pub fn insert_str(s: &str, state: &mut TextAreaState, vi: &mut VI) -> bool {
 pub fn insert_char(cc: char, state: &mut TextAreaState, vi: &mut VI) -> bool {
     vi.finds.sync = SyncRanges::FromTextArea;
     vi.matches.sync = SyncRanges::FromTextArea;
-    vi.repeat_insert_text.push(cc);
+
+    add_to_repeat_text(cc, state, vi);
     q_insert_char(cc, state)
+}
+
+fn sanitize_str(s: &str, state: &mut TextAreaState, vi: &mut VI) -> String {
+    let mut buf = vi.alloc_tmp();
+    for cc in s.chars() {
+        match cc {
+            '\n' => buf.push_str(&state.newline),
+            '\t' => buf.push(cc),
+            ctrl::BS => _ = buf.pop(),
+            ctrl::DEL => { /* ignore */ }
+            _ => buf.push(cc),
+        }
+    }
+    buf
+}
+
+fn add_to_repeat_text(cc: char, state: &mut TextAreaState, vi: &mut VI) {
+    match cc {
+        '\n' => vi.repeat_insert_text.push_str(&state.newline),
+        '\t' => {
+            if state.expand_tabs {
+                if state.tab_width > 0 {
+                    let cursor = q_cursor(state);
+                    let n = state.tab_width - (cursor.x % state.tab_width);
+                    for _ in 0..n {
+                        vi.repeat_insert_text.push(' ');
+                    }
+                } else {
+                    // noop
+                }
+            } else {
+                vi.repeat_insert_text.push('\t');
+            }
+        }
+        ctrl::BS => _ = vi.repeat_insert_text.pop(),
+        ctrl::DEL => { /* ignore */ }
+        _ => vi.repeat_insert_text.push(cc),
+    };
 }
 
 /// Replace text with single char.
