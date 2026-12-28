@@ -15,7 +15,7 @@ use ratatui_crossterm::crossterm::event::Event;
 use std::cmp::max;
 
 /// Mouse handling.
-/// A bit minimalistic. todo.
+/// A bit minimalistic.
 pub fn handle_mouse(
     event: &Event,
     state: &mut TextAreaState,

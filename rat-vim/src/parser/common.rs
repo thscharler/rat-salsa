@@ -1,7 +1,7 @@
 use crate::VI;
 use crate::parser::core::{ch_next, peek, token};
 use crate::parser::{Completeness, ParseResult, ctrl};
-use crate::vim_data::{History, Mark, MarkOpt, Motion, Register, TxtObj, Vim};
+use crate::vim_data::{Mark, MarkOpt, Motion, Register, TxtObj, Vim};
 
 #[inline]
 pub fn parse_multiplier<'a>(mut cmd: &'a str, vi: &mut VI) -> (Option<u32>, &'a str) {
@@ -52,14 +52,13 @@ pub fn parse_register(mut cmd: &str) -> Result<(Register, &str), ParseResult> {
 }
 
 #[inline]
-pub(super) fn parse_motion_or_textobject(
-    mul: Option<u32>,
+pub fn parse_motion_or_textobject(
     cmd: &str,
     vi: &mut VI,
 ) -> Result<Option<(Vim, Completeness)>, ParseResult> {
-    if let Some(r) = parse_motion(mul, cmd, vi)? {
+    if let Some(r) = parse_motion(cmd, vi)? {
         Ok(Some(r))
-    } else if let Some(r) = parse_object(mul, cmd)? {
+    } else if let Some(r) = parse_object(cmd, vi)? {
         Ok(Some(r))
     } else {
         Ok(None)
@@ -67,10 +66,8 @@ pub(super) fn parse_motion_or_textobject(
 }
 
 #[inline]
-pub(super) fn parse_object(
-    mul: Option<u32>,
-    mut cmd: &str,
-) -> Result<Option<(Vim, Completeness)>, ParseResult> {
+pub fn parse_object(cmd: &str, vi: &mut VI) -> Result<Option<(Vim, Completeness)>, ParseResult> {
+    let (mul, mut cmd) = parse_multiplier(cmd, vi);
     match token!(cmd)? {
         'a' => parse_exact_object(mul, TxtObj::A, cmd),
         'i' => parse_exact_object(mul, TxtObj::I, cmd),
@@ -79,11 +76,8 @@ pub(super) fn parse_object(
 }
 
 #[inline]
-pub(super) fn parse_motion(
-    mul: Option<u32>,
-    mut cmd: &str,
-    vi: &mut VI,
-) -> Result<Option<(Vim, Completeness)>, ParseResult> {
+pub fn parse_motion(cmd: &str, vi: &mut VI) -> Result<Option<(Vim, Completeness)>, ParseResult> {
+    let (mul, mut cmd) = parse_multiplier(cmd, vi);
     match token!(cmd)? {
         'h' => Vim::Move(mul.unwrap_or(1), Motion::Left).completed(),
         'l' => Vim::Move(mul.unwrap_or(1), Motion::Right).completed(),
@@ -163,10 +157,6 @@ pub(super) fn parse_motion(
             '^' => Vim::Move(1, Motion::ToMark(Mark::Insert, MarkOpt::Line)).completed(),
             _ => Err(ParseResult::Invalid),
         },
-        // todo: move
-        ctrl::O => Vim::History(mul.unwrap_or(1), History::PrevJump).completed(),
-        ctrl::I => Vim::History(mul.unwrap_or(1), History::NextJump).completed(),
-
         '/' => 'f: {
             let mut buf = vi.alloc_tmp();
             loop {
