@@ -48,21 +48,15 @@ pub fn visual_swap_lead(state: &mut TextAreaState, vi: &mut VI) {
 
 /// Delete the visual selection.
 pub fn visual_delete(state: &mut TextAreaState, vi: &mut VI) {
-    // undo would restore these.
+    // undo of deleted text would restore these.
     state.remove_style_fully(STYLE_VISUAL);
 
     if let Some((vpos, _)) = vi.visual.list.first() {
-        let vpos = state.byte_pos(vpos.start);
-        q_set_mark(Mark::VisualAnchor, vpos, vi);
         q_set_mark(Mark::ChangeStart, q_cursor(state), vi);
         q_set_mark(Mark::ChangeEnd, q_cursor(state), vi);
     }
-    if let Some((vpos, _)) = vi.visual.list.last() {
-        let vpos = state.byte_pos(vpos.start);
-        q_set_mark(Mark::VisualAnchor, vpos, vi);
-    }
 
-    let mut deleted = Vec::new(); // todo: maybe opt
+    let mut deleted = Vec::new();
 
     q_begin_undo(state);
     loop {

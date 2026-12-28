@@ -245,11 +245,11 @@ pub fn q_mark(
         }
         Mark::VisualAnchor => {
             opt = MarkOpt::Position;
-            vi.marks.visual_anchor
+            Some(vi.visual.last_anchor)
         }
         Mark::VisualLead => {
             opt = MarkOpt::Position;
-            vi.marks.visual_lead
+            Some(vi.visual.last_lead)
         }
         Mark::ChangeStart => {
             opt = MarkOpt::Position;

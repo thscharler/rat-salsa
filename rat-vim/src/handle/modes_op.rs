@@ -41,6 +41,10 @@ pub fn end_visual(_state: &mut TextAreaState, vi: &mut VI) -> bool {
     vi.cmd_str.clear();
     vi.cmd_unknown.clear();
     vi.cmd_parsed = CommandState::None;
+    vi.visual.last_anchor = vi.visual.anchor;
+    vi.visual.last_lead = vi.visual.lead;
+    vi.visual.anchor = Default::default();
+    vi.visual.lead = Default::default();
     vi.visual.clear();
     true
 }

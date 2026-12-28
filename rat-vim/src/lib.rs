@@ -399,6 +399,10 @@ pub mod vim_data {
         /// List of ranges that match anchor/lead.
         /// Built according to visual selection mode.
         pub list: Vec<(Range<usize>, usize)>,
+        /// last start position
+        pub last_anchor: TextPosition,
+        /// end position
+        pub last_lead: TextPosition,
         /// sync textarea.
         pub sync: Synchronize,
     }
@@ -411,6 +415,8 @@ pub mod vim_data {
                 anchor: Default::default(),
                 lead: Default::default(),
                 list: Vec::with_capacity(128),
+                last_anchor: Default::default(),
+                last_lead: Default::default(),
                 sync: Default::default(),
             }
         }
@@ -465,11 +471,7 @@ pub mod vim_data {
 
         /// last insert position
         pub insert: Option<TextPosition>,
-        /// todo: remove here, replace with last_anchor in visual
-        pub visual_anchor: Option<TextPosition>,
-        /// todo: remove here, replace with last_lead in visual
-        pub visual_lead: Option<TextPosition>,
-        /// last change
+        /// last change: todo move to 'history'
         pub change: Vec<(TextPosition, TextPosition)>,
         /// index into changes. todo: make Option<usize>
         pub change_idx: usize,
@@ -488,8 +490,6 @@ pub mod vim_data {
                 *v = None;
             }
             self.insert = None;
-            self.visual_anchor = None;
-            self.visual_lead = None;
             self.change.clear();
             self.change_idx = 0;
             self.jump.clear();
@@ -503,8 +503,6 @@ pub mod vim_data {
             Self {
                 list: Default::default(),
                 insert: Default::default(),
-                visual_anchor: Default::default(),
-                visual_lead: Default::default(),
                 change: Vec::with_capacity(16),
                 change_idx: Default::default(),
                 jump: Vec::with_capacity(32),

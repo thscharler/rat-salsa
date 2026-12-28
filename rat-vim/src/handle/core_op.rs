@@ -23,10 +23,10 @@ pub fn q_set_mark(mark: Mark, pos: TextPosition, vi: &mut VI) {
             vi.marks.insert = Some(pos);
         }
         Mark::VisualAnchor => {
-            vi.marks.visual_anchor = Some(pos);
+            // noop
         }
         Mark::VisualLead => {
-            vi.marks.visual_lead = Some(pos);
+            // noop
         }
         Mark::ChangeStart => {
             if vi.marks.change_idx != vi.marks.change.len() {
