@@ -6,6 +6,7 @@ use crate::{TextPosition, upos_type};
 use rat_widget::text::clipboard::Clipboard;
 use rat_widget::text::{Cursor, Grapheme, TextRange};
 use rat_widget::textarea::TextAreaState;
+use std::borrow::Cow;
 use std::cmp::min;
 
 /// Get the position for moving left.
@@ -1439,12 +1440,8 @@ pub fn q_line_width(row: upos_type, state: &TextAreaState) -> upos_type {
 }
 
 #[inline]
-pub fn q_range_str(range: impl Into<TextRange>, state: &TextAreaState) -> String {
-    state
-        .value
-        .str_slice(range.into())
-        .expect("valid_range")
-        .to_string()
+pub fn q_range_str<'a>(range: impl Into<TextRange>, state: &'a TextAreaState) -> Cow<'a, str> {
+    state.value.str_slice(range.into()).expect("valid_range")
 }
 
 #[inline]

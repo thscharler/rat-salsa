@@ -268,34 +268,52 @@ pub fn q_append_str(v: &str, state: &mut TextAreaState) -> bool {
 /// Insert at the cursor.
 #[inline]
 pub fn q_insert_str(v: &str, state: &mut TextAreaState) -> bool {
-    let r = state.value.insert_str(q_cursor(state), v);
+    let mut r = false;
+
+    let mut first = true;
+    for s in v.split('\t') {
+        if !first {
+            let cursor = q_cursor(state);
+            r |= core_op::insert_tab(
+                &mut state.value, //
+                cursor,
+                state.expand_tabs,
+                state.tab_width,
+            )
+            .expect("valid-pos");
+        }
+
+        r |= state
+            .value
+            .insert_str(q_cursor(state), s)
+            .expect("valid-pos");
+
+        first = false;
+    }
     state.scroll_cursor_to_visible();
-    r.expect("valid_cursor")
+    r
 }
 
-/// Insert one char.
-///
-/// \n, \t, BS, DEL are treated as control characters.
+/// Insert newline
 #[inline]
 pub fn q_insert_newline(state: &mut TextAreaState) -> bool {
     let cursor = q_cursor(state);
-    let r = state.value.insert_str(cursor, &state.newline);
+    let r = state.value.insert_char(cursor, '\n');
     state.scroll_cursor_to_visible();
     r.expect("valid_cursor")
 }
 
 /// Insert one char.
 ///
-/// \n, \t, BS, DEL are treated as control characters.
+/// BS is treated as control character.
+/// \t might be expanded to spaces.
 #[inline]
 pub fn q_insert_char(cc: char, state: &mut TextAreaState) -> bool {
     let cursor = q_cursor(state);
     let r = match cc {
-        '\n' => state.value.insert_str(cursor, &state.newline),
         '\t' => core_op::insert_tab(&mut state.value, cursor, state.expand_tabs, state.tab_width),
         ctrl::BS => core_op::remove_prev_char(&mut state.value, cursor),
-        ctrl::DEL => core_op::remove_next_char(&mut state.value, cursor),
-        _ => state.value.insert_char(cursor, cc),
+        cc => state.value.insert_char(cursor, cc),
     };
     state.scroll_cursor_to_visible();
     r.expect("valid_cursor")
