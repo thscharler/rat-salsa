@@ -1,12 +1,13 @@
 use crate::VI;
 use crate::error::VimError;
+use crate::event::VimOutcome;
 use crate::handle::core_op::*;
 use crate::handle::modes_op::*;
 use crate::handle::visual_op::*;
 use crate::sync_styles::*;
 use crate::vim_data::{Mode, VisualSelect};
 use rat_widget::event::crossterm::event::KeyModifiers;
-use rat_widget::event::{HandleEvent, MouseOnly, ScrollOutcome, TextOutcome, ct_event};
+use rat_widget::event::{HandleEvent, MouseOnly, ScrollOutcome, ct_event};
 use rat_widget::focus::HasFocus;
 use rat_widget::scrolled::ScrollAreaState;
 use rat_widget::text::upos_type;
@@ -20,13 +21,13 @@ pub fn handle_mouse(
     event: &Event,
     state: &mut TextAreaState,
     vi: &mut VI,
-) -> Result<TextOutcome, VimError> {
+) -> Result<VimOutcome, VimError> {
     if state.is_obscured() {
-        return Ok(TextOutcome::Continue);
+        return Ok(VimOutcome::Continue);
     }
 
     state.focus.set_dragging(false);
-    let mut r = TextOutcome::Continue;
+    let mut r = VimOutcome::Continue;
     if matches!(event, Event::Mouse(_)) {
         match vi.mode {
             Mode::Normal => r = handle_normal_mouse(event, state, vi)?,
@@ -44,53 +45,53 @@ pub fn handle_mouse(
     let s = match sas.handle(event, MouseOnly) {
         ScrollOutcome::Up(v) => {
             if state.scroll_up(v as upos_type) {
-                TextOutcome::Changed
+                VimOutcome::Changed
             } else {
-                TextOutcome::Continue
+                VimOutcome::Continue
             }
         }
         ScrollOutcome::Down(v) => {
             if state.scroll_down(v as upos_type) {
-                TextOutcome::Changed
+                VimOutcome::Changed
             } else {
-                TextOutcome::Continue
+                VimOutcome::Continue
             }
         }
         ScrollOutcome::Left(v) => {
             if state.scroll_left(v as upos_type) {
-                TextOutcome::Changed
+                VimOutcome::Changed
             } else {
-                TextOutcome::Continue
+                VimOutcome::Continue
             }
         }
         ScrollOutcome::Right(v) => {
             if state.scroll_right(v as upos_type) {
-                TextOutcome::Changed
+                VimOutcome::Changed
             } else {
-                TextOutcome::Continue
+                VimOutcome::Continue
             }
         }
         ScrollOutcome::VPos(v) => {
             if state.scroll_to_row(v as upos_type) {
-                TextOutcome::Changed
+                VimOutcome::Changed
             } else {
-                TextOutcome::Continue
+                VimOutcome::Continue
             }
         }
         ScrollOutcome::HPos(v) => {
             if state.scroll_to_col(v as upos_type) {
-                TextOutcome::Changed
+                VimOutcome::Changed
             } else {
-                TextOutcome::Continue
+                VimOutcome::Continue
             }
         }
-        _ => TextOutcome::Continue,
+        _ => VimOutcome::Continue,
     };
 
     let t = if sync_styles(state, vi) {
-        TextOutcome::Changed
+        VimOutcome::Changed
     } else {
-        TextOutcome::Unchanged
+        VimOutcome::Unchanged
     };
 
     Ok(max(r, max(s, t)))
@@ -100,46 +101,46 @@ fn handle_insert_mouse(
     event: &Event,
     state: &mut TextAreaState,
     vi: &mut VI,
-) -> Result<TextOutcome, VimError> {
+) -> Result<VimOutcome, VimError> {
     match event {
         ct_event!(mouse any for m) if state.mouse.drag(state.inner, m) => {
             if insert_drag(m.column, m.row, state, vi)? {
-                return Ok(TextOutcome::Changed);
+                return Ok(VimOutcome::Changed);
             }
         }
         ct_event!(mouse down Left for column,row) => {
             if state.inner.contains((*column, *row).into()) {
                 if insert_click(*column, *row, state, vi)? {
-                    return Ok(TextOutcome::Changed);
+                    return Ok(VimOutcome::Changed);
                 }
             }
         }
         _ => {}
     }
 
-    Ok(TextOutcome::Continue)
+    Ok(VimOutcome::Continue)
 }
 
 fn handle_visual_mouse(
     event: &Event,
     state: &mut TextAreaState,
     vi: &mut VI,
-) -> Result<TextOutcome, VimError> {
+) -> Result<VimOutcome, VimError> {
     match event {
         ct_event!(mouse any for m) if state.mouse.drag(state.inner, m) => {
             if visual_drag(m.column, m.row, state, vi) {
-                return Ok(TextOutcome::Changed);
+                return Ok(VimOutcome::Changed);
             }
         }
         ct_event!(mouse any for m) if state.mouse.drag2(state.inner, m, KeyModifiers::ALT) => {
             if visual_drag(m.column, m.row, state, vi) {
-                return Ok(TextOutcome::Changed);
+                return Ok(VimOutcome::Changed);
             }
         }
         ct_event!(mouse down Left for column,row) => {
             if state.inner.contains((*column, *row).into()) {
                 if visual_click(*column, *row, state, vi) {
-                    return Ok(TextOutcome::Changed);
+                    return Ok(VimOutcome::Changed);
                 }
             }
         }
@@ -147,47 +148,47 @@ fn handle_visual_mouse(
         | ct_event!(mouse down SHIFT-Left for column,row) => {
             if state.inner.contains((*column, *row).into()) {
                 if visual_drag(*column, *row, state, vi) {
-                    return Ok(TextOutcome::Changed);
+                    return Ok(VimOutcome::Changed);
                 }
             }
         }
         ct_event!(mouse down ALT-Left for column,row) => {
             if state.inner.contains((*column, *row).into()) {
                 if visual_drag(*column, *row, state, vi) {
-                    return Ok(TextOutcome::Changed);
+                    return Ok(VimOutcome::Changed);
                 }
             }
         }
         _ => {}
     }
 
-    Ok(TextOutcome::Continue)
+    Ok(VimOutcome::Continue)
 }
 
 fn handle_normal_mouse(
     event: &Event,
     state: &mut TextAreaState,
     vi: &mut VI,
-) -> Result<TextOutcome, VimError> {
+) -> Result<VimOutcome, VimError> {
     match event {
         ct_event!(mouse any for m) if state.mouse.drag(state.inner, m) => {
             if normal_drag(VisualSelect::Chars, state, vi) {
                 if visual_drag(m.column, m.row, state, vi) {
-                    return Ok(TextOutcome::Changed);
+                    return Ok(VimOutcome::Changed);
                 }
             }
         }
         ct_event!(mouse any for m) if state.mouse.drag2(state.inner, m, KeyModifiers::ALT) => {
             if normal_drag(VisualSelect::Block, state, vi) {
                 if visual_drag(m.column, m.row, state, vi) {
-                    return Ok(TextOutcome::Changed);
+                    return Ok(VimOutcome::Changed);
                 }
             }
         }
         ct_event!(mouse down Left for column,row) => {
             if state.inner.contains((*column, *row).into()) {
                 if normal_click(*column, *row, state, vi) {
-                    return Ok(TextOutcome::Changed);
+                    return Ok(VimOutcome::Changed);
                 }
             }
         }
@@ -196,7 +197,7 @@ fn handle_normal_mouse(
             if state.inner.contains((*column, *row).into()) {
                 if normal_drag(VisualSelect::Chars, state, vi) {
                     if visual_drag(*column, *row, state, vi) {
-                        return Ok(TextOutcome::Changed);
+                        return Ok(VimOutcome::Changed);
                     }
                 }
             }
@@ -205,14 +206,14 @@ fn handle_normal_mouse(
             if state.inner.contains((*column, *row).into()) {
                 if normal_drag(VisualSelect::Block, state, vi) {
                     if visual_drag(*column, *row, state, vi) {
-                        return Ok(TextOutcome::Changed);
+                        return Ok(VimOutcome::Changed);
                     }
                 }
             }
         }
         _ => {}
     }
-    Ok(TextOutcome::Continue)
+    Ok(VimOutcome::Continue)
 }
 
 fn insert_click(

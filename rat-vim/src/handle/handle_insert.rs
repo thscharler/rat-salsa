@@ -9,25 +9,25 @@ use crate::parser::Completeness::Completed;
 use crate::parser::ctrl;
 use crate::sync_styles::sync_styles;
 use crate::vim_data::*;
-use rat_widget::event::TextOutcome;
 use rat_widget::event::ct_event;
 use rat_widget::textarea::TextAreaState;
 use ratatui_crossterm::crossterm::event::Event;
 use std::cmp::max;
+use crate::event::VimOutcome;
 
 /// Handle events for insert mode.
 pub fn handle_insert(
     event: &Event,
     state: &mut TextAreaState,
     vi: &mut VI,
-) -> Result<TextOutcome, VimError> {
+) -> Result<VimOutcome, VimError> {
     let r = match event {
         ct_event!(keycode press Esc) | ct_event!(key press CONTROL-'c') => {
             vi.cmd_text_change = false;
             end_insert(state, vi)?;
             begin_normal(state, vi);
             sync_styles(state, vi);
-            TextOutcome::Changed
+            VimOutcome::Changed
         }
 
         ct_event!(key press c)
@@ -51,7 +51,7 @@ pub fn handle_insert(
                 vi,
             )?) //
         }
-        _ => TextOutcome::Continue,
+        _ => VimOutcome::Continue,
     };
 
     let s = handle_insert_navigation(event, state, vi)?;
@@ -64,7 +64,7 @@ fn handle_insert_navigation(
     event: &Event,
     state: &mut TextAreaState,
     vi: &mut VI,
-) -> Result<TextOutcome, VimError> {
+) -> Result<VimOutcome, VimError> {
     let r = match event {
         ct_event!(key press CONTROL-'v') => to_change(execute_insert(
             Vim::Paste(1, Register::Clipboard, PastePos::BeforeChar, PasteOpt::None),
@@ -78,7 +78,7 @@ fn handle_insert_navigation(
                 let cmd = Vim::String(buf);
                 to_change(execute_insert(cmd, state, vi)?)
             } else {
-                TextOutcome::Unchanged
+                VimOutcome::Unchanged
             }
         }
 
@@ -175,18 +175,18 @@ fn handle_insert_navigation(
             r |= execute_visual(Vim::Move(1, Motion::EndOfLineText), Completed, state, vi)?;
             to_change(r)
         }
-        _ => TextOutcome::Continue,
+        _ => VimOutcome::Continue,
     };
 
     Ok(r)
 }
 
 #[inline]
-fn to_change(v: bool) -> TextOutcome {
+fn to_change(v: bool) -> VimOutcome {
     if v {
-        TextOutcome::Changed
+        VimOutcome::Changed
     } else {
-        TextOutcome::Unchanged
+        VimOutcome::Unchanged
     }
 }
 

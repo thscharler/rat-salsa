@@ -764,3 +764,59 @@ pub mod vim_data {
         FromTextArea,
     }
 }
+
+pub mod event {
+    use rat_widget::event::{ConsumedEvent, Outcome};
+
+    /// Result of event handling.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+    pub enum VimOutcome {
+        /// The given event has not been used at all.
+        Continue,
+        /// A command has been successfully executed, there
+        /// were no noteworthy changes.
+        Unchanged,
+        /// A command has been parsed, but it was invalid.
+        /// Some VI state may have changed, so treat it as `Changed`.
+        Invalid,
+        /// A command has been parsed, but the result was inconclusive.
+        /// Some VI state may have changed, so treat it as `Changed`.
+        Incomplete,
+        /// The event has been recognized and there is some change
+        /// due to it. A Vim command has been successfully executed,
+        /// but there were no text changes.
+        Changed,
+        /// A vim command has been successfully executed, and there
+        /// were text changes.
+        TextChanged,
+    }
+
+    impl ConsumedEvent for VimOutcome {
+        fn is_consumed(&self) -> bool {
+            *self != VimOutcome::Continue
+        }
+    }
+
+    impl From<Outcome> for VimOutcome {
+        fn from(value: Outcome) -> Self {
+            match value {
+                Outcome::Continue => VimOutcome::Continue,
+                Outcome::Unchanged => VimOutcome::Unchanged,
+                Outcome::Changed => VimOutcome::Changed,
+            }
+        }
+    }
+
+    impl From<VimOutcome> for Outcome {
+        fn from(value: VimOutcome) -> Self {
+            match value {
+                VimOutcome::Continue => Outcome::Continue,
+                VimOutcome::Unchanged => Outcome::Unchanged,
+                VimOutcome::Invalid => Outcome::Changed,
+                VimOutcome::Incomplete => Outcome::Changed,
+                VimOutcome::Changed => Outcome::Changed,
+                VimOutcome::TextChanged => Outcome::Changed,
+            }
+        }
+    }
+}

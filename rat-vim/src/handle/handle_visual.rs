@@ -1,5 +1,6 @@
 use crate::VI;
 use crate::error::VimError;
+use crate::event::VimOutcome;
 use crate::handle::fix_text_outcome;
 use crate::handle::modes_op::{begin_insert, begin_normal, end_visual};
 use crate::handle::search_op::*;
@@ -8,7 +9,7 @@ use crate::parser::Completeness::Completed;
 use crate::parser::{Completeness, Completeness::*, ParseResult, ctrl, parse_visual};
 use crate::sync_styles::*;
 use crate::vim_data::{CommandState, Motion, Register, Vim};
-use rat_widget::event::{TextOutcome, ct_event, event_flow};
+use rat_widget::event::{ct_event, event_flow};
 use rat_widget::textarea::TextAreaState;
 use ratatui_crossterm::crossterm::event::Event;
 use std::cmp::max;
@@ -18,14 +19,14 @@ pub fn handle_visual(
     event: &Event,
     state: &mut TextAreaState,
     vi: &mut VI,
-) -> Result<TextOutcome, VimError> {
+) -> Result<VimOutcome, VimError> {
     match event {
         ct_event!(keycode press Esc) | ct_event!(key press CONTROL-'c') => event_flow!({
             vi.cmd_text_change = false;
             end_visual(state, vi);
             begin_normal(state, vi);
             sync_styles(state, vi);
-            TextOutcome::Changed
+            VimOutcome::Changed
         }),
 
         ct_event!(key press c)
@@ -47,7 +48,7 @@ pub fn handle_visual(
                 vi.cmd_str.push(cc);
                 parse_and_execute_visual(state, vi)?
             } else {
-                TextOutcome::Unchanged
+                VimOutcome::Unchanged
             }
         }),
 
@@ -56,7 +57,7 @@ pub fn handle_visual(
 
     event_flow!(handle_visual_navigation(event, state, vi)?);
 
-    Ok(TextOutcome::Continue)
+    Ok(VimOutcome::Continue)
 }
 
 /// Arrow keys&company
@@ -64,7 +65,7 @@ fn handle_visual_navigation(
     event: &Event,
     state: &mut TextAreaState,
     vi: &mut VI,
-) -> Result<TextOutcome, VimError> {
+) -> Result<VimOutcome, VimError> {
     let r = match event {
         ct_event!(key press CONTROL-'c') => to_change(execute_visual(
             Vim::Yank(1, Register::Clipboard, Motion::Visual),
@@ -209,7 +210,7 @@ fn handle_visual_navigation(
                 vi,
             )?) //
         }
-        _ => TextOutcome::Continue,
+        _ => VimOutcome::Continue,
     };
 
     Ok(fix_text_outcome(r, vi))
@@ -219,7 +220,7 @@ fn handle_visual_navigation(
 fn parse_and_execute_visual(
     state: &mut TextAreaState,
     vi: &mut VI,
-) -> Result<TextOutcome, VimError> {
+) -> Result<VimOutcome, VimError> {
     let cmd_str = vi.take_cmd_str();
     let cmd_displayed = cmd_str.len() > 1;
 
@@ -240,20 +241,20 @@ fn parse_and_execute_visual(
             vi.set_cmd_unknown(cmd_str);
             vi.cmd_parsed = CommandState::Unknown;
             vi.cmd_executed = Vim::None;
-            Ok(TextOutcome::Changed)
+            Ok(VimOutcome::Invalid)
         }
         Err(ParseResult::Incomplete) => {
             vi.set_cmd_str(cmd_str);
             vi.cmd_parsed = CommandState::Incomplete;
             vi.cmd_executed = Vim::None;
-            Ok(TextOutcome::Changed)
+            Ok(VimOutcome::Incomplete)
         }
     };
 
     let s = if cmd_displayed {
-        TextOutcome::Changed
+        VimOutcome::Changed
     } else {
-        TextOutcome::Continue
+        VimOutcome::Continue
     };
 
     Ok(fix_text_outcome(max(r?, s), vi))
@@ -353,16 +354,16 @@ fn is_visual_memo(vim: &Vim) -> bool {
 }
 
 #[inline]
-fn to_change(v: bool) -> TextOutcome {
+fn to_change(v: bool) -> VimOutcome {
     if v {
-        TextOutcome::Changed
+        VimOutcome::Changed
     } else {
-        TextOutcome::Unchanged
+        VimOutcome::Unchanged
     }
 }
 
 #[inline]
-fn to_change_r(v: Result<bool, VimError>) -> Result<TextOutcome, VimError> {
+fn to_change_r(v: Result<bool, VimError>) -> Result<VimOutcome, VimError> {
     match v {
         Ok(v) => Ok(to_change(v)),
         Err(e) => Err(e),
