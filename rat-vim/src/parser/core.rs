@@ -105,14 +105,15 @@ macro_rules! token {
         tok
     }};
     ($cmd:expr) => {{
-        let Some((tok, rest)) = crate::parser::core::ch_next($cmd) else {
-            return ParseResult::Incomplete;
-        };
-        #[allow(unused_assignments)]
-        {
-            $cmd = rest;
+        if let Some((tok, rest)) = crate::parser::core::ch_next($cmd) {
+            #[allow(unused_assignments)]
+            {
+                $cmd = rest;
+            }
+            Ok(tok)
+        } else {
+            Err(crate::parser::ParseResult::Incomplete)
         }
-        tok
     }};
 }
 
@@ -124,10 +125,11 @@ macro_rules! peek {
         (tok, rest)
     }};
     ($cmd:expr) => {{
-        let Some((tok, rest)) = crate::parser::core::ch_next($cmd) else {
-            return ParseResult::Incomplete;
-        };
-        (tok, rest)
+        if let Some((tok, rest)) = crate::parser::core::ch_next($cmd) {
+            Ok((tok, rest))
+        } else {
+            Err(crate::parser::ParseResult::Incomplete)
+        }
     }};
 }
 

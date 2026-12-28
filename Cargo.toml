@@ -65,6 +65,7 @@ needless_range_loop = "allow"
 question_mark = "allow"
 single_match = "allow"
 while_let_loop = "allow"
+should_implement_trait = "allow"
 
 [workspace.lints.cargo]
 unused_dependencies = "allow"

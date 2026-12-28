@@ -172,27 +172,27 @@ fn parse_and_execute_normal(
     vi.set_cmd_unknown(String::default());
 
     let r = match parse_normal(&cmd_str, vi) {
-        ParseResult::Continue | ParseResult::Invalid => {
+        Ok(Some((cmd, Preliminary))) => {
+            vi.set_cmd_str(cmd_str);
+            vi.cmd_parsed = CommandState::Preliminary;
+            execute_normal(cmd, Preliminary, state, vi)
+        }
+        Ok(Some((cmd, Completed))) => {
+            vi.free_cmd_str(cmd_str);
+            vi.cmd_parsed = CommandState::Execute;
+            execute_normal(cmd, Completed, state, vi)
+        }
+        Ok(None) | Err(ParseResult::Invalid) => {
             vi.set_cmd_unknown(cmd_str);
             vi.cmd_parsed = CommandState::Unknown;
             vi.cmd_executed = Vim::None;
             Ok(TextOutcome::Changed)
         }
-        ParseResult::Incomplete => {
+        Err(ParseResult::Incomplete) => {
             vi.set_cmd_str(cmd_str);
             vi.cmd_parsed = CommandState::Incomplete;
             vi.cmd_executed = Vim::None;
             Ok(TextOutcome::Changed)
-        }
-        ParseResult::Break(cmd, Completed) => {
-            vi.free_cmd_str(cmd_str);
-            vi.cmd_parsed = CommandState::Execute;
-            execute_normal(cmd, Completed, state, vi)
-        }
-        ParseResult::Break(cmd, Preliminary) => {
-            vi.set_cmd_str(cmd_str);
-            vi.cmd_parsed = CommandState::Preliminary;
-            execute_normal(cmd, Preliminary, state, vi)
         }
     };
 

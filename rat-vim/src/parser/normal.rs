@@ -3,14 +3,19 @@
 //!
 
 use crate::VI;
-use crate::parser::common::{parse_motion, parse_motion_or_textobject, parse_multiplier};
+use crate::parser::common::{
+    parse_motion, parse_motion_or_textobject, parse_multiplier, parse_register,
+};
 use crate::parser::core::{peek, token};
-use crate::parser::{ParseResult, ctrl};
+use crate::parser::{Completeness, ParseResult, ctrl};
 use crate::vim_data::{Mark, Motion, PasteOpt, PastePos, Register, Scrolling, Vim, VisualSelect};
 
 #[inline]
-pub fn parse_normal(mut cmd: &str, vi: &mut VI) -> ParseResult<Vim> {
-    match peek!(cmd) {
+pub fn parse_normal(
+    mut cmd: &str,
+    vi: &mut VI,
+) -> Result<Option<(Vim, Completeness)>, ParseResult> {
+    match peek!(cmd)? {
         ('0', _) => return Vim::Move(1, Motion::StartOfLine).completed(),
         _ => {}
     }
@@ -18,20 +23,35 @@ pub fn parse_normal(mut cmd: &str, vi: &mut VI) -> ParseResult<Vim> {
     let (mul, rest) = parse_multiplier(cmd, vi);
     cmd = rest;
 
-    parse_mark(cmd)
-        .or_else(|| parse_visual(cmd))
-        .or_else(|| parse_motion(mul, cmd, vi))
-        .or_else(|| parse_scroll(mul, cmd))
-        .or_else(|| parse_replace(mul, cmd))
-        .or_else(|| parse_change(mul, cmd, vi))
-        .or_else(|| parse_delete(mul, cmd, vi))
-        .or_else(|| parse_yank(mul, cmd, vi))
-        .or_else(|| parse_other_edits(mul, cmd))
+    if let Some(r) = parse_mark(cmd)? {
+        Ok(Some(r))
+    } else if let Some(r) = parse_visual(cmd)? {
+        Ok(Some(r))
+    } else if let Some(r) = parse_motion(mul, cmd, vi)? {
+        Ok(Some(r))
+    } else if let Some(r) = parse_scroll(mul, cmd)? {
+        Ok(Some(r))
+    } else if let Some(r) = parse_replace(mul, cmd)? {
+        Ok(Some(r))
+    } else if let Some(r) = parse_change(mul, cmd, vi)? {
+        Ok(Some(r))
+    } else if let Some(r) = parse_delete(mul, cmd, vi)? {
+        Ok(Some(r))
+    } else if let Some(r) = parse_yank(mul, cmd, vi)? {
+        Ok(Some(r))
+    } else if let Some(r) = parse_other_edits(mul, cmd)? {
+        Ok(Some(r))
+    } else {
+        Ok(None)
+    }
 }
 
 #[inline]
-fn parse_other_edits(mul: Option<u32>, mut cmd: &str) -> ParseResult<Vim> {
-    match token!(cmd) {
+fn parse_other_edits(
+    mul: Option<u32>,
+    mut cmd: &str,
+) -> Result<Option<(Vim, Completeness)>, ParseResult> {
+    match token!(cmd)? {
         'a' => Vim::Append(mul.unwrap_or(1)).completed(),
         'o' => Vim::AppendLine(mul.unwrap_or(1)).completed(),
         'C' => Vim::Change(mul.unwrap_or(1), Motion::EndOfLine).completed(),
@@ -48,52 +68,35 @@ fn parse_other_edits(mul: Option<u32>, mut cmd: &str) -> ParseResult<Vim> {
         ctrl::R => Vim::Redo(mul.unwrap_or(1)).completed(),
         '.' => Vim::Repeat(mul.unwrap_or(1)).completed(),
         'u' => Vim::Undo(mul.unwrap_or(1)).completed(),
-        _ => ParseResult::Continue,
+        _ => Ok(None),
     }
 }
 
 #[inline]
-fn parse_yank(mul: Option<u32>, mut cmd: &str, vi: &mut VI) -> ParseResult<Vim> {
-    let (register, register_token) = match peek!(cmd) {
-        ('"', rest) => {
-            cmd = rest;
-            (
-                match token!(cmd) {
-                    tok @ 'a'..='z' => Register::Named(tok),
-                    tok @ 'A'..='Z' => Register::Append(tok.to_ascii_lowercase()),
-                    tok @ '0'..='9' => Register::Numbered(tok as u8 - b'0'),
-                    '_' => Register::Sink,
-                    '*' | '+' => Register::Clipboard,
-                    '/' => Register::Match,
-                    '.' => Register::Insert,
-                    '%' => Register::File,
-                    ':' => Register::Cmd,
-                    _ => return ParseResult::Invalid,
-                },
-                true,
-            )
-        }
-        _ => (Register::Default, false),
-    };
+fn parse_yank(
+    mul: Option<u32>,
+    cmd: &str,
+    vi: &mut VI,
+) -> Result<Option<(Vim, Completeness)>, ParseResult> {
+    let (register, mut cmd) = parse_register(cmd)?;
 
-    match token!(cmd) {
+    match token!(cmd)? {
         'y' => {
             let (mul2, rest) = parse_multiplier(cmd, vi);
             cmd = rest;
 
-            match parse_motion_or_textobject(mul2, cmd, vi) {
-                ParseResult::Break(Vim::Move(mul2, motion), c) => {
+            match parse_motion_or_textobject(mul2, cmd, vi)? {
+                Some((Vim::Move(mul2, motion), c)) => {
                     return Vim::Yank(mul.unwrap_or(1) * mul2, register, motion).completed_with(c);
                 }
-                ParseResult::Break(..) | ParseResult::Invalid => return ParseResult::Invalid,
-                ParseResult::Incomplete => return ParseResult::Incomplete,
-                ParseResult::Continue => {}
+                Some(..) => Err(ParseResult::Invalid)?,
+                None => {}
             }
 
-            if token!(cmd) == 'y' {
+            if token!(cmd)? == 'y' {
                 Vim::Yank(mul.unwrap_or(1), register, Motion::FullLine).completed()
             } else {
-                ParseResult::Invalid
+                Err(ParseResult::Invalid)
             }
         }
         'Y' => Vim::Yank(mul.unwrap_or(1), register, Motion::FullLine).completed(),
@@ -111,7 +114,7 @@ fn parse_yank(mul: Option<u32>, mut cmd: &str, vi: &mut VI) -> ParseResult<Vim> 
             PasteOpt::None,
         )
         .completed(),
-        ']' | '[' => match token!(cmd) {
+        ']' | '[' => match token!(cmd)? {
             'p' => Vim::Paste(
                 mul.unwrap_or(1),
                 register,
@@ -126,9 +129,9 @@ fn parse_yank(mul: Option<u32>, mut cmd: &str, vi: &mut VI) -> ParseResult<Vim> 
                 PasteOpt::Indent,
             )
             .completed(),
-            _ => ParseResult::Invalid,
+            _ => Err(ParseResult::Invalid),
         },
-        'g' => match token!(cmd) {
+        'g' => match token!(cmd)? {
             'p' => Vim::Paste(
                 mul.unwrap_or(1),
                 register,
@@ -143,113 +146,127 @@ fn parse_yank(mul: Option<u32>, mut cmd: &str, vi: &mut VI) -> ParseResult<Vim> 
                 PasteOpt::CursorAtEnd,
             )
             .completed(),
-            _ => ParseResult::Invalid,
+            _ => Err(ParseResult::Invalid),
         },
         _ => {
-            if register_token {
-                ParseResult::Invalid
+            if register != Register::Default {
+                Err(ParseResult::Invalid)
             } else {
-                ParseResult::Continue
+                Ok(None)
             }
         }
     }
 }
 
 #[inline]
-fn parse_replace(mul: Option<u32>, mut cmd: &str) -> ParseResult<Vim> {
-    if token!(cmd) != 'r' {
-        return ParseResult::Continue;
+fn parse_replace(
+    mul: Option<u32>,
+    mut cmd: &str,
+) -> Result<Option<(Vim, Completeness)>, ParseResult> {
+    if token!(cmd)? != 'r' {
+        return Ok(None);
     }
 
-    let tok = token!(cmd);
+    let tok = token!(cmd)?;
     Vim::Replace(mul.unwrap_or(1), tok).completed()
 }
 
 #[inline]
-fn parse_change(mul: Option<u32>, mut cmd: &str, vi: &mut VI) -> ParseResult<Vim> {
-    if token!(cmd) != 'c' {
-        return ParseResult::Continue;
+fn parse_change(
+    mul: Option<u32>,
+    mut cmd: &str,
+    vi: &mut VI,
+) -> Result<Option<(Vim, Completeness)>, ParseResult> {
+    if token!(cmd)? != 'c' {
+        return Ok(None);
     }
 
     let (mul2, rest) = parse_multiplier(cmd, vi);
     cmd = rest;
 
-    match parse_motion_or_textobject(mul2, cmd, vi) {
-        ParseResult::Break(Vim::Move(mul2, motion), c) => {
+    match parse_motion_or_textobject(mul2, cmd, vi)? {
+        Some((Vim::Move(mul2, motion), c)) => {
             return Vim::Change(mul.unwrap_or(1) * mul2, motion).completed_with(c);
         }
-        ParseResult::Break(..) | ParseResult::Invalid => return ParseResult::Invalid,
-        ParseResult::Incomplete => return ParseResult::Incomplete,
-        ParseResult::Continue => {}
+        Some(..) => Err(ParseResult::Invalid)?,
+        None => {}
     }
 
-    if token!(cmd) == 'c' {
+    if token!(cmd)? == 'c' {
         Vim::Change(mul.unwrap_or(1), Motion::FullLine).completed()
     } else {
-        ParseResult::Invalid
+        Err(ParseResult::Invalid)
     }
 }
 
 #[inline]
-fn parse_delete(mul: Option<u32>, mut cmd: &str, vi: &mut VI) -> ParseResult<Vim> {
-    if token!(cmd) != 'd' {
-        return ParseResult::Continue;
+fn parse_delete(
+    mul: Option<u32>,
+    mut cmd: &str,
+    vi: &mut VI,
+) -> Result<Option<(Vim, Completeness)>, ParseResult> {
+    // todo: register
+
+    if token!(cmd)? != 'd' {
+        return Ok(None);
     }
 
     let (mul2, rest) = parse_multiplier(cmd, vi);
     cmd = rest;
 
-    match parse_motion_or_textobject(mul2, cmd, vi) {
-        ParseResult::Break(Vim::Move(mul2, motion), c) => {
+    match parse_motion_or_textobject(mul2, cmd, vi)? {
+        Some((Vim::Move(mul2, motion), c)) => {
             return Vim::Delete(mul.unwrap_or(1) * mul2, Register::Default, motion)
                 .completed_with(c);
         }
-        ParseResult::Break(..) | ParseResult::Invalid => return ParseResult::Invalid,
-        ParseResult::Incomplete => return ParseResult::Incomplete,
-        ParseResult::Continue => {}
+        Some(..) => Err(ParseResult::Invalid)?,
+        None => {}
     }
 
-    if token!(cmd) == 'd' {
+    if token!(cmd)? == 'd' {
         Vim::Delete(mul.unwrap_or(1), Register::Default, Motion::FullLine).completed()
     } else {
-        ParseResult::Invalid
+        Err(ParseResult::Invalid)
     }
 }
 
 #[inline]
-fn parse_scroll(mul: Option<u32>, mut cmd: &str) -> ParseResult<Vim> {
-    match token!(cmd) {
-        'z' => match token!(cmd) {
+fn parse_scroll(
+    mul: Option<u32>,
+    mut cmd: &str,
+) -> Result<Option<(Vim, Completeness)>, ParseResult> {
+    match token!(cmd)? {
+        'z' => match token!(cmd)? {
             'z' => Vim::Scroll(1, Scrolling::MiddleOfScreen).completed(),
             't' => Vim::Scroll(1, Scrolling::TopOfScreen).completed(),
             'b' => Vim::Scroll(1, Scrolling::BottomOfScreen).completed(),
-            _ => ParseResult::Invalid,
+            _ => Err(ParseResult::Invalid),
         },
         ctrl::Y => Vim::Scroll(mul.unwrap_or(1), Scrolling::Up).completed(),
         ctrl::E => Vim::Scroll(mul.unwrap_or(1), Scrolling::Down).completed(),
         ctrl::B => Vim::Scroll(mul.unwrap_or(1), Scrolling::PageUp).completed(),
         ctrl::F => Vim::Scroll(mul.unwrap_or(1), Scrolling::PageDown).completed(),
-        _ => ParseResult::Continue,
+        _ => Ok(None),
     }
 }
 
 #[inline]
-fn parse_visual(mut cmd: &str) -> ParseResult<Vim> {
-    match token!(cmd) {
+fn parse_visual(mut cmd: &str) -> Result<Option<(Vim, Completeness)>, ParseResult> {
+    match token!(cmd)? {
         'v' => Vim::Visual(VisualSelect::Chars).completed(),
         'V' => Vim::Visual(VisualSelect::Lines).completed(),
         ctrl::V => Vim::Visual(VisualSelect::Block).completed(),
-        _ => ParseResult::Continue,
+        _ => Ok(None),
     }
 }
 
 #[inline]
-fn parse_mark(mut cmd: &str) -> ParseResult<Vim> {
-    if token!(cmd) != 'm' {
-        return ParseResult::Continue;
+fn parse_mark(mut cmd: &str) -> Result<Option<(Vim, Completeness)>, ParseResult> {
+    if token!(cmd)? != 'm' {
+        return Ok(None);
     };
 
-    match token!(cmd) {
+    match token!(cmd)? {
         tok @ 'a'..'z' => Vim::Mark(Mark::Char(tok)).completed(),
         '\'' | '`' => Vim::Mark(Mark::Jump).completed(),
         '[' => Vim::Mark(Mark::ChangeStart).completed(),
@@ -257,6 +274,6 @@ fn parse_mark(mut cmd: &str) -> ParseResult<Vim> {
         '<' => Vim::Mark(Mark::VisualAnchor).completed(),
         '>' => Vim::Mark(Mark::VisualLead).completed(),
         '^' => Vim::Mark(Mark::Insert).completed(),
-        _ => ParseResult::Invalid,
+        _ => Err(ParseResult::Invalid),
     }
 }

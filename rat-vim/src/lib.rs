@@ -269,18 +269,21 @@ pub mod vim_data {
 
     impl Vim {
         #[inline(always)]
-        pub(crate) fn completed(self) -> ParseResult<Vim> {
-            ParseResult::Break(self, Completeness::Completed)
+        pub(crate) fn completed(self) -> Result<Option<(Vim, Completeness)>, ParseResult> {
+            Ok(Some((self, Completeness::Completed)))
         }
 
         #[inline(always)]
-        pub(crate) fn preliminary(self) -> ParseResult<Vim> {
-            ParseResult::Break(self, Completeness::Preliminary)
+        pub(crate) fn preliminary(self) -> Result<Option<(Vim, Completeness)>, ParseResult> {
+            Ok(Some((self, Completeness::Preliminary)))
         }
 
         #[inline(always)]
-        pub(crate) fn completed_with(self, completeness: Completeness) -> ParseResult<Vim> {
-            ParseResult::Break(self, completeness)
+        pub(crate) fn completed_with(
+            self,
+            completeness: Completeness,
+        ) -> Result<Option<(Vim, Completeness)>, ParseResult> {
+            Ok(Some((self, completeness)))
         }
     }
 
