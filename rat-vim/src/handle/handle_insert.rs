@@ -43,7 +43,11 @@ pub fn handle_insert(
             to_change(execute_insert(Vim::Char(ctrl::BS), state, vi)?) //
         }),
         ct_event!(keycode press Delete) => event_flow!({
-            to_change(execute_insert(Vim::Char(ctrl::DEL), state, vi)?) //
+            to_change(execute_insert(
+                Vim::Delete(1, Register::Default, Motion::Right),
+                state,
+                vi,
+            )?) //
         }),
         _ => {}
     }
@@ -205,6 +209,13 @@ fn execute_plain_insert(
     Ok(match &cmd {
         Vim::Char(ch) => insert_char(*ch, state, vi),
         Vim::String(s) => insert_str(s, state, vi),
+        Vim::Delete(mul, register, m) => {
+            let mut r = false;
+            r |= end_insert(state, vi)?;
+            r |= delete_text(*mul, *register, m, state, vi)?;
+            r |= begin_insert(state, vi);
+            r
+        }
         Vim::Move(mul, m) => {
             let mut r = false;
             r |= end_insert(state, vi)?;
