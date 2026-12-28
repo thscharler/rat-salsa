@@ -52,3 +52,19 @@ impl HandleEvent<Event, &mut VI, Result<TextOutcome, VimError>> for TextAreaStat
         Ok(handle_mouse(event, self, vi)?)
     }
 }
+
+/// Mixin cmd_text_change.
+fn fix_text_outcome(r: TextOutcome, vi: &VI) -> TextOutcome {
+    match r {
+        TextOutcome::Continue => TextOutcome::Continue,
+        TextOutcome::Unchanged => TextOutcome::Unchanged,
+        TextOutcome::Changed => {
+            if vi.cmd_text_change {
+                TextOutcome::TextChanged
+            } else {
+                TextOutcome::Changed
+            }
+        }
+        TextOutcome::TextChanged => TextOutcome::TextChanged,
+    }
+}

@@ -1,6 +1,7 @@
 use crate::VI;
 use crate::error::VimError;
 use crate::handle::change_op::*;
+use crate::handle::fix_text_outcome;
 use crate::handle::handle_visual::execute_visual;
 use crate::handle::mark_op::*;
 use crate::handle::modes_op::*;
@@ -26,6 +27,7 @@ pub fn handle_normal(
 ) -> Result<TextOutcome, VimError> {
     match event {
         ct_event!(keycode press Esc) | ct_event!(key press CONTROL-'c') => event_flow!({
+            vi.cmd_text_change = false;
             end_normal(state, vi);
             begin_normal(state, vi);
             sync_styles(state, vi);
@@ -68,173 +70,147 @@ fn handle_normal_navigation(
     state: &mut TextAreaState,
     vi: &mut VI,
 ) -> Result<TextOutcome, VimError> {
-    match event {
-        ct_event!(key press CONTROL-'v') => event_flow!({
-            to_change(execute_normal(
-                Vim::Paste(1, Register::Clipboard, PastePos::BeforeChar, PasteOpt::None),
-                Completed,
-                state,
-                vi,
-            )?)
-        }),
+    let r = match event {
+        ct_event!(key press CONTROL-'v') => to_change(execute_normal(
+            Vim::Paste(1, Register::Clipboard, PastePos::BeforeChar, PasteOpt::None),
+            Completed,
+            state,
+            vi,
+        )?),
 
-        ct_event!(keycode press Down) => event_flow!({
-            to_change(execute_normal(
-                Vim::Move(1, Motion::Down),
-                Completed,
-                state,
-                vi,
-            )?) //
-        }),
-        ct_event!(keycode press Up) => event_flow!({
-            to_change(execute_normal(
-                Vim::Move(1, Motion::Up),
-                Completed,
-                state,
-                vi,
-            )?) //
-        }),
-        ct_event!(keycode press Left) => event_flow!({
-            to_change(execute_normal(
-                Vim::Move(1, Motion::Left),
-                Completed,
-                state,
-                vi,
-            )?) //
-        }),
-        ct_event!(keycode press Right) => event_flow!({
-            to_change(execute_normal(
-                Vim::Move(1, Motion::Right),
-                Completed,
-                state,
-                vi,
-            )?) //
-        }),
-        ct_event!(keycode press PageUp) => event_flow!({
-            to_change(execute_normal(
-                Vim::Move(0, Motion::HalfPageUp),
-                Completed,
-                state,
-                vi,
-            )?) //
-        }),
-        ct_event!(keycode press PageDown) => event_flow!({
-            to_change(execute_normal(
-                Vim::Move(0, Motion::HalfPageDown),
-                Completed,
-                state,
-                vi,
-            )?) //
-        }),
-        ct_event!(keycode press Home) => event_flow!({
-            to_change(execute_normal(
-                Vim::Move(1, Motion::StartOfLineText),
-                Completed,
-                state,
-                vi,
-            )?) //
-        }),
-        ct_event!(keycode press End) => event_flow!({
-            to_change(execute_normal(
-                Vim::Move(1, Motion::EndOfLineText),
-                Completed,
-                state,
-                vi,
-            )?) //
-        }),
-        ct_event!(keycode press CONTROL-Left) => event_flow!({
-            to_change(execute_normal(
-                Vim::Move(1, Motion::PrevWordStart),
-                Completed,
-                state,
-                vi,
-            )?) //
-        }),
-        ct_event!(keycode press CONTROL-Right) => event_flow!({
-            to_change(execute_normal(
-                Vim::Move(1, Motion::NextWordStart),
-                Completed,
-                state,
-                vi,
-            )?) //
-        }),
-        ct_event!(keycode press CONTROL-Home) => event_flow!({
-            to_change(execute_normal(
-                Vim::Move(1, Motion::StartOfFile),
-                Completed,
-                state,
-                vi,
-            )?) //
-        }),
-        ct_event!(keycode press CONTROL-End) => event_flow!({
-            to_change(execute_normal(
-                Vim::Move(1, Motion::EndOfFile),
-                Completed,
-                state,
-                vi,
-            )?) //
-        }),
+        ct_event!(keycode press Down) => to_change(execute_normal(
+            Vim::Move(1, Motion::Down),
+            Completed,
+            state,
+            vi,
+        )?),
+        ct_event!(keycode press Up) => to_change(execute_normal(
+            Vim::Move(1, Motion::Up),
+            Completed,
+            state,
+            vi,
+        )?),
+        ct_event!(keycode press Left) => to_change(execute_normal(
+            Vim::Move(1, Motion::Left),
+            Completed,
+            state,
+            vi,
+        )?),
+        ct_event!(keycode press Right) => to_change(execute_normal(
+            Vim::Move(1, Motion::Right),
+            Completed,
+            state,
+            vi,
+        )?),
+        ct_event!(keycode press PageUp) => to_change(execute_normal(
+            Vim::Move(0, Motion::HalfPageUp),
+            Completed,
+            state,
+            vi,
+        )?),
+        ct_event!(keycode press PageDown) => to_change(execute_normal(
+            Vim::Move(0, Motion::HalfPageDown),
+            Completed,
+            state,
+            vi,
+        )?),
+        ct_event!(keycode press Home) => to_change(execute_normal(
+            Vim::Move(1, Motion::StartOfLineText),
+            Completed,
+            state,
+            vi,
+        )?),
+        ct_event!(keycode press End) => to_change(execute_normal(
+            Vim::Move(1, Motion::EndOfLineText),
+            Completed,
+            state,
+            vi,
+        )?),
+        ct_event!(keycode press CONTROL-Left) => to_change(execute_normal(
+            Vim::Move(1, Motion::PrevWordStart),
+            Completed,
+            state,
+            vi,
+        )?),
+        ct_event!(keycode press CONTROL-Right) => to_change(execute_normal(
+            Vim::Move(1, Motion::NextWordStart),
+            Completed,
+            state,
+            vi,
+        )?),
+        ct_event!(keycode press CONTROL-Home) => to_change(execute_normal(
+            Vim::Move(1, Motion::StartOfFile),
+            Completed,
+            state,
+            vi,
+        )?),
+        ct_event!(keycode press CONTROL-End) => to_change(execute_normal(
+            Vim::Move(1, Motion::EndOfFile),
+            Completed,
+            state,
+            vi,
+        )?),
 
-        ct_event!(keycode press SHIFT-Left) => event_flow!({
+        ct_event!(keycode press SHIFT-Left) => {
             let mut r = false;
             r |= end_normal(state, vi);
             r |= begin_visual(VisualSelect::Chars, state, vi);
             r |= execute_visual(Vim::Move(1, Motion::Left), Completed, state, vi)?;
             to_change(r)
-        }),
-        ct_event!(keycode press SHIFT-Right) => event_flow!({
+        }
+        ct_event!(keycode press SHIFT-Right) => {
             let mut r = false;
             r |= end_normal(state, vi);
             r |= begin_visual(VisualSelect::Chars, state, vi);
             r |= execute_visual(Vim::Move(1, Motion::Right), Completed, state, vi)?;
             to_change(r)
-        }),
-        ct_event!(keycode press SHIFT-Up) => event_flow!({
+        }
+        ct_event!(keycode press SHIFT-Up) => {
             let mut r = false;
             r |= end_normal(state, vi);
             r |= begin_visual(VisualSelect::Chars, state, vi);
             r |= execute_visual(Vim::Move(1, Motion::Up), Completed, state, vi)?;
             to_change(r)
-        }),
-        ct_event!(keycode press SHIFT-Down) => event_flow!({
+        }
+        ct_event!(keycode press SHIFT-Down) => {
             let mut r = false;
             r |= end_normal(state, vi);
             r |= begin_visual(VisualSelect::Chars, state, vi);
             r |= execute_visual(Vim::Move(1, Motion::Down), Completed, state, vi)?;
             to_change(r)
-        }),
-        ct_event!(keycode press SHIFT-PageUp) => event_flow!({
+        }
+        ct_event!(keycode press SHIFT-PageUp) => {
             let mut r = false;
             r |= end_normal(state, vi);
             r |= begin_visual(VisualSelect::Chars, state, vi);
             r |= execute_visual(Vim::Move(0, Motion::HalfPageUp), Completed, state, vi)?;
             to_change(r)
-        }),
-        ct_event!(keycode press SHIFT-PageDown) => event_flow!({
+        }
+        ct_event!(keycode press SHIFT-PageDown) => {
             let mut r = false;
             r |= end_normal(state, vi);
             r |= begin_visual(VisualSelect::Chars, state, vi);
             r |= execute_visual(Vim::Move(0, Motion::HalfPageDown), Completed, state, vi)?;
             to_change(r)
-        }),
-        ct_event!(keycode press SHIFT-Home) => event_flow!({
+        }
+        ct_event!(keycode press SHIFT-Home) => {
             let mut r = false;
             r |= end_normal(state, vi);
             r |= begin_visual(VisualSelect::Chars, state, vi);
             r |= execute_visual(Vim::Move(1, Motion::StartOfLineText), Completed, state, vi)?;
             to_change(r)
-        }),
-        ct_event!(keycode press SHIFT-End) => event_flow!({
+        }
+        ct_event!(keycode press SHIFT-End) => {
             let mut r = false;
             r |= end_normal(state, vi);
             r |= begin_visual(VisualSelect::Chars, state, vi);
             r |= execute_visual(Vim::Move(1, Motion::EndOfLineText), Completed, state, vi)?;
             to_change(r)
-        }),
-        _ => {}
-    }
+        }
+        _ => TextOutcome::Continue,
+    };
 
-    Ok(TextOutcome::Continue)
+    Ok(fix_text_outcome(r, vi))
 }
 
 /// Parse and execute a normal command.
@@ -278,7 +254,7 @@ fn parse_and_execute_normal(
         TextOutcome::Continue
     };
 
-    Ok(max(r?, s))
+    Ok(fix_text_outcome(max(r?, s), vi))
 }
 
 /// Execute a normal command.
@@ -288,6 +264,7 @@ pub fn execute_normal(
     state: &mut TextAreaState,
     vi: &mut VI,
 ) -> Result<bool, VimError> {
+    vi.cmd_text_change = false;
     if is_normal_memo(&cmd) {
         vi.repeat_cmd = cmd.clone();
     }

@@ -1,5 +1,6 @@
 use crate::VI;
 use crate::error::VimError;
+use crate::handle::fix_text_outcome;
 use crate::handle::modes_op::{begin_insert, begin_normal, end_visual};
 use crate::handle::search_op::*;
 use crate::handle::visual_op::*;
@@ -20,6 +21,7 @@ pub fn handle_visual(
 ) -> Result<TextOutcome, VimError> {
     match event {
         ct_event!(keycode press Esc) | ct_event!(key press CONTROL-'c') => event_flow!({
+            vi.cmd_text_change = false;
             end_visual(state, vi);
             begin_normal(state, vi);
             sync_styles(state, vi);
@@ -63,157 +65,154 @@ fn handle_visual_navigation(
     state: &mut TextAreaState,
     vi: &mut VI,
 ) -> Result<TextOutcome, VimError> {
-    match event {
-        ct_event!(key press CONTROL-'c') => event_flow!({
-            to_change(execute_visual(
-                Vim::Yank(1, Register::Clipboard, Motion::Visual),
-                Completed,
-                state,
-                vi,
-            )?)
-        }),
-        ct_event!(key press CONTROL-'x') => event_flow!({
-            to_change(execute_visual(
-                Vim::Delete(1, Register::Clipboard, Motion::Visual),
-                Completed,
-                state,
-                vi,
-            )?)
-        }),
+    let r = match event {
+        ct_event!(key press CONTROL-'c') => to_change(execute_visual(
+            Vim::Yank(1, Register::Clipboard, Motion::Visual),
+            Completed,
+            state,
+            vi,
+        )?),
+        ct_event!(key press CONTROL-'x') => to_change(execute_visual(
+            Vim::Delete(1, Register::Clipboard, Motion::Visual),
+            Completed,
+            state,
+            vi,
+        )?),
 
-        ct_event!(keycode press Down) => event_flow!({
+        ct_event!(keycode press Down) => {
             to_change(execute_visual(
                 Vim::Move(1, Motion::Down),
                 Completed,
                 state,
                 vi,
             )?) //
-        }),
-        ct_event!(keycode press Up) => event_flow!({
+        }
+        ct_event!(keycode press Up) => {
             to_change(execute_visual(
                 Vim::Move(1, Motion::Up),
                 Completed,
                 state,
                 vi,
             )?) //
-        }),
-        ct_event!(keycode press Left) => event_flow!({
+        }
+        ct_event!(keycode press Left) => {
             to_change(execute_visual(
                 Vim::Move(1, Motion::Left),
                 Completed,
                 state,
                 vi,
             )?) //
-        }),
-        ct_event!(keycode press Right) => event_flow!({
+        }
+        ct_event!(keycode press Right) => {
             to_change(execute_visual(
                 Vim::Move(1, Motion::Right),
                 Completed,
                 state,
                 vi,
             )?) //
-        }),
+        }
 
-        ct_event!(keycode press PageUp) => event_flow!({
+        ct_event!(keycode press PageUp) => {
             to_change(execute_visual(
                 Vim::Move(0, Motion::HalfPageUp),
                 Completed,
                 state,
                 vi,
             )?) //
-        }),
-        ct_event!(keycode press PageDown) => event_flow!({
+        }
+        ct_event!(keycode press PageDown) => {
             to_change(execute_visual(
                 Vim::Move(0, Motion::HalfPageDown),
                 Completed,
                 state,
                 vi,
             )?) //
-        }),
-        ct_event!(keycode press Home) => event_flow!({
+        }
+        ct_event!(keycode press Home) => {
             to_change(execute_visual(
                 Vim::Move(1, Motion::StartOfLineText),
                 Completed,
                 state,
                 vi,
             )?) //
-        }),
-        ct_event!(keycode press End) => event_flow!({
+        }
+        ct_event!(keycode press End) => {
             to_change(execute_visual(
                 Vim::Move(1, Motion::EndOfLineText),
                 Completed,
                 state,
                 vi,
             )?) //
-        }),
+        }
 
-        ct_event!(keycode press SHIFT-Left) => event_flow!({
+        ct_event!(keycode press SHIFT-Left) => {
             to_change(execute_visual(
                 Vim::Move(1, Motion::Left),
                 Completed,
                 state,
                 vi,
             )?) //
-        }),
-        ct_event!(keycode press SHIFT-Right) => event_flow!({
+        }
+        ct_event!(keycode press SHIFT-Right) => {
             to_change(execute_visual(
                 Vim::Move(1, Motion::Right),
                 Completed,
                 state,
                 vi,
             )?) //
-        }),
-        ct_event!(keycode press SHIFT-Up) => event_flow!({
+        }
+        ct_event!(keycode press SHIFT-Up) => {
             to_change(execute_visual(
                 Vim::Move(1, Motion::Up),
                 Completed,
                 state,
                 vi,
             )?) //
-        }),
-        ct_event!(keycode press SHIFT-Down) => event_flow!({
+        }
+        ct_event!(keycode press SHIFT-Down) => {
             to_change(execute_visual(
                 Vim::Move(1, Motion::Down),
                 Completed,
                 state,
                 vi,
             )?) //
-        }),
-        ct_event!(keycode press SHIFT-PageUp) => event_flow!({
+        }
+        ct_event!(keycode press SHIFT-PageUp) => {
             to_change(execute_visual(
                 Vim::Move(0, Motion::HalfPageUp),
                 Completed,
                 state,
                 vi,
             )?) //
-        }),
-        ct_event!(keycode press SHIFT-PageDown) => event_flow!({
+        }
+        ct_event!(keycode press SHIFT-PageDown) => {
             to_change(execute_visual(
                 Vim::Move(0, Motion::HalfPageDown),
                 Completed,
                 state,
                 vi,
             )?) //
-        }),
-        ct_event!(keycode press SHIFT-Home) => event_flow!({
+        }
+        ct_event!(keycode press SHIFT-Home) => {
             to_change(execute_visual(
                 Vim::Move(1, Motion::StartOfLineText),
                 Completed,
                 state,
                 vi,
             )?) //
-        }),
-        ct_event!(keycode press SHIFT-End) => event_flow!({
+        }
+        ct_event!(keycode press SHIFT-End) => {
             to_change(execute_visual(
                 Vim::Move(1, Motion::EndOfLineText),
                 Completed,
                 state,
                 vi,
             )?) //
-        }),
-        _ => {}
-    }
-    Ok(TextOutcome::Continue)
+        }
+        _ => TextOutcome::Continue,
+    };
+
+    Ok(fix_text_outcome(r, vi))
 }
 
 /// Parse a visual command and execute when done.
@@ -257,7 +256,7 @@ fn parse_and_execute_visual(
         TextOutcome::Continue
     };
 
-    Ok(max(r?, s))
+    Ok(fix_text_outcome(max(r?, s), vi))
 }
 
 /// Execute visual command.
@@ -267,6 +266,7 @@ pub fn execute_visual(
     state: &mut TextAreaState,
     vi: &mut VI,
 ) -> Result<bool, VimError> {
+    vi.cmd_text_change = false;
     if is_visual_memo(&cmd) {
         vi.repeat_cmd = cmd.clone();
     }
