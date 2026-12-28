@@ -62,23 +62,13 @@ pub fn begin_insert(state: &mut TextAreaState, vi: &mut VI) -> bool {
 pub fn end_insert(state: &mut TextAreaState, vi: &mut VI) -> Result<bool, VimError> {
     let last_cmd = mem::take(&mut vi.repeat_cmd);
 
-    match &last_cmd {
-        Vim::Insert(mul) => {
-            repeat_insert(mul.saturating_sub(1), state, vi);
-        }
-        Vim::Change(_, _, Motion::Visual) => {
-            end_visual_change(state, vi);
-        }
-        Vim::Change(_, _, _) => {}
-        Vim::Append(mul) => {
-            repeat_append(mul.saturating_sub(1), state, vi);
-        }
-        Vim::AppendLine(mul) => {
-            repeat_append_line(mul.saturating_sub(1), state, vi);
-        }
-        Vim::PrependLine(mul) => {
-            repeat_prepend_line(mul.saturating_sub(1), state, vi);
-        }
+    let r = match &last_cmd {
+        Vim::Insert(mul) => repeat_insert(mul.saturating_sub(1), state, vi),
+        Vim::Change(_, _, Motion::Visual) => end_visual_change(state, vi),
+        Vim::Change(_, _, _) => false,
+        Vim::Append(mul) => repeat_append(mul.saturating_sub(1), state, vi),
+        Vim::AppendLine(mul) => repeat_append_line(mul.saturating_sub(1), state, vi),
+        Vim::PrependLine(mul) => repeat_prepend_line(mul.saturating_sub(1), state, vi),
         _ => return Err(VimError::InvalidCommand),
     };
 
@@ -86,5 +76,5 @@ pub fn end_insert(state: &mut TextAreaState, vi: &mut VI) -> Result<bool, VimErr
 
     vi.repeat_cmd = last_cmd;
 
-    Ok(true)
+    Ok(r)
 }

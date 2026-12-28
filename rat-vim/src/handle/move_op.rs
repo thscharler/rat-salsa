@@ -20,9 +20,10 @@ pub fn move_cursor(
             q_set_mark(Mark::Jump, q_cursor(state), vi);
         }
         scroll_to_pos(npos.end, state);
-        q_set_cursor(npos.start, state);
+        Ok(q_set_cursor(npos.start, state))
+    } else {
+        Ok(false)
     }
-    Ok(true)
 }
 
 /// Jump around in the jump history.

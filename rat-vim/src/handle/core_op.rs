@@ -217,13 +217,11 @@ pub fn q_search_idx(matches: &mut Matches, mul: u32, dir: Direction, state: &Tex
 #[inline]
 pub fn q_prepend_line_str(v: &str, state: &mut TextAreaState) -> bool {
     let mut r = false;
-
     let cursor = q_cursor(state);
-
     q_begin_undo(state);
-    q_set_cursor(TextPosition::new(0, cursor.y), state);
+    r |= q_set_cursor(TextPosition::new(0, cursor.y), state);
     r |= q_insert_newline(state);
-    q_set_cursor(TextPosition::new(0, cursor.y), state);
+    r |= q_set_cursor(TextPosition::new(0, cursor.y), state);
     r |= q_insert_str(v, state);
     q_end_undo(state);
     r
@@ -237,7 +235,7 @@ pub fn q_append_line_str(v: &str, state: &mut TextAreaState) -> bool {
     let width = q_line_width(cursor.y, state);
 
     q_begin_undo(state);
-    q_set_cursor(TextPosition::new(width, cursor.y), state);
+    r |= q_set_cursor(TextPosition::new(width, cursor.y), state);
     r |= q_insert_newline(state);
     r |= q_insert_str(v, state);
     q_end_undo(state);
@@ -261,7 +259,7 @@ pub fn q_delete_range(range: TextRange, state: &mut TextAreaState) -> bool {
 pub fn q_append_str(v: &str, state: &mut TextAreaState) -> bool {
     let mut r = false;
     q_begin_undo(state);
-    q_set_cursor(q_move_right(1, state), state);
+    r |= q_set_cursor(q_move_right(1, state), state);
     r |= q_insert_str(v, state);
     q_end_undo(state);
     r

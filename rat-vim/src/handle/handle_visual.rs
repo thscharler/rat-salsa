@@ -65,71 +65,151 @@ fn handle_visual_navigation(
 ) -> Result<TextOutcome, VimError> {
     match event {
         ct_event!(key press CONTROL-'c') => event_flow!({
-            execute_visual(
+            to_change(execute_visual(
                 Vim::Yank(1, Register::Clipboard, Motion::Visual),
                 Completed,
                 state,
                 vi,
-            )?
+            )?)
         }),
         ct_event!(key press CONTROL-'x') => event_flow!({
-            execute_visual(
+            to_change(execute_visual(
                 Vim::Delete(1, Register::Clipboard, Motion::Visual),
                 Completed,
                 state,
                 vi,
-            )?
+            )?)
         }),
 
         ct_event!(keycode press Down) => event_flow!({
-            execute_visual(Vim::Move(1, Motion::Down), Completed, state, vi)? //
+            to_change(execute_visual(
+                Vim::Move(1, Motion::Down),
+                Completed,
+                state,
+                vi,
+            )?) //
         }),
         ct_event!(keycode press Up) => event_flow!({
-            execute_visual(Vim::Move(1, Motion::Up), Completed, state, vi)? //
+            to_change(execute_visual(
+                Vim::Move(1, Motion::Up),
+                Completed,
+                state,
+                vi,
+            )?) //
         }),
         ct_event!(keycode press Left) => event_flow!({
-            execute_visual(Vim::Move(1, Motion::Left), Completed, state, vi)? //
+            to_change(execute_visual(
+                Vim::Move(1, Motion::Left),
+                Completed,
+                state,
+                vi,
+            )?) //
         }),
         ct_event!(keycode press Right) => event_flow!({
-            execute_visual(Vim::Move(1, Motion::Right), Completed, state, vi)? //
+            to_change(execute_visual(
+                Vim::Move(1, Motion::Right),
+                Completed,
+                state,
+                vi,
+            )?) //
         }),
 
         ct_event!(keycode press PageUp) => event_flow!({
-            execute_visual(Vim::Move(0, Motion::HalfPageUp), Completed, state, vi)? //
+            to_change(execute_visual(
+                Vim::Move(0, Motion::HalfPageUp),
+                Completed,
+                state,
+                vi,
+            )?) //
         }),
         ct_event!(keycode press PageDown) => event_flow!({
-            execute_visual(Vim::Move(0, Motion::HalfPageDown), Completed, state, vi)? //
+            to_change(execute_visual(
+                Vim::Move(0, Motion::HalfPageDown),
+                Completed,
+                state,
+                vi,
+            )?) //
         }),
         ct_event!(keycode press Home) => event_flow!({
-            execute_visual(Vim::Move(1, Motion::StartOfLineText), Completed, state, vi)? //
+            to_change(execute_visual(
+                Vim::Move(1, Motion::StartOfLineText),
+                Completed,
+                state,
+                vi,
+            )?) //
         }),
         ct_event!(keycode press End) => event_flow!({
-            execute_visual(Vim::Move(1, Motion::EndOfLineText), Completed, state, vi)? //
+            to_change(execute_visual(
+                Vim::Move(1, Motion::EndOfLineText),
+                Completed,
+                state,
+                vi,
+            )?) //
         }),
 
         ct_event!(keycode press SHIFT-Left) => event_flow!({
-            execute_visual(Vim::Move(1, Motion::Left), Completed, state, vi)? //
+            to_change(execute_visual(
+                Vim::Move(1, Motion::Left),
+                Completed,
+                state,
+                vi,
+            )?) //
         }),
         ct_event!(keycode press SHIFT-Right) => event_flow!({
-            execute_visual(Vim::Move(1, Motion::Right), Completed, state, vi)? //
+            to_change(execute_visual(
+                Vim::Move(1, Motion::Right),
+                Completed,
+                state,
+                vi,
+            )?) //
         }),
         ct_event!(keycode press SHIFT-Up) => event_flow!({
-            execute_visual(Vim::Move(1, Motion::Up), Completed, state, vi)? //
+            to_change(execute_visual(
+                Vim::Move(1, Motion::Up),
+                Completed,
+                state,
+                vi,
+            )?) //
         }),
         ct_event!(keycode press SHIFT-Down) => event_flow!({
-            execute_visual(Vim::Move(1, Motion::Down), Completed, state, vi)? //
+            to_change(execute_visual(
+                Vim::Move(1, Motion::Down),
+                Completed,
+                state,
+                vi,
+            )?) //
         }),
         ct_event!(keycode press SHIFT-PageUp) => event_flow!({
-            execute_visual(Vim::Move(0, Motion::HalfPageUp), Completed, state, vi)? //
+            to_change(execute_visual(
+                Vim::Move(0, Motion::HalfPageUp),
+                Completed,
+                state,
+                vi,
+            )?) //
         }),
         ct_event!(keycode press SHIFT-PageDown) => event_flow!({
-            execute_visual(Vim::Move(0, Motion::HalfPageDown), Completed, state, vi)? //
+            to_change(execute_visual(
+                Vim::Move(0, Motion::HalfPageDown),
+                Completed,
+                state,
+                vi,
+            )?) //
         }),
         ct_event!(keycode press SHIFT-Home) => event_flow!({
-            execute_visual(Vim::Move(1, Motion::StartOfLineText), Completed, state, vi)? //
+            to_change(execute_visual(
+                Vim::Move(1, Motion::StartOfLineText),
+                Completed,
+                state,
+                vi,
+            )?) //
         }),
         ct_event!(keycode press SHIFT-End) => event_flow!({
-            execute_visual(Vim::Move(1, Motion::EndOfLineText), Completed, state, vi)? //
+            to_change(execute_visual(
+                Vim::Move(1, Motion::EndOfLineText),
+                Completed,
+                state,
+                vi,
+            )?) //
         }),
         _ => {}
     }
@@ -150,12 +230,12 @@ fn parse_and_execute_visual(
         Ok(Some((cmd, Preliminary))) => {
             vi.set_cmd_str(cmd_str);
             vi.cmd_parsed = CommandState::Preliminary;
-            execute_visual(cmd, Preliminary, state, vi)
+            to_change_r(execute_visual(cmd, Preliminary, state, vi))
         }
         Ok(Some((cmd, Completed))) => {
             vi.free_cmd_str(cmd_str);
             vi.cmd_parsed = CommandState::Execute;
-            execute_visual(cmd, Completed, state, vi)
+            to_change_r(execute_visual(cmd, Completed, state, vi))
         }
         Ok(None) | Err(ParseResult::Invalid) => {
             vi.set_cmd_unknown(cmd_str);
@@ -186,7 +266,7 @@ pub fn execute_visual(
     complete: Completeness,
     state: &mut TextAreaState,
     vi: &mut VI,
-) -> Result<TextOutcome, VimError> {
+) -> Result<bool, VimError> {
     if is_visual_memo(&cmd) {
         vi.repeat_cmd = cmd.clone();
     }
@@ -199,11 +279,7 @@ pub fn execute_visual(
 
     vi.set_last_exec(cmd);
 
-    let s = if sync_styles(state, vi) {
-        TextOutcome::Changed
-    } else {
-        TextOutcome::Unchanged
-    };
+    let s = if sync_styles(state, vi) { true } else { false };
 
     Ok(max(r?, s))
 }
@@ -213,38 +289,32 @@ fn execute_plain_visual(
     vim: &Vim,
     state: &mut TextAreaState,
     vi: &mut VI,
-) -> Result<TextOutcome, VimError> {
+) -> Result<bool, VimError> {
     Ok(match vim {
-        Vim::None => TextOutcome::Unchanged,
+        Vim::None => false,
         Vim::Change(..) => {
-            visual_change(state, vi);
-            end_visual(state, vi);
-            begin_insert(state, vi);
-            TextOutcome::Changed
+            let mut r = false;
+            r |= visual_change(state, vi);
+            r |= end_visual(state, vi);
+            r |= begin_insert(state, vi);
+            r
         }
         Vim::Delete(..) => {
-            visual_delete(state, vi);
-            end_visual(state, vi);
-            begin_normal(state, vi);
-            TextOutcome::TextChanged
+            let mut r = false;
+            r |= visual_delete(state, vi);
+            r |= end_visual(state, vi);
+            r |= begin_normal(state, vi);
+            r
         }
-        Vim::Move(mul, m) => {
-            visual_move(*mul, m, state, vi)?;
-            TextOutcome::Changed
-        }
-        Vim::VisualSwapDiagonal => {
-            visual_swap_diagonal(state, vi);
-            TextOutcome::Changed
-        }
-        Vim::VisualSwapLead => {
-            visual_swap_lead(state, vi);
-            TextOutcome::Changed
-        }
+        Vim::Move(mul, m) => visual_move(*mul, m, state, vi)?,
+        Vim::VisualSwapDiagonal => visual_swap_diagonal(state, vi),
+        Vim::VisualSwapLead => visual_swap_lead(state, vi),
         Vim::Yank(_, register, _) => {
-            visual_yank(*register, state, vi);
-            end_visual(state, vi);
-            begin_normal(state, vi);
-            TextOutcome::Changed
+            let mut r = false;
+            r |= visual_yank(*register, state, vi);
+            r |= end_visual(state, vi);
+            r |= begin_normal(state, vi);
+            r
         }
         _ => return Err(VimError::InvalidCommand),
     })
@@ -255,28 +325,20 @@ fn execute_preliminary_visual(
     vim: &Vim,
     state: &mut TextAreaState,
     vi: &mut VI,
-) -> Result<TextOutcome, VimError> {
+) -> Result<bool, VimError> {
     Ok(match vim {
-        Vim::None => TextOutcome::Unchanged,
+        Vim::None => false,
         Vim::Change(mul, _, Motion::SearchForward(s))
         | Vim::Delete(mul, _, Motion::SearchForward(s))
         | Vim::Move(mul, Motion::SearchForward(s))
         | Vim::Yank(mul, _, Motion::SearchForward(s)) => {
-            if search_fwd_preview(*mul, s, true, state, vi)? {
-                TextOutcome::Changed
-            } else {
-                TextOutcome::Unchanged
-            }
+            search_fwd_preview(*mul, s, true, state, vi)?
         }
         Vim::Change(mul, _, Motion::SearchBack(s))
         | Vim::Delete(mul, _, Motion::SearchBack(s))
         | Vim::Move(mul, Motion::SearchBack(s))
         | Vim::Yank(mul, _, Motion::SearchBack(s)) => {
-            if search_back_preview(*mul, s, true, state, vi)? {
-                TextOutcome::Changed
-            } else {
-                TextOutcome::Unchanged
-            }
+            search_back_preview(*mul, s, true, state, vi)?
         }
         _ => return Err(VimError::InvalidCommand),
     })
@@ -287,5 +349,22 @@ fn is_visual_memo(vim: &Vim) -> bool {
     match vim {
         Vim::Change(_, _, Motion::Visual) => true,
         _ => false,
+    }
+}
+
+#[inline]
+fn to_change(v: bool) -> TextOutcome {
+    if v {
+        TextOutcome::Changed
+    } else {
+        TextOutcome::Unchanged
+    }
+}
+
+#[inline]
+fn to_change_r(v: Result<bool, VimError>) -> Result<TextOutcome, VimError> {
+    match v {
+        Ok(v) => Ok(to_change(v)),
+        Err(e) => Err(e),
     }
 }

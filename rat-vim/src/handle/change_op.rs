@@ -11,11 +11,12 @@ use std::mem;
 
 /// Begin a text append on the previous line in insert mode.
 pub fn prepend_line(state: &mut TextAreaState, _vi: &mut VI) -> bool {
+    let mut r = false;
     let c = q_cursor(state);
-    q_set_cursor(TextPosition::new(0, c.y), state);
-    q_insert_newline(state);
-    q_set_cursor(TextPosition::new(0, c.y), state);
-    true
+    r |= q_set_cursor(TextPosition::new(0, c.y), state);
+    r |= q_insert_newline(state);
+    r |= q_set_cursor(TextPosition::new(0, c.y), state);
+    r
 }
 
 /// Re-prepend the last text-insert.
@@ -34,17 +35,17 @@ pub fn repeat_prepend_line(mut mul: u32, state: &mut TextAreaState, vi: &mut VI)
 
 /// Begin a text append in insert mode.
 pub fn append(state: &mut TextAreaState, _vi: &mut VI) -> bool {
-    q_set_cursor(q_move_right(1, state), state);
-    true
+    q_set_cursor(q_move_right(1, state), state)
 }
 
 /// Begin a text append on a new line in insert mode.
 pub fn append_line(state: &mut TextAreaState, _vi: &mut VI) -> bool {
+    let mut r = false;
     let cursor = q_cursor(state);
     let width = q_line_width(cursor.y, state);
-    q_set_cursor(TextPosition::new(width, cursor.y), state);
-    q_insert_newline(state);
-    true
+    r |= q_set_cursor(TextPosition::new(width, cursor.y), state);
+    r |= q_insert_newline(state);
+    r
 }
 
 /// Re-insert the last text-insert.

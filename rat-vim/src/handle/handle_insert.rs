@@ -31,19 +31,19 @@ pub fn handle_insert(
         ct_event!(key press c)
         | ct_event!(key press SHIFT-c)
         | ct_event!(key press CONTROL_ALT-c) => event_flow!({
-            execute_insert(Vim::Char(*c), state, vi)? //
+            to_change(execute_insert(Vim::Char(*c), state, vi)?) //
         }),
         ct_event!(keycode press Tab) => event_flow!({
-            execute_insert(Vim::Char('\t'), state, vi)? //
+            to_change(execute_insert(Vim::Char('\t'), state, vi)?) //
         }),
         ct_event!(keycode press Enter) => event_flow!({
-            execute_insert(Vim::Char('\n'), state, vi)? //
+            to_change(execute_insert(Vim::Char('\n'), state, vi)?) //
         }),
         ct_event!(keycode press Backspace) => event_flow!({
-            execute_insert(Vim::Char(ctrl::BS), state, vi)? //
+            to_change(execute_insert(Vim::Char(ctrl::BS), state, vi)?) //
         }),
         ct_event!(keycode press Delete) => event_flow!({
-            execute_insert(Vim::Char(ctrl::DEL), state, vi)? //
+            to_change(execute_insert(Vim::Char(ctrl::DEL), state, vi)?) //
         }),
         _ => {}
     }
@@ -61,91 +61,128 @@ fn handle_insert_navigation(
 ) -> Result<TextOutcome, VimError> {
     match event {
         ct_event!(key press CONTROL-'v') => event_flow!({
-            execute_insert(
+            to_change(execute_insert(
                 Vim::Paste(1, Register::Clipboard, PastePos::BeforeChar, PasteOpt::None),
                 state,
                 vi,
-            )?
+            )?)
         }),
         ct_event!(paste v) => event_flow!({
             if !v.is_empty() {
                 let mut buf = vi.alloc_tmp();
                 buf.push_str(v);
                 let cmd = Vim::String(buf);
-                execute_insert(cmd, state, vi)?
+                to_change(execute_insert(cmd, state, vi)?)
             } else {
                 TextOutcome::Unchanged
             }
         }),
 
         ct_event!(keycode press Down) => event_flow!({
-            execute_insert(Vim::Move(1, Motion::Down), state, vi)? //
+            to_change(execute_insert(Vim::Move(1, Motion::Down), state, vi)?) //
         }),
         ct_event!(keycode press Up) => event_flow!({
-            execute_insert(Vim::Move(1, Motion::Up), state, vi)? //
+            to_change(execute_insert(Vim::Move(1, Motion::Up), state, vi)?) //
         }),
         ct_event!(keycode press Left) => event_flow!({
-            execute_insert(Vim::Move(1, Motion::Left), state, vi)? //
+            to_change(execute_insert(Vim::Move(1, Motion::Left), state, vi)?) //
         }),
         ct_event!(keycode press Right) => event_flow!({
-            execute_insert(Vim::Move(1, Motion::Right), state, vi)? //
+            to_change(execute_insert(Vim::Move(1, Motion::Right), state, vi)?) //
         }),
         ct_event!(keycode press PageUp) => event_flow!({
-            execute_insert(Vim::Move(0, Motion::HalfPageUp), state, vi)? //
+            to_change(execute_insert(Vim::Move(0, Motion::HalfPageUp), state, vi)?) //
         }),
         ct_event!(keycode press PageDown) => event_flow!({
-            execute_insert(Vim::Move(0, Motion::HalfPageDown), state, vi)? //
+            to_change(execute_insert(
+                Vim::Move(0, Motion::HalfPageDown),
+                state,
+                vi,
+            )?) //
         }),
         ct_event!(keycode press Home) => event_flow!({
-            execute_insert(Vim::Move(1, Motion::StartOfLineText), state, vi)? //
+            to_change(execute_insert(
+                Vim::Move(1, Motion::StartOfLineText),
+                state,
+                vi,
+            )?) //
         }),
         ct_event!(keycode press End) => event_flow!({
-            execute_insert(Vim::Move(1, Motion::EndOfLineText), state, vi)? //
+            to_change(execute_insert(
+                Vim::Move(1, Motion::EndOfLineText),
+                state,
+                vi,
+            )?) //
         }),
 
         ct_event!(keycode press SHIFT-Left) => event_flow!({
-            end_insert(state, vi)?;
-            begin_visual(VisualSelect::Chars, state, vi);
-            execute_visual(Vim::Move(1, Motion::Left), Completed, state, vi)?
+            let mut r = false;
+            r |= end_insert(state, vi)?;
+            r |= begin_visual(VisualSelect::Chars, state, vi);
+            r |= execute_visual(Vim::Move(1, Motion::Left), Completed, state, vi)?;
+            to_change(r)
         }),
         ct_event!(keycode press SHIFT-Right) => event_flow!({
-            end_insert(state, vi)?;
-            begin_visual(VisualSelect::Chars, state, vi);
-            execute_visual(Vim::Move(1, Motion::Right), Completed, state, vi)?
+            let mut r = false;
+            r |= end_insert(state, vi)?;
+            r |= begin_visual(VisualSelect::Chars, state, vi);
+            r |= execute_visual(Vim::Move(1, Motion::Right), Completed, state, vi)?;
+            to_change(r)
         }),
         ct_event!(keycode press SHIFT-Up) => event_flow!({
-            end_insert(state, vi)?;
-            begin_visual(VisualSelect::Chars, state, vi);
-            execute_visual(Vim::Move(1, Motion::Up), Completed, state, vi)?
+            let mut r = false;
+            r |= end_insert(state, vi)?;
+            r |= begin_visual(VisualSelect::Chars, state, vi);
+            r |= execute_visual(Vim::Move(1, Motion::Up), Completed, state, vi)?;
+            to_change(r)
         }),
         ct_event!(keycode press SHIFT-Down) => event_flow!({
-            end_insert(state, vi)?;
-            begin_visual(VisualSelect::Chars, state, vi);
-            execute_visual(Vim::Move(1, Motion::Down), Completed, state, vi)?
+            let mut r = false;
+            r |= end_insert(state, vi)?;
+            r |= begin_visual(VisualSelect::Chars, state, vi);
+            r |= execute_visual(Vim::Move(1, Motion::Down), Completed, state, vi)?;
+            to_change(r)
         }),
         ct_event!(keycode press SHIFT-PageUp) => event_flow!({
-            end_insert(state, vi)?;
-            begin_visual(VisualSelect::Chars, state, vi);
-            execute_visual(Vim::Move(0, Motion::HalfPageUp), Completed, state, vi)?
+            let mut r = false;
+            r |= end_insert(state, vi)?;
+            r |= begin_visual(VisualSelect::Chars, state, vi);
+            r |= execute_visual(Vim::Move(0, Motion::HalfPageUp), Completed, state, vi)?;
+            to_change(r)
         }),
         ct_event!(keycode press SHIFT-PageDown) => event_flow!({
-            end_insert(state, vi)?;
-            begin_visual(VisualSelect::Chars, state, vi);
-            execute_visual(Vim::Move(0, Motion::HalfPageDown), Completed, state, vi)?
+            let mut r = false;
+            r |= end_insert(state, vi)?;
+            r |= begin_visual(VisualSelect::Chars, state, vi);
+            r |= execute_visual(Vim::Move(0, Motion::HalfPageDown), Completed, state, vi)?;
+            to_change(r)
         }),
         ct_event!(keycode press SHIFT-Home) => event_flow!({
-            end_insert(state, vi)?;
-            begin_visual(VisualSelect::Chars, state, vi);
-            execute_visual(Vim::Move(1, Motion::StartOfLineText), Completed, state, vi)?
+            let mut r = false;
+            r |= end_insert(state, vi)?;
+            r |= begin_visual(VisualSelect::Chars, state, vi);
+            r |= execute_visual(Vim::Move(1, Motion::StartOfLineText), Completed, state, vi)?;
+            to_change(r)
         }),
         ct_event!(keycode press SHIFT-End) => event_flow!({
-            end_insert(state, vi)?;
-            begin_visual(VisualSelect::Chars, state, vi);
-            execute_visual(Vim::Move(1, Motion::EndOfLineText), Completed, state, vi)?
+            let mut r = false;
+            r |= end_insert(state, vi)?;
+            r |= begin_visual(VisualSelect::Chars, state, vi);
+            r |= execute_visual(Vim::Move(1, Motion::EndOfLineText), Completed, state, vi)?;
+            to_change(r)
         }),
         _ => {}
     }
     Ok(TextOutcome::Continue)
+}
+
+#[inline]
+fn to_change(v: bool) -> TextOutcome {
+    if v {
+        TextOutcome::Changed
+    } else {
+        TextOutcome::Unchanged
+    }
 }
 
 /// Execute a text insert.
@@ -153,21 +190,10 @@ fn handle_insert_navigation(
 /// Move commands can be executed during insert too.
 /// This is for mapping cursor keys etc.
 /// Each move like this stops and restarts the insert.
-pub fn execute_insert(
-    cmd: Vim,
-    state: &mut TextAreaState,
-    vi: &mut VI,
-) -> Result<TextOutcome, VimError> {
+pub fn execute_insert(cmd: Vim, state: &mut TextAreaState, vi: &mut VI) -> Result<bool, VimError> {
     let r = execute_plain_insert(&cmd, state, vi);
-
     vi.set_last_exec(cmd);
-
-    let s = if sync_styles(state, vi) {
-        TextOutcome::Changed
-    } else {
-        TextOutcome::Unchanged
-    };
-
+    let s = sync_styles(state, vi);
     Ok(max(r?, s))
 }
 
@@ -175,31 +201,25 @@ fn execute_plain_insert(
     cmd: &Vim,
     state: &mut TextAreaState,
     vi: &mut VI,
-) -> Result<TextOutcome, VimError> {
+) -> Result<bool, VimError> {
     Ok(match &cmd {
-        Vim::Char(ch) => {
-            insert_char(*ch, state, vi);
-            TextOutcome::TextChanged
-        }
-        Vim::String(s) => {
-            insert_str(s, state, vi);
-            TextOutcome::TextChanged
-        }
+        Vim::Char(ch) => insert_char(*ch, state, vi),
+        Vim::String(s) => insert_str(s, state, vi),
         Vim::Move(mul, m) => {
-            end_insert(state, vi)?;
-            move_cursor(*mul, m, state, vi)?;
-            begin_insert(state, vi);
-            TextOutcome::Changed
+            let mut r = false;
+            r |= end_insert(state, vi)?;
+            r |= move_cursor(*mul, m, state, vi)?;
+            r |= begin_insert(state, vi);
+            r
         }
         Vim::Paste(mul, register, cursor, opt) => {
-            end_insert(state, vi)?;
-            paste_text(*mul, *register, *cursor, *opt, state, vi)?;
-            begin_insert(state, vi);
-            TextOutcome::Changed
+            let mut r = false;
+            r |= end_insert(state, vi)?;
+            r |= paste_text(*mul, *register, *cursor, *opt, state, vi)?;
+            r |= begin_insert(state, vi);
+            r
         }
-        Vim::None => {
-            TextOutcome::Unchanged //
-        }
+        Vim::None => false,
         _ => Err(VimError::InvalidCommand)?,
     })
 }

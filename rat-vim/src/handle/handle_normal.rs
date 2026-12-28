@@ -70,90 +70,166 @@ fn handle_normal_navigation(
 ) -> Result<TextOutcome, VimError> {
     match event {
         ct_event!(key press CONTROL-'v') => event_flow!({
-            execute_normal(
+            to_change(execute_normal(
                 Vim::Paste(1, Register::Clipboard, PastePos::BeforeChar, PasteOpt::None),
                 Completed,
                 state,
                 vi,
-            )?
+            )?)
         }),
 
         ct_event!(keycode press Down) => event_flow!({
-            execute_normal(Vim::Move(1, Motion::Down), Completed, state, vi)? //
+            to_change(execute_normal(
+                Vim::Move(1, Motion::Down),
+                Completed,
+                state,
+                vi,
+            )?) //
         }),
         ct_event!(keycode press Up) => event_flow!({
-            execute_normal(Vim::Move(1, Motion::Up), Completed, state, vi)? //
+            to_change(execute_normal(
+                Vim::Move(1, Motion::Up),
+                Completed,
+                state,
+                vi,
+            )?) //
         }),
         ct_event!(keycode press Left) => event_flow!({
-            execute_normal(Vim::Move(1, Motion::Left), Completed, state, vi)? //
+            to_change(execute_normal(
+                Vim::Move(1, Motion::Left),
+                Completed,
+                state,
+                vi,
+            )?) //
         }),
         ct_event!(keycode press Right) => event_flow!({
-            execute_normal(Vim::Move(1, Motion::Right), Completed, state, vi)? //
+            to_change(execute_normal(
+                Vim::Move(1, Motion::Right),
+                Completed,
+                state,
+                vi,
+            )?) //
         }),
         ct_event!(keycode press PageUp) => event_flow!({
-            execute_normal(Vim::Move(0, Motion::HalfPageUp), Completed, state, vi)? //
+            to_change(execute_normal(
+                Vim::Move(0, Motion::HalfPageUp),
+                Completed,
+                state,
+                vi,
+            )?) //
         }),
         ct_event!(keycode press PageDown) => event_flow!({
-            execute_normal(Vim::Move(0, Motion::HalfPageDown), Completed, state, vi)? //
+            to_change(execute_normal(
+                Vim::Move(0, Motion::HalfPageDown),
+                Completed,
+                state,
+                vi,
+            )?) //
         }),
         ct_event!(keycode press Home) => event_flow!({
-            execute_normal(Vim::Move(1, Motion::StartOfLineText), Completed, state, vi)? //
+            to_change(execute_normal(
+                Vim::Move(1, Motion::StartOfLineText),
+                Completed,
+                state,
+                vi,
+            )?) //
         }),
         ct_event!(keycode press End) => event_flow!({
-            execute_normal(Vim::Move(1, Motion::EndOfLineText), Completed, state, vi)? //
+            to_change(execute_normal(
+                Vim::Move(1, Motion::EndOfLineText),
+                Completed,
+                state,
+                vi,
+            )?) //
         }),
         ct_event!(keycode press CONTROL-Left) => event_flow!({
-            execute_normal(Vim::Move(1, Motion::PrevWordStart), Completed, state, vi)? //
+            to_change(execute_normal(
+                Vim::Move(1, Motion::PrevWordStart),
+                Completed,
+                state,
+                vi,
+            )?) //
         }),
         ct_event!(keycode press CONTROL-Right) => event_flow!({
-            execute_normal(Vim::Move(1, Motion::NextWordStart), Completed, state, vi)? //
+            to_change(execute_normal(
+                Vim::Move(1, Motion::NextWordStart),
+                Completed,
+                state,
+                vi,
+            )?) //
         }),
         ct_event!(keycode press CONTROL-Home) => event_flow!({
-            execute_normal(Vim::Move(1, Motion::StartOfFile), Completed, state, vi)? //
+            to_change(execute_normal(
+                Vim::Move(1, Motion::StartOfFile),
+                Completed,
+                state,
+                vi,
+            )?) //
         }),
         ct_event!(keycode press CONTROL-End) => event_flow!({
-            execute_normal(Vim::Move(1, Motion::EndOfFile), Completed, state, vi)? //
+            to_change(execute_normal(
+                Vim::Move(1, Motion::EndOfFile),
+                Completed,
+                state,
+                vi,
+            )?) //
         }),
 
         ct_event!(keycode press SHIFT-Left) => event_flow!({
-            end_normal(state, vi);
-            begin_visual(VisualSelect::Chars, state, vi);
-            execute_visual(Vim::Move(1, Motion::Left), Completed, state, vi)?
+            let mut r = false;
+            r |= end_normal(state, vi);
+            r |= begin_visual(VisualSelect::Chars, state, vi);
+            r |= execute_visual(Vim::Move(1, Motion::Left), Completed, state, vi)?;
+            to_change(r)
         }),
         ct_event!(keycode press SHIFT-Right) => event_flow!({
-            end_normal(state, vi);
-            begin_visual(VisualSelect::Chars, state, vi);
-            execute_visual(Vim::Move(1, Motion::Right), Completed, state, vi)?
+            let mut r = false;
+            r |= end_normal(state, vi);
+            r |= begin_visual(VisualSelect::Chars, state, vi);
+            r |= execute_visual(Vim::Move(1, Motion::Right), Completed, state, vi)?;
+            to_change(r)
         }),
         ct_event!(keycode press SHIFT-Up) => event_flow!({
-            end_normal(state, vi);
-            begin_visual(VisualSelect::Chars, state, vi);
-            execute_visual(Vim::Move(1, Motion::Up), Completed, state, vi)?
+            let mut r = false;
+            r |= end_normal(state, vi);
+            r |= begin_visual(VisualSelect::Chars, state, vi);
+            r |= execute_visual(Vim::Move(1, Motion::Up), Completed, state, vi)?;
+            to_change(r)
         }),
         ct_event!(keycode press SHIFT-Down) => event_flow!({
-            end_normal(state, vi);
-            begin_visual(VisualSelect::Chars, state, vi);
-            execute_visual(Vim::Move(1, Motion::Down), Completed, state, vi)?
+            let mut r = false;
+            r |= end_normal(state, vi);
+            r |= begin_visual(VisualSelect::Chars, state, vi);
+            r |= execute_visual(Vim::Move(1, Motion::Down), Completed, state, vi)?;
+            to_change(r)
         }),
         ct_event!(keycode press SHIFT-PageUp) => event_flow!({
-            end_normal(state, vi);
-            begin_visual(VisualSelect::Chars, state, vi);
-            execute_visual(Vim::Move(0, Motion::HalfPageUp), Completed, state, vi)?
+            let mut r = false;
+            r |= end_normal(state, vi);
+            r |= begin_visual(VisualSelect::Chars, state, vi);
+            r |= execute_visual(Vim::Move(0, Motion::HalfPageUp), Completed, state, vi)?;
+            to_change(r)
         }),
         ct_event!(keycode press SHIFT-PageDown) => event_flow!({
-            end_normal(state, vi);
-            begin_visual(VisualSelect::Chars, state, vi);
-            execute_visual(Vim::Move(0, Motion::HalfPageDown), Completed, state, vi)?
+            let mut r = false;
+            r |= end_normal(state, vi);
+            r |= begin_visual(VisualSelect::Chars, state, vi);
+            r |= execute_visual(Vim::Move(0, Motion::HalfPageDown), Completed, state, vi)?;
+            to_change(r)
         }),
         ct_event!(keycode press SHIFT-Home) => event_flow!({
-            end_normal(state, vi);
-            begin_visual(VisualSelect::Chars, state, vi);
-            execute_visual(Vim::Move(1, Motion::StartOfLineText), Completed, state, vi)?
+            let mut r = false;
+            r |= end_normal(state, vi);
+            r |= begin_visual(VisualSelect::Chars, state, vi);
+            r |= execute_visual(Vim::Move(1, Motion::StartOfLineText), Completed, state, vi)?;
+            to_change(r)
         }),
         ct_event!(keycode press SHIFT-End) => event_flow!({
-            end_normal(state, vi);
-            begin_visual(VisualSelect::Chars, state, vi);
-            execute_visual(Vim::Move(1, Motion::EndOfLineText), Completed, state, vi)?
+            let mut r = false;
+            r |= end_normal(state, vi);
+            r |= begin_visual(VisualSelect::Chars, state, vi);
+            r |= execute_visual(Vim::Move(1, Motion::EndOfLineText), Completed, state, vi)?;
+            to_change(r)
         }),
         _ => {}
     }
@@ -175,12 +251,12 @@ fn parse_and_execute_normal(
         Ok(Some((cmd, Preliminary))) => {
             vi.set_cmd_str(cmd_str);
             vi.cmd_parsed = CommandState::Preliminary;
-            execute_normal(cmd, Preliminary, state, vi)
+            to_change_r(execute_normal(cmd, Preliminary, state, vi))
         }
         Ok(Some((cmd, Completed))) => {
             vi.free_cmd_str(cmd_str);
             vi.cmd_parsed = CommandState::Execute;
-            execute_normal(cmd, Completed, state, vi)
+            to_change_r(execute_normal(cmd, Completed, state, vi))
         }
         Ok(None) | Err(ParseResult::Invalid) => {
             vi.set_cmd_unknown(cmd_str);
@@ -211,7 +287,7 @@ pub fn execute_normal(
     complete: Completeness,
     state: &mut TextAreaState,
     vi: &mut VI,
-) -> Result<TextOutcome, VimError> {
+) -> Result<bool, VimError> {
     if is_normal_memo(&cmd) {
         vi.repeat_cmd = cmd.clone();
     }
@@ -219,7 +295,7 @@ pub fn execute_normal(
     let r = if let Vim::Repeat(mul) = &cmd {
         let last_cmd = mem::take(&mut vi.repeat_cmd);
 
-        let mut r = Ok(TextOutcome::Changed);
+        let mut r = Ok(false);
         let mut n = *mul;
         loop {
             if n == 0 {
@@ -248,12 +324,7 @@ pub fn execute_normal(
     };
 
     vi.set_last_exec(cmd);
-
-    let s = if sync_styles(state, vi) {
-        TextOutcome::Changed
-    } else {
-        TextOutcome::Unchanged
-    };
+    let s = sync_styles(state, vi);
 
     Ok(max(r?, s))
 }
@@ -263,29 +334,21 @@ fn execute_preliminary_normal(
     vim: &Vim,
     state: &mut TextAreaState,
     vi: &mut VI,
-) -> Result<TextOutcome, VimError> {
+) -> Result<bool, VimError> {
     Ok(match vim {
-        Vim::None => TextOutcome::Unchanged,
+        Vim::None => false,
 
         Vim::Change(mul, _, Motion::SearchForward(s))
         | Vim::Delete(mul, _, Motion::SearchForward(s))
         | Vim::Move(mul, Motion::SearchForward(s))
         | Vim::Yank(mul, _, Motion::SearchForward(s)) => {
-            if search_fwd_preview(*mul, s, true, state, vi)? {
-                TextOutcome::Changed
-            } else {
-                TextOutcome::Unchanged
-            }
+            search_fwd_preview(*mul, s, true, state, vi)?
         }
         Vim::Change(mul, _, Motion::SearchBack(s))
         | Vim::Delete(mul, _, Motion::SearchBack(s))
         | Vim::Move(mul, Motion::SearchBack(s))
         | Vim::Yank(mul, _, Motion::SearchBack(s)) => {
-            if search_back_preview(*mul, s, true, state, vi)? {
-                TextOutcome::Changed
-            } else {
-                TextOutcome::Unchanged
-            }
+            search_back_preview(*mul, s, true, state, vi)?
         }
         _ => return Err(VimError::InvalidCommand),
     })
@@ -296,60 +359,27 @@ fn execute_repeat_normal(
     cmd: &Vim,
     state: &mut TextAreaState,
     vi: &mut VI,
-) -> Result<TextOutcome, VimError> {
+) -> Result<bool, VimError> {
     Ok(match cmd {
-        Vim::None => TextOutcome::Unchanged,
-        Vim::Append(mul) => {
-            repeat_append(*mul, state, vi);
-            TextOutcome::TextChanged
-        }
-        Vim::AppendLine(mul) => {
-            repeat_append_line(*mul, state, vi);
-            TextOutcome::TextChanged
-        }
+        Vim::None => false,
+        Vim::Append(mul) => repeat_append(*mul, state, vi),
+        Vim::AppendLine(mul) => repeat_append_line(*mul, state, vi),
         Vim::Change(mul, register, m) => {
-            change_text(*mul, *register, m, state, vi)?;
-            repeat_insert(1, state, vi);
-            TextOutcome::TextChanged
+            let mut r = false;
+            r |= change_text(*mul, *register, m, state, vi)?;
+            r |= repeat_insert(1, state, vi);
+            r
         }
         Vim::Dedent(_mul) => return Err(VimError::Unimplemented),
-        Vim::Delete(mul, register, m) => {
-            if delete_text(*mul, *register, m, state, vi)? {
-                TextOutcome::TextChanged
-            } else {
-                TextOutcome::Unchanged
-            }
-        }
+        Vim::Delete(mul, register, m) => delete_text(*mul, *register, m, state, vi)?,
         Vim::Indent(_mul) => return Err(VimError::Unimplemented),
-        Vim::Insert(mul) => {
-            repeat_insert(*mul, state, vi);
-            TextOutcome::TextChanged
-        }
-        Vim::JoinLines(mul) => {
-            if join_line(*mul, state, vi) {
-                TextOutcome::TextChanged
-            } else {
-                TextOutcome::Unchanged
-            }
-        }
+        Vim::Insert(mul) => repeat_insert(*mul, state, vi),
+        Vim::JoinLines(mul) => join_line(*mul, state, vi),
         Vim::Paste(mul, register, cursor, opt) => {
-            if paste_text(*mul, *register, *cursor, *opt, state, vi)? {
-                TextOutcome::TextChanged
-            } else {
-                TextOutcome::Unchanged
-            }
+            paste_text(*mul, *register, *cursor, *opt, state, vi)?
         }
-        Vim::PrependLine(mul) => {
-            repeat_prepend_line(*mul, state, vi);
-            TextOutcome::TextChanged
-        }
-        Vim::Replace(mul, c) => {
-            if replace_text(*mul, *c, state, vi)? {
-                TextOutcome::TextChanged
-            } else {
-                TextOutcome::Unchanged
-            }
-        }
+        Vim::PrependLine(mul) => repeat_prepend_line(*mul, state, vi),
+        Vim::Replace(mul, c) => replace_text(*mul, *c, state, vi)?,
         _ => return Err(VimError::InvalidCommand),
     })
 }
@@ -359,165 +389,63 @@ fn execute_plain_normal(
     cmd: &Vim,
     state: &mut TextAreaState,
     vi: &mut VI,
-) -> Result<TextOutcome, VimError> {
+) -> Result<bool, VimError> {
     Ok(match cmd {
-        Vim::None => TextOutcome::Unchanged,
+        Vim::None => false,
         Vim::Append(_mul) => {
-            end_normal(state, vi);
-            append(state, vi);
-            begin_insert(state, vi);
-            TextOutcome::Changed
+            let mut r = false;
+            r |= end_normal(state, vi);
+            r |= append(state, vi);
+            r |= begin_insert(state, vi);
+            r
         }
         Vim::AppendLine(_mul) => {
-            end_normal(state, vi);
-            append_line(state, vi);
-            begin_insert(state, vi);
-            TextOutcome::TextChanged
+            let mut r = false;
+            r |= end_normal(state, vi);
+            r |= append_line(state, vi);
+            r |= begin_insert(state, vi);
+            r
         }
         Vim::Change(mul, register, m) => {
-            end_normal(state, vi);
-            change_text(*mul, *register, m, state, vi)?;
-            begin_insert(state, vi);
-            TextOutcome::TextChanged
+            let mut r = false;
+            r |= end_normal(state, vi);
+            r |= change_text(*mul, *register, m, state, vi)?;
+            r |= begin_insert(state, vi);
+            r
         }
         Vim::Dedent(_mul) => return Err(VimError::Unimplemented),
-        Vim::Delete(mul, register, m) => {
-            if delete_text(*mul, *register, m, state, vi)? {
-                TextOutcome::TextChanged
-            } else {
-                TextOutcome::Unchanged
-            }
-        }
-        Vim::History(mul, History::NextJump) => {
-            jump_history(*mul as i32, state, vi);
-            TextOutcome::Changed
-        }
-        Vim::History(mul, History::PrevJump) => {
-            jump_history(-(*mul as i32), state, vi);
-            TextOutcome::Changed
-        }
-        Vim::History(mul, History::NextChange) => {
-            jump_change(*mul as i32, state, vi);
-            TextOutcome::Changed
-        }
-        Vim::History(mul, History::PrevChange) => {
-            jump_change(-(*mul as i32), state, vi);
-            TextOutcome::Changed
-        }
+        Vim::Delete(mul, register, m) => delete_text(*mul, *register, m, state, vi)?,
+        Vim::History(mul, History::NextJump) => jump_history(*mul as i32, state, vi),
+        Vim::History(mul, History::PrevJump) => jump_history(-(*mul as i32), state, vi),
+        Vim::History(mul, History::NextChange) => jump_change(*mul as i32, state, vi),
+        Vim::History(mul, History::PrevChange) => jump_change(-(*mul as i32), state, vi),
         Vim::Indent(_mul) => return Err(VimError::Unimplemented),
-        Vim::Insert(_mul) => {
-            begin_insert(state, vi);
-            TextOutcome::Changed
-        }
-        Vim::JoinLines(mul) => {
-            if join_line(*mul, state, vi) {
-                TextOutcome::TextChanged
-            } else {
-                TextOutcome::Unchanged
-            }
-        }
-        Vim::Mark(mark) => {
-            set_mark(*mark, state, vi);
-            TextOutcome::Changed
-        }
-        Vim::Move(mul, m) => {
-            move_cursor(*mul, m, state, vi)?;
-            TextOutcome::Changed
-        }
+        Vim::Insert(_mul) => begin_insert(state, vi),
+        Vim::JoinLines(mul) => join_line(*mul, state, vi),
+        Vim::Mark(mark) => set_mark(*mark, state, vi),
+        Vim::Move(mul, m) => move_cursor(*mul, m, state, vi)?,
         Vim::Paste(mul, register, cursor, opt) => {
-            if paste_text(*mul, *register, *cursor, *opt, state, vi)? {
-                TextOutcome::TextChanged
-            } else {
-                TextOutcome::Unchanged
-            }
+            paste_text(*mul, *register, *cursor, *opt, state, vi)?
         }
         Vim::PrependLine(_mul) => {
-            end_normal(state, vi);
-            prepend_line(state, vi);
-            begin_insert(state, vi);
-            TextOutcome::TextChanged
+            let mut r = false;
+            r |= end_normal(state, vi);
+            r |= prepend_line(state, vi);
+            r |= begin_insert(state, vi);
+            r
         }
-        Vim::Redo(mul) => {
-            if redo(*mul, state, vi) {
-                TextOutcome::TextChanged
-            } else {
-                TextOutcome::Unchanged
-            }
-        }
-        Vim::Replace(mul, c) => {
-            if replace_text(*mul, *c, state, vi)? {
-                TextOutcome::Changed
-            } else {
-                TextOutcome::Unchanged
-            }
-        }
-        Vim::Scroll(mul, Scrolling::PageUp) => {
-            if scroll_page_up(*mul, state, vi) {
-                TextOutcome::Changed
-            } else {
-                TextOutcome::Unchanged
-            }
-        }
-        Vim::Scroll(mul, Scrolling::PageDown) => {
-            if scroll_page_down(*mul, state, vi) {
-                TextOutcome::Changed
-            } else {
-                TextOutcome::Unchanged
-            }
-        }
-        Vim::Scroll(mul, Scrolling::Up) => {
-            if scroll_up(*mul, state) {
-                TextOutcome::Changed
-            } else {
-                TextOutcome::Unchanged
-            }
-        }
-        Vim::Scroll(mul, Scrolling::Down) => {
-            if scroll_down(*mul, state) {
-                TextOutcome::Changed
-            } else {
-                TextOutcome::Unchanged
-            }
-        }
-        Vim::Scroll(_, Scrolling::MiddleOfScreen) => {
-            if scroll_cursor_to_middle(state) {
-                TextOutcome::Changed
-            } else {
-                TextOutcome::Unchanged
-            }
-        }
-        Vim::Scroll(_, Scrolling::TopOfScreen) => {
-            if scroll_cursor_to_top(state) {
-                TextOutcome::Changed
-            } else {
-                TextOutcome::Unchanged
-            }
-        }
-        Vim::Scroll(_, Scrolling::BottomOfScreen) => {
-            if scroll_cursor_to_bottom(state) {
-                TextOutcome::Changed
-            } else {
-                TextOutcome::Unchanged
-            }
-        }
-        Vim::Undo(mul) => {
-            if undo(*mul, state, vi) {
-                TextOutcome::TextChanged
-            } else {
-                TextOutcome::Unchanged
-            }
-        }
-        Vim::Visual(block) => {
-            begin_visual(*block, state, vi);
-            TextOutcome::Changed
-        }
-        Vim::Yank(mul, register, m) => {
-            if yank_text(*mul, *register, m, state, vi)? {
-                TextOutcome::Changed
-            } else {
-                TextOutcome::Unchanged
-            }
-        }
+        Vim::Redo(mul) => redo(*mul, state, vi),
+        Vim::Replace(mul, c) => replace_text(*mul, *c, state, vi)?,
+        Vim::Scroll(mul, Scrolling::PageUp) => scroll_page_up(*mul, state, vi),
+        Vim::Scroll(mul, Scrolling::PageDown) => scroll_page_down(*mul, state, vi),
+        Vim::Scroll(mul, Scrolling::Up) => scroll_up(*mul, state),
+        Vim::Scroll(mul, Scrolling::Down) => scroll_down(*mul, state),
+        Vim::Scroll(_, Scrolling::MiddleOfScreen) => scroll_cursor_to_middle(state),
+        Vim::Scroll(_, Scrolling::TopOfScreen) => scroll_cursor_to_top(state),
+        Vim::Scroll(_, Scrolling::BottomOfScreen) => scroll_cursor_to_bottom(state),
+        Vim::Undo(mul) => undo(*mul, state, vi),
+        Vim::Visual(block) => begin_visual(*block, state, vi),
+        Vim::Yank(mul, register, m) => yank_text(*mul, *register, m, state, vi)?,
         Vim::Char(_)
         | Vim::String(_)
         | Vim::Repeat(_)
@@ -554,5 +482,22 @@ fn is_normal_memo(vim: &Vim) -> bool {
         Vim::VisualSwapDiagonal => false,
         Vim::VisualSwapLead => false,
         Vim::Yank(..) => false,
+    }
+}
+
+#[inline]
+fn to_change(v: bool) -> TextOutcome {
+    if v {
+        TextOutcome::Changed
+    } else {
+        TextOutcome::Unchanged
+    }
+}
+
+#[inline]
+fn to_change_r(v: Result<bool, VimError>) -> Result<TextOutcome, VimError> {
+    match v {
+        Ok(v) => Ok(to_change(v)),
+        Err(e) => Err(e),
     }
 }

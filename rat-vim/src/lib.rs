@@ -2,7 +2,6 @@
 
 use crate::error::VimError;
 use crate::handle::*;
-use rat_widget::event::TextOutcome;
 use rat_widget::text::HasScreenCursor;
 pub(crate) use rat_widget::text::{TextPosition, upos_type};
 use rat_widget::textarea::TextAreaState;
@@ -133,11 +132,7 @@ impl VI {
     }
 
     /// Execute a Vim command.
-    pub fn execute(
-        &mut self,
-        cmd: Vim,
-        state: &mut TextAreaState,
-    ) -> Result<TextOutcome, VimError> {
+    pub fn execute(&mut self, cmd: Vim, state: &mut TextAreaState) -> Result<bool, VimError> {
         use crate::parser::Completeness::Completed;
         match self.mode {
             Mode::Normal => execute_normal(cmd, Completed, state, self),

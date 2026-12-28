@@ -29,9 +29,9 @@ pub fn handle_mouse(
     let mut r = TextOutcome::Continue;
     if matches!(event, Event::Mouse(_)) {
         match vi.mode {
-            Mode::Normal => r = normal_mouse(event, state, vi)?,
-            Mode::Insert => r = insert_mouse(event, state, vi)?,
-            Mode::Visual => r = visual_mouse(event, state, vi)?,
+            Mode::Normal => r = handle_normal_mouse(event, state, vi)?,
+            Mode::Insert => r = handle_insert_mouse(event, state, vi)?,
+            Mode::Visual => r = handle_visual_mouse(event, state, vi)?,
         }
     }
     state.focus.set_dragging(state.mouse.is_drag());
@@ -96,7 +96,7 @@ pub fn handle_mouse(
     Ok(max(r, max(s, t)))
 }
 
-fn insert_mouse(
+fn handle_insert_mouse(
     event: &Event,
     state: &mut TextAreaState,
     vi: &mut VI,
@@ -120,7 +120,7 @@ fn insert_mouse(
     Ok(TextOutcome::Continue)
 }
 
-fn visual_mouse(
+fn handle_visual_mouse(
     event: &Event,
     state: &mut TextAreaState,
     vi: &mut VI,
@@ -164,7 +164,7 @@ fn visual_mouse(
     Ok(TextOutcome::Continue)
 }
 
-fn normal_mouse(
+fn handle_normal_mouse(
     event: &Event,
     state: &mut TextAreaState,
     vi: &mut VI,
@@ -225,10 +225,11 @@ fn insert_click(
     let cy = (my - state.inner.y) as i16;
 
     if let Some(pos) = state.relative_screen_to_pos((cx, cy)) {
-        end_insert(state, vi)?;
-        q_set_cursor(pos, state);
-        begin_insert(state, vi);
-        Ok(true)
+        let mut r = false;
+        r |= end_insert(state, vi)?;
+        r |= q_set_cursor(pos, state);
+        r |= begin_insert(state, vi);
+        Ok(r)
     } else {
         Ok(false)
     }
@@ -239,10 +240,11 @@ fn insert_drag(mx: u16, my: u16, state: &mut TextAreaState, vi: &mut VI) -> Resu
     let cy = my as i16 - state.inner.y as i16;
 
     if let Some(pos) = state.relative_screen_to_pos((cx, cy)) {
-        end_insert(state, vi)?;
-        q_set_cursor(pos, state);
-        begin_insert(state, vi);
-        Ok(true)
+        let mut r = false;
+        r |= end_insert(state, vi)?;
+        r |= q_set_cursor(pos, state);
+        r |= begin_insert(state, vi);
+        Ok(r)
     } else {
         Ok(false)
     }
@@ -254,8 +256,7 @@ fn normal_click(mx: u16, my: u16, state: &mut TextAreaState, vi: &mut VI) -> boo
 
     if let Some(pos) = state.relative_screen_to_pos((cx, cy)) {
         vi.visual.drag_start = Some(pos);
-        q_set_cursor(pos, state);
-        true
+        q_set_cursor(pos, state)
     } else {
         false
     }
@@ -277,10 +278,11 @@ fn visual_click(mx: u16, my: u16, state: &mut TextAreaState, vi: &mut VI) -> boo
     let cy = (my - state.inner.y) as i16;
 
     if let Some(pos) = state.relative_screen_to_pos((cx, cy)) {
-        end_visual(state, vi);
-        begin_normal(state, vi);
-        q_set_cursor(pos, state);
-        true
+        let mut r = false;
+        r |= end_visual(state, vi);
+        r |= begin_normal(state, vi);
+        r |= q_set_cursor(pos, state);
+        r
     } else {
         false
     }
@@ -293,8 +295,7 @@ fn visual_drag(mx: u16, my: u16, state: &mut TextAreaState, vi: &mut VI) -> bool
     if let Some(pos) = state.relative_screen_to_pos((cx, cy)) {
         vi.visual.lead = pos;
         build_visual_selection(state, vi);
-        q_set_cursor(pos, state);
-        true
+        q_set_cursor(pos, state)
     } else {
         false
     }

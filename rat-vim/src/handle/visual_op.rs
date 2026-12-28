@@ -14,40 +14,44 @@ pub fn visual_move(
     motion: &Motion,
     state: &mut TextAreaState,
     vi: &mut VI,
-) -> Result<(), VimError> {
+) -> Result<bool, VimError> {
     if let Some(npos) = motion_as_move(mul, motion, state, vi)? {
+        let mut r = false;
         vi.visual.lead = npos.start;
         build_visual_selection(state, vi);
-        state.scroll_to_pos(npos.end);
-        q_set_cursor(npos.start, state);
+        r |= state.scroll_to_pos(npos.end);
+        r |= q_set_cursor(npos.start, state);
+        Ok(r)
+    } else {
+        Ok(false)
     }
-    Ok(())
 }
 
 /// Swap the diagonal of the visual selection.
-pub fn visual_swap_diagonal(state: &mut TextAreaState, vi: &mut VI) {
+pub fn visual_swap_diagonal(state: &mut TextAreaState, vi: &mut VI) -> bool {
     let anchor = vi.visual.anchor;
     let lead = vi.visual.lead;
 
     vi.visual.anchor = TextPosition::new(lead.x, anchor.y);
     vi.visual.lead = TextPosition::new(anchor.x, lead.y);
     build_visual_selection(state, vi);
-    q_set_cursor(vi.visual.lead, state);
+    q_set_cursor(vi.visual.lead, state)
 }
 
 /// Switch lead and anchor of the visual selection.
-pub fn visual_swap_lead(state: &mut TextAreaState, vi: &mut VI) {
+pub fn visual_swap_lead(state: &mut TextAreaState, vi: &mut VI) -> bool {
     let anchor = vi.visual.anchor;
     let lead = vi.visual.lead;
 
     vi.visual.anchor = lead;
     vi.visual.lead = anchor;
     build_visual_selection(state, vi);
-    q_set_cursor(vi.visual.lead, state);
+    q_set_cursor(vi.visual.lead, state)
 }
 
 /// Delete the visual selection.
-pub fn visual_delete(state: &mut TextAreaState, vi: &mut VI) {
+pub fn visual_delete(state: &mut TextAreaState, vi: &mut VI) -> bool {
+    let mut r = false;
     // undo of deleted text would restore these.
     state.remove_style_fully(STYLE_VISUAL);
 
@@ -58,12 +62,12 @@ pub fn visual_delete(state: &mut TextAreaState, vi: &mut VI) {
 
     q_begin_undo(state);
     loop {
-        let Some((r, _)) = vi.visual.list.pop() else {
+        let Some((range, _)) = vi.visual.list.pop() else {
             break;
         };
-        let r = state.byte_range(r);
-        deleted.push(q_range_str(r, state));
-        state.delete_range(r);
+        let range = state.byte_range(range);
+        deleted.push(q_range_str(range, state));
+        r |= state.delete_range(range);
     }
     q_end_undo(state);
 
@@ -73,13 +77,16 @@ pub fn visual_delete(state: &mut TextAreaState, vi: &mut VI) {
     vi.yank.numbered[1..=9].rotate_right(1);
     vi.yank.numbered[1] = deleted.clone();
     vi.yank.numbered[0] = deleted;
+
+    r
 }
 
 /// Begin visual change.
 ///
 /// [end_insert](crate::vi::modes_op::end_insert) does the rest.
 /// Most importantly calling [end_visual_change].
-pub fn visual_change(state: &mut TextAreaState, vi: &mut VI) {
+pub fn visual_change(state: &mut TextAreaState, vi: &mut VI) -> bool {
+    let mut r = false;
     let cursor = vi.visual.anchor;
 
     // need to remove the styles before removal,
@@ -88,9 +95,9 @@ pub fn visual_change(state: &mut TextAreaState, vi: &mut VI) {
     state.remove_style_fully(STYLE_VISUAL);
 
     q_begin_undo(state);
-    for (idx, (bytes, _)) in vi.visual.list.drain(..).enumerate().rev() {
+    for (idx, (bytes, _)) in vi.visual.list.iter().enumerate().rev() {
         let range = state.byte_range(bytes.clone());
-        state.value.remove_str_range(range).expect("valid-range");
+        r |= state.value.remove_str_range(range).expect("valid-range");
         // enpty ranges are discarded. 1 byte ranges should be ok
         // for what we do here. The range is never checked for valid
         // utf8 sequences or if it's in bounds.
@@ -99,27 +106,29 @@ pub fn visual_change(state: &mut TextAreaState, vi: &mut VI) {
         }
     }
     q_end_undo(state);
-    q_set_cursor(cursor, state);
+    r |= q_set_cursor(cursor, state);
+    r
 }
 
 /// Ends a visual change and applies it to the multi selection.
 pub fn end_visual_change(state: &mut TextAreaState, vi: &mut VI) -> bool {
+    let mut r = false;
     let cursor = q_cursor(state);
 
     state.styles_in_match(0..state.len_bytes(), STYLE_INSERT, &mut vi.tmp_style);
 
     q_begin_undo(state);
-    for (r, _) in vi.tmp_style.drain(..).rev() {
-        let pos = state.byte_pos(r.start);
-        q_set_cursor(pos, state);
-        q_insert_str(&vi.repeat_insert_text, state);
+    for (range, _) in vi.tmp_style.drain(..).rev() {
+        let pos = state.byte_pos(range.start);
+        r |= q_set_cursor(pos, state);
+        r |= q_insert_str(&vi.repeat_insert_text, state);
     }
     q_end_undo(state);
 
     state.remove_style_fully(STYLE_INSERT);
-    q_set_cursor(cursor, state);
+    r |= q_set_cursor(cursor, state);
 
-    true
+    r
 }
 
 /// Yank the visual selection to some register.
