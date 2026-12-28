@@ -5,7 +5,7 @@ use crate::vim_data::Register;
 use rat_widget::textarea::TextAreaState;
 
 pub fn yank_str(
-    str: String,
+    s: &str,
     register: Register,
     deletion: bool,
     state: &TextAreaState,
@@ -15,50 +15,50 @@ pub fn yank_str(
         Register::Default => {
             if deletion {
                 vi.yank.numbered[1..=9].rotate_right(1);
-                copy_to_register_str(&mut vi.yank.numbered[1], false, str.clone());
+                copy_to_register_str(&mut vi.yank.numbered[1], false, s.to_string());
             }
-            copy_to_register_str(&mut vi.yank.numbered[0], false, str);
+            copy_to_register_str(&mut vi.yank.numbered[0], false, s.to_string());
         }
         Register::Named(r) => {
             let register = (u8::try_from(r).expect("u8") - b'a') as usize;
-            copy_to_register_str(&mut vi.yank.named[register], false, str.clone());
+            copy_to_register_str(&mut vi.yank.named[register], false, s.to_string());
 
             if deletion {
                 vi.yank.numbered[1..=9].rotate_right(1);
-                copy_to_register_str(&mut vi.yank.numbered[1], false, str.clone());
+                copy_to_register_str(&mut vi.yank.numbered[1], false, s.to_string());
             }
-            copy_to_register_str(&mut vi.yank.numbered[0], false, str);
+            copy_to_register_str(&mut vi.yank.numbered[0], false, s.to_string());
         }
         Register::Append(r) => {
             let register = (u8::try_from(r).expect("u8") - b'a') as usize;
-            copy_to_register_str(&mut vi.yank.named[register], false, str.clone());
+            copy_to_register_str(&mut vi.yank.named[register], false, s.to_string());
 
             if deletion {
                 vi.yank.numbered[1..=9].rotate_right(1);
-                copy_to_register_str(&mut vi.yank.numbered[1], false, str.clone());
+                copy_to_register_str(&mut vi.yank.numbered[1], false, s.to_string());
             }
-            copy_to_register_str(&mut vi.yank.numbered[0], false, str);
+            copy_to_register_str(&mut vi.yank.numbered[0], false, s.to_string());
         }
         Register::Numbered(r) => {
             let register = r as usize;
-            copy_to_register_str(&mut vi.yank.numbered[register], false, str.clone());
+            copy_to_register_str(&mut vi.yank.numbered[register], false, s.to_string());
 
             if deletion {
                 vi.yank.numbered[1..=9].rotate_right(1);
-                copy_to_register_str(&mut vi.yank.numbered[1], false, str.clone());
+                copy_to_register_str(&mut vi.yank.numbered[1], false, s.to_string());
             }
-            copy_to_register_str(&mut vi.yank.numbered[0], false, str);
+            copy_to_register_str(&mut vi.yank.numbered[0], false, s.to_string());
         }
         Register::Clipboard => {
             if let Some(clip) = q_clipboard(state) {
-                _ = clip.set_string(str.as_ref());
+                _ = clip.set_string(s.as_ref());
             }
 
             if deletion {
                 vi.yank.numbered[1..=9].rotate_right(1);
-                copy_to_register_str(&mut vi.yank.numbered[1], false, str.clone());
+                copy_to_register_str(&mut vi.yank.numbered[1], false, s.to_string());
             }
-            copy_to_register_str(&mut vi.yank.numbered[0], false, str);
+            copy_to_register_str(&mut vi.yank.numbered[0], false, s.to_string());
         }
         Register::Sink => {}
         Register::Match | Register::Insert | Register::File | Register::Cmd => {
@@ -116,7 +116,7 @@ pub fn yank_vec(
             copy_to_register_vec(&mut vi.yank.numbered[0], false, vec);
         }
         Register::Clipboard => {
-            let mut text = vi.alloc_tmp();
+            let mut text = vi.tmp.alloc_str();
             for s in &vec {
                 text.push_str(&s);
                 text.push('\n');

@@ -71,7 +71,7 @@ pub fn visual_delete(
             break;
         };
         let range = state.byte_range(range);
-        deleted.push(q_range_str(range, state));
+        deleted.push(q_range_str(range, state).to_string());
         r |= state.delete_range(range);
     }
     q_end_undo(state);
@@ -104,7 +104,7 @@ pub fn visual_change(
     for (idx, (bytes, _)) in vi.visual.list.iter().enumerate().rev() {
         let range = state.byte_range(bytes.clone());
 
-        deleted.push(q_range_str(range.clone(), state));
+        deleted.push(q_range_str(range.clone(), state).to_string());
         r |= state.value.remove_str_range(range).expect("valid-range");
         // enpty ranges are discarded. 1 byte ranges should be ok
         // for what we do here. The range is never checked for valid
@@ -127,10 +127,10 @@ pub fn end_visual_change(state: &mut TextAreaState, vi: &mut VI) -> bool {
     let mut r = false;
     let cursor = q_cursor(state);
 
-    state.styles_in_match(0..state.len_bytes(), STYLE_INSERT, &mut vi.tmp_style);
+    state.styles_in_match(0..state.len_bytes(), STYLE_INSERT, &mut vi.tmp.tmp_style);
 
     q_begin_undo(state);
-    for (range, _) in vi.tmp_style.drain(..).rev() {
+    for (range, _) in vi.tmp.tmp_style.drain(..).rev() {
         let pos = state.byte_pos(range.start);
         r |= q_set_cursor(pos, state);
         r |= q_insert_str(&vi.repeat_insert_text, state);
@@ -158,8 +158,7 @@ pub fn visual_yank(
 fn extract_visual_range(tmp: &mut Vec<String>, state: &mut TextAreaState, vi: &mut VI) {
     for (r, _) in &vi.visual.list {
         let r = state.byte_range(r.clone());
-        let text = q_range_str(r, state);
-        tmp.push(text);
+        tmp.push(q_range_str(r, state).to_string());
     }
 }
 

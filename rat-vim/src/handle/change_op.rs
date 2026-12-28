@@ -156,7 +156,7 @@ pub fn change_text(
         vi.matches.sync = Synchronize::FromTextArea;
 
         let deleted = q_range_str(range.clone(), state);
-        yank_str(deleted, register, true, state, vi)?;
+        yank_str(&deleted, register, true, state, vi)?;
         q_delete_range(range, state);
 
         Ok(true)
@@ -181,7 +181,7 @@ pub fn delete_text(
         vi.matches.sync = Synchronize::FromTextArea;
 
         let deleted = q_range_str(range.clone(), state);
-        yank_str(deleted, register, true, state, vi)?;
+        yank_str(&deleted, register, true, state, vi)?;
         q_delete_range(range, state);
 
         Ok(true)
@@ -199,8 +199,8 @@ pub fn yank_text(
     vi: &mut VI,
 ) -> Result<bool, VimError> {
     if let Some(range) = motion_as_yank(mul, motion, state, vi)? {
-        let text = q_range_str(range, state);
-        yank_str(text, register, false, state, vi)?;
+        let yanked = q_range_str(range, state);
+        yank_str(&yanked, register, false, state, vi)?;
     }
     Ok(false)
 }
