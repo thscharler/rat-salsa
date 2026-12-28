@@ -53,6 +53,7 @@ pub fn end_visual(_state: &mut TextAreaState, vi: &mut VI) -> bool {
 pub fn begin_insert(state: &mut TextAreaState, vi: &mut VI) -> bool {
     vi.mode = Mode::Insert;
     vi.repeat_insert_text.clear();
+    q_set_mark(Mark::Insert, q_cursor(state), vi);
     q_set_mark(Mark::ChangeStart, q_cursor(state), vi);
     true
 }
@@ -81,7 +82,6 @@ pub fn end_insert(state: &mut TextAreaState, vi: &mut VI) -> Result<bool, VimErr
         _ => return Err(VimError::InvalidCommand),
     };
 
-    q_set_mark(Mark::Insert, q_cursor(state), vi);
     q_set_mark(Mark::ChangeEnd, q_cursor(state), vi);
 
     vi.repeat_cmd = last_cmd;

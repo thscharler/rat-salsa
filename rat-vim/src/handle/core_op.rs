@@ -22,12 +22,6 @@ pub fn q_set_mark(mark: Mark, pos: TextPosition, vi: &mut VI) {
         Mark::Insert => {
             vi.marks.insert = Some(pos);
         }
-        Mark::VisualAnchor => {
-            // noop
-        }
-        Mark::VisualLead => {
-            // noop
-        }
         Mark::ChangeStart => {
             if vi.marks.change_idx != vi.marks.change.len() {
                 while vi.marks.change_idx + 1 < vi.marks.change.len() {
@@ -51,6 +45,7 @@ pub fn q_set_mark(mark: Mark, pos: TextPosition, vi: &mut VI) {
             vi.marks.jump.push(pos);
             vi.marks.jump_idx = vi.marks.jump.len();
         }
+        Mark::VisualAnchor | Mark::VisualLead => {}
     };
     vi.marks.sync = Synchronize::ToTextArea;
 }
