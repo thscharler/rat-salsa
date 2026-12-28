@@ -6,7 +6,6 @@ use rat_widget::text::HasScreenCursor;
 pub(crate) use rat_widget::text::{TextPosition, upos_type};
 use rat_widget::textarea::TextAreaState;
 use std::mem;
-use std::ops::Range;
 use vim_data::*;
 
 pub mod error;
@@ -42,14 +41,14 @@ pub struct VI {
     pub cmd_unknown: String,
     /// Last executed command. Not used for repeat, just info.
     pub cmd_executed: Vim,
+    /// Is there a text change with the last execute cmd.
+    pub cmd_text_change: bool,
 
     /// Last repeatable command.
     pub repeat_cmd: Vim,
     /// Text inserted with the last insert.
     pub repeat_insert_text: String,
 
-    /// Insert
-    pub insert: Inserts,
     /// f and t matches
     pub finds: Finds,
     /// / matches
@@ -70,43 +69,6 @@ pub struct VI {
     /// Vec of temp strings.
     pub tmp: Tmp,
 }
-
-#[derive(Debug)]
-pub struct Tmp {
-    /// Reservoir of String's.
-    pub tmp_str: Vec<String>,
-    /// Vec for styles.
-    pub tmp_style: Vec<(Range<usize>, usize)>,
-}
-
-impl Default for Tmp {
-    fn default() -> Self {
-        Self {
-            tmp_str: vec![String::with_capacity(32); 4],
-            tmp_style: Default::default(),
-        }
-    }
-}
-
-impl Tmp {
-    /// Get a tmp string.
-    #[inline]
-    pub(crate) fn alloc_str(&mut self) -> String {
-        self.tmp_str.pop().unwrap_or_else(String::new)
-    }
-
-    /// Free a tmp string.
-    #[inline]
-    pub(crate) fn free_str(&mut self, mut tmp: String) {
-        if tmp.capacity() > 0 {
-            tmp.clear();
-            self.tmp_str.push(tmp);
-        }
-    }
-}
-
-#[derive(Debug, Default)]
-pub struct Inserts {}
 
 impl HasScreenCursor for VI {
     /// The vi-status line can show the cursor during cmd
@@ -489,6 +451,40 @@ pub mod vim_data {
                 jump: Vec::with_capacity(32),
                 jump_idx: Default::default(),
                 sync: Default::default(),
+            }
+        }
+    }
+
+    #[derive(Debug)]
+    pub struct Tmp {
+        /// Reservoir of String's.
+        pub tmp_str: Vec<String>,
+        /// Vec for styles.
+        pub tmp_style: Vec<(Range<usize>, usize)>,
+    }
+
+    impl Default for Tmp {
+        fn default() -> Self {
+            Self {
+                tmp_str: vec![String::with_capacity(32); 4],
+                tmp_style: Default::default(),
+            }
+        }
+    }
+
+    impl Tmp {
+        /// Get a tmp string.
+        #[inline]
+        pub(crate) fn alloc_str(&mut self) -> String {
+            self.tmp_str.pop().unwrap_or_else(String::new)
+        }
+
+        /// Free a tmp string.
+        #[inline]
+        pub(crate) fn free_str(&mut self, mut tmp: String) {
+            if tmp.capacity() > 0 {
+                tmp.clear();
+                self.tmp_str.push(tmp);
             }
         }
     }

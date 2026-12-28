@@ -8,6 +8,7 @@ use crate::{STYLE_INSERT, VI};
 use crate::{STYLE_VISUAL, TextPosition};
 use rat_widget::textarea::TextAreaState;
 use std::cmp::min;
+use std::mem;
 
 /// Change the visual selection with a motion.
 pub fn visual_move(
@@ -128,17 +129,22 @@ pub fn end_visual_change(state: &mut TextAreaState, vi: &mut VI) -> bool {
     let mut r = false;
     let cursor = q_cursor(state);
 
-    state.styles_in_match(0..state.len_bytes(), STYLE_INSERT, &mut vi.tmp.tmp_style);
+    let insert = mem::take(&mut vi.repeat_insert_text);
+    let mut tmp_style = mem::take(&mut vi.tmp.tmp_style);
+    state.styles_in_match(0..state.len_bytes(), STYLE_INSERT, &mut tmp_style);
 
     q_begin_undo(state);
-    for (range, _) in vi.tmp.tmp_style.drain(..).rev() {
+    for (range, _) in tmp_style.drain(..).rev() {
         let pos = state.byte_pos(range.start);
         r |= q_set_cursor(pos, state);
-        r |= q_insert_str(&vi.repeat_insert_text, state);
+        r |= q_insert_str(&insert, state, vi);
     }
     q_end_undo(state);
 
     state.remove_style_fully(STYLE_INSERT);
+    vi.tmp.tmp_style = tmp_style;
+    vi.repeat_insert_text = insert;
+
     r |= q_set_cursor(cursor, state);
 
     r

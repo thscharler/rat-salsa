@@ -11,11 +11,11 @@ use rat_widget::textarea::TextAreaState;
 use std::mem;
 
 /// Begin a text append on the previous line in insert mode.
-pub fn prepend_line(state: &mut TextAreaState, _vi: &mut VI) -> bool {
+pub fn prepend_line(state: &mut TextAreaState, vi: &mut VI) -> bool {
     let mut r = false;
     let c = q_cursor(state);
     r |= q_set_cursor(TextPosition::new(0, c.y), state);
-    r |= q_insert_newline(state);
+    r |= q_insert_newline(state, vi);
     r |= q_set_cursor(TextPosition::new(0, c.y), state);
     r
 }
@@ -27,10 +27,12 @@ pub fn repeat_prepend_line(mut mul: u32, state: &mut TextAreaState, vi: &mut VI)
         vi.finds.sync = Synchronize::FromTextArea;
         vi.matches.sync = Synchronize::FromTextArea;
     }
+    let insert = mem::take(&mut vi.repeat_insert_text);
     while mul > 0 {
-        r |= q_prepend_line_str(&vi.repeat_insert_text, state);
+        r |= q_prepend_line_str(&insert, state, vi);
         mul -= 1;
     }
+    vi.repeat_insert_text = insert;
     r
 }
 
@@ -40,12 +42,12 @@ pub fn append(state: &mut TextAreaState, _vi: &mut VI) -> bool {
 }
 
 /// Begin a text append on a new line in insert mode.
-pub fn append_line(state: &mut TextAreaState, _vi: &mut VI) -> bool {
+pub fn append_line(state: &mut TextAreaState, vi: &mut VI) -> bool {
     let mut r = false;
     let cursor = q_cursor(state);
     let width = q_line_width(cursor.y, state);
     r |= q_set_cursor(TextPosition::new(width, cursor.y), state);
-    r |= q_insert_newline(state);
+    r |= q_insert_newline(state, vi);
     r
 }
 
@@ -56,10 +58,12 @@ pub fn repeat_append_line(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) 
         vi.finds.sync = Synchronize::FromTextArea;
         vi.matches.sync = Synchronize::FromTextArea;
     }
+    let insert = mem::take(&mut vi.repeat_insert_text);
     while mul > 0 {
-        r |= q_append_line_str(&vi.repeat_insert_text, state);
+        r |= q_append_line_str(&insert, state, vi);
         mul -= 1;
     }
+    vi.repeat_insert_text = insert;
     r
 }
 
@@ -70,10 +74,12 @@ pub fn repeat_append(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) -> bo
         vi.finds.sync = Synchronize::FromTextArea;
         vi.matches.sync = Synchronize::FromTextArea;
     }
+    let insert = mem::take(&mut vi.repeat_insert_text);
     while mul > 0 {
-        r |= q_append_str(&vi.repeat_insert_text, state);
+        r |= q_append_str(&insert, state, vi);
         mul -= 1;
     }
+    vi.repeat_insert_text = insert;
     r
 }
 
@@ -84,10 +90,12 @@ pub fn repeat_insert(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) -> bo
         vi.finds.sync = Synchronize::FromTextArea;
         vi.matches.sync = Synchronize::FromTextArea;
     }
+    let insert = mem::take(&mut vi.repeat_insert_text);
     while mul > 0 {
-        r |= q_insert_str(&vi.repeat_insert_text, state);
+        r |= q_insert_str(&insert, state, vi);
         mul -= 1;
     }
+    vi.repeat_insert_text = insert;
     r
 }
 
@@ -98,7 +106,7 @@ pub fn insert_str(s: &str, state: &mut TextAreaState, vi: &mut VI) -> bool {
     vi.matches.sync = Synchronize::FromTextArea;
 
     vi.repeat_insert_text.push_str(s);
-    r |= q_insert_str(s, state);
+    r |= q_insert_str(s, state, vi);
 
     r
 }
@@ -113,7 +121,7 @@ pub fn insert_char(cc: char, state: &mut TextAreaState, vi: &mut VI) -> bool {
         cc => vi.repeat_insert_text.push(cc),
     };
 
-    q_insert_char(cc, state)
+    q_insert_char(cc, state, vi)
 }
 
 /// Replace text with single char.
@@ -130,9 +138,9 @@ pub fn replace_text(
         vi.finds.sync = Synchronize::FromTextArea;
         vi.matches.sync = Synchronize::FromTextArea;
         q_begin_undo(state);
-        q_delete_range(range, state);
+        q_delete_range(range, state, vi);
         while mul > 0 {
-            q_insert_char(cc, state);
+            q_insert_char(cc, state, vi);
             mul -= 1;
         }
         q_end_undo(state);
@@ -157,7 +165,7 @@ pub fn change_text(
 
         let deleted = q_range_str(range.clone(), state);
         yank_str(&deleted, register, true, state, vi)?;
-        q_delete_range(range, state);
+        q_delete_range(range, state, vi);
 
         Ok(true)
     } else {
@@ -182,7 +190,7 @@ pub fn delete_text(
 
         let deleted = q_range_str(range.clone(), state);
         yank_str(&deleted, register, true, state, vi)?;
-        q_delete_range(range, state);
+        q_delete_range(range, state, vi);
 
         Ok(true)
     } else {
@@ -305,7 +313,7 @@ fn paste(
                 let y = start.y + i as upos_type;
                 if y < len_lines {
                     q_set_cursor(TextPosition::new(start.x, y), state);
-                    q_insert_str(&text[i], state);
+                    q_insert_str(&text[i], state, vi);
                 }
             }
         }
@@ -330,9 +338,9 @@ fn paste(
         q_begin_undo(state);
         q_set_cursor(start, state);
         for _ in 0..mul {
-            q_insert_str(&text[0], state);
+            q_insert_str(&text[0], state, vi);
             if nl {
-                q_insert_newline(state);
+                q_insert_newline(state, vi);
             }
         }
         if opt != PasteOpt::CursorAtEnd {
@@ -348,7 +356,7 @@ fn paste(
 
         let cursor = q_cursor(state);
         for _ in 0..mul {
-            q_insert_str(&text[0], state);
+            q_insert_str(&text[0], state, vi);
         }
         if opt != PasteOpt::CursorAtEnd {
             q_set_cursor(cursor, state);
@@ -374,8 +382,8 @@ pub fn join_line(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) -> bool {
     while mul > 0 {
         let range = q_line_break_and_leading_space(state);
         if !range.is_empty() {
-            q_delete_range(range, state);
-            r |= q_insert_char(' ', state);
+            q_delete_range(range, state, vi);
+            r |= q_insert_char(' ', state, vi);
         }
 
         mul -= 1;
@@ -402,6 +410,7 @@ pub fn undo(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) -> bool {
         mul -= 1;
     }
 
+    vi.cmd_text_change = r;
     r
 }
 
@@ -416,10 +425,10 @@ pub fn redo(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) -> bool {
         if !state.value.redo() {
             break;
         }
-
         r = true;
         mul -= 1;
     }
 
+    vi.cmd_text_change = r;
     r
 }

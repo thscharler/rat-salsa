@@ -215,38 +215,39 @@ pub fn q_search_idx(matches: &mut Matches, mul: u32, dir: Direction, state: &Tex
 
 /// Insert a string at the beginning of the current line.
 #[inline]
-pub fn q_prepend_line_str(v: &str, state: &mut TextAreaState) -> bool {
+pub fn q_prepend_line_str(v: &str, state: &mut TextAreaState, vi: &mut VI) -> bool {
     let mut r = false;
     let cursor = q_cursor(state);
     q_begin_undo(state);
     r |= q_set_cursor(TextPosition::new(0, cursor.y), state);
-    r |= q_insert_newline(state);
+    r |= q_insert_newline(state, vi);
     r |= q_set_cursor(TextPosition::new(0, cursor.y), state);
-    r |= q_insert_str(v, state);
+    r |= q_insert_str(v, state, vi);
     q_end_undo(state);
     r
 }
 
 /// Insert a string at the next line start.
 #[inline]
-pub fn q_append_line_str(v: &str, state: &mut TextAreaState) -> bool {
+pub fn q_append_line_str(v: &str, state: &mut TextAreaState, vi: &mut VI) -> bool {
     let mut r = false;
     let cursor = q_cursor(state);
     let width = q_line_width(cursor.y, state);
 
     q_begin_undo(state);
     r |= q_set_cursor(TextPosition::new(width, cursor.y), state);
-    r |= q_insert_newline(state);
-    r |= q_insert_str(v, state);
+    r |= q_insert_newline(state, vi);
+    r |= q_insert_str(v, state, vi);
     q_end_undo(state);
     r
 }
 
 /// Remove a text-range.
 #[inline]
-pub fn q_delete_range(range: TextRange, state: &mut TextAreaState) -> bool {
+pub fn q_delete_range(range: TextRange, state: &mut TextAreaState, vi: &mut VI) -> bool {
     if !range.is_empty() {
         state.value.remove_str_range(range).expect("valid-range");
+        vi.cmd_text_change = true;
         state.scroll_cursor_to_visible();
         true
     } else {
@@ -256,18 +257,18 @@ pub fn q_delete_range(range: TextRange, state: &mut TextAreaState) -> bool {
 
 /// Insert one char after the cursor.
 #[inline]
-pub fn q_append_str(v: &str, state: &mut TextAreaState) -> bool {
+pub fn q_append_str(v: &str, state: &mut TextAreaState, vi: &mut VI) -> bool {
     let mut r = false;
     q_begin_undo(state);
     r |= q_set_cursor(q_move_right(1, state), state);
-    r |= q_insert_str(v, state);
+    r |= q_insert_str(v, state, vi);
     q_end_undo(state);
     r
 }
 
 /// Insert at the cursor.
 #[inline]
-pub fn q_insert_str(v: &str, state: &mut TextAreaState) -> bool {
+pub fn q_insert_str(v: &str, state: &mut TextAreaState, vi: &mut VI) -> bool {
     let mut r = false;
 
     let mut first = true;
@@ -291,16 +292,18 @@ pub fn q_insert_str(v: &str, state: &mut TextAreaState) -> bool {
         first = false;
     }
     state.scroll_cursor_to_visible();
+    vi.cmd_text_change = r;
     r
 }
 
 /// Insert newline
 #[inline]
-pub fn q_insert_newline(state: &mut TextAreaState) -> bool {
+pub fn q_insert_newline(state: &mut TextAreaState, vi: &mut VI) -> bool {
     let cursor = q_cursor(state);
-    let r = state.value.insert_char(cursor, '\n');
+    let r = state.value.insert_char(cursor, '\n').expect("valid_cursor");
+    vi.cmd_text_change = r;
     state.scroll_cursor_to_visible();
-    r.expect("valid_cursor")
+    r
 }
 
 /// Insert one char.
@@ -308,15 +311,31 @@ pub fn q_insert_newline(state: &mut TextAreaState) -> bool {
 /// BS is treated as control character.
 /// \t might be expanded to spaces.
 #[inline]
-pub fn q_insert_char(cc: char, state: &mut TextAreaState) -> bool {
+pub fn q_insert_char(cc: char, state: &mut TextAreaState, vi: &mut VI) -> bool {
     let cursor = q_cursor(state);
+
     let r = match cc {
-        '\t' => core_op::insert_tab(&mut state.value, cursor, state.expand_tabs, state.tab_width),
-        ctrl::BS => core_op::remove_prev_char(&mut state.value, cursor),
-        cc => state.value.insert_char(cursor, cc),
+        '\t' => core_op::insert_tab(
+            &mut state.value, //
+            cursor,
+            state.expand_tabs,
+            state.tab_width,
+        )
+        .expect("valid_cursor"),
+        ctrl::BS => core_op::remove_prev_char(
+            &mut state.value, //
+            cursor,
+        )
+        .expect("valid_cursor"),
+        cc => state
+            .value //
+            .insert_char(cursor, cc)
+            .expect("valid_cursor"),
     };
+    vi.cmd_text_change = r;
     state.scroll_cursor_to_visible();
-    r.expect("valid_cursor")
+
+    r
 }
 
 #[inline]
