@@ -18,8 +18,9 @@ pub fn parse_visual(mut cmd: &str, vi: &mut VI) -> ParseResult<Vim> {
         ParseResult::Break(Vim::Move(mul, motion), c) => {
             return Vim::Move(mul, motion).completed_with(c);
         }
-        ParseResult::Break(..) => return Vim::Invalid.completed(),
+        ParseResult::Break(..) => return ParseResult::Invalid,
         ParseResult::Incomplete => return ParseResult::Incomplete,
+        ParseResult::Invalid => return ParseResult::Invalid,
         ParseResult::Continue => {}
     }
 
@@ -31,10 +32,10 @@ pub fn parse_visual(mut cmd: &str, vi: &mut VI) -> ParseResult<Vim> {
         'y' => Vim::Yank(1, Register::default(), Motion::Visual).completed(),
         '"' => {
             if token!(cmd) != '*' {
-                return Vim::Invalid.completed();
+                return ParseResult::Invalid;
             }
             if token!(cmd) != 'y' {
-                return Vim::Invalid.completed();
+                return ParseResult::Invalid;
             }
             Vim::Yank(1, Register::Clipboard, Motion::Visual).completed()
         }

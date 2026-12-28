@@ -19,6 +19,7 @@ pub enum Completeness {
 #[must_use]
 pub enum ParseResult<T> {
     Incomplete,
+    Invalid,
     Continue,
     Break(T, Completeness),
 }

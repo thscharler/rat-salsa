@@ -112,7 +112,7 @@ pub(super) fn parse_motion(mul: Option<u32>, mut cmd: &str, vi: &mut VI) -> Pars
             '<' => Vim::Move(1, Motion::ToMark(Mark::VisualAnchor, MarkOpt::Position)).completed(),
             '>' => Vim::Move(1, Motion::ToMark(Mark::VisualLead, MarkOpt::Position)).completed(),
             '^' => Vim::Move(1, Motion::ToMark(Mark::Insert, MarkOpt::Position)).completed(),
-            _ => Vim::Invalid.completed(),
+            _ => ParseResult::Invalid,
         },
         '`' => match token!(cmd) {
             tok @ 'a'..='z' => {
@@ -124,7 +124,7 @@ pub(super) fn parse_motion(mul: Option<u32>, mut cmd: &str, vi: &mut VI) -> Pars
             '<' => Vim::Move(1, Motion::ToMark(Mark::VisualAnchor, MarkOpt::Line)).completed(),
             '>' => Vim::Move(1, Motion::ToMark(Mark::VisualLead, MarkOpt::Line)).completed(),
             '^' => Vim::Move(1, Motion::ToMark(Mark::Insert, MarkOpt::Line)).completed(),
-            _ => Vim::Invalid.completed(),
+            _ => ParseResult::Invalid,
         },
         // todo: move
         ctrl::O => Vim::History(mul.unwrap_or(1), History::PrevJump).completed(),
@@ -173,6 +173,6 @@ fn parse_exact_object(mul: Option<u32>, txo: TxtObj, mut cmd: &str) -> ParseResu
             Vim::Move(mul.unwrap_or(1), Motion::Quoted(tok, txo)).completed()
         }
         '>' | '<' => Vim::Move(mul.unwrap_or(1), Motion::Angled(txo)).completed(),
-        _ => Vim::Invalid.completed(),
+        _ => ParseResult::Invalid,
     }
 }

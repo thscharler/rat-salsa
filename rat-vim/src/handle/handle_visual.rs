@@ -144,9 +144,11 @@ fn parse_and_execute_visual(
     let cmd_str = vi.take_cmd_str();
     let cmd_displayed = cmd_str.len() > 1;
 
+    vi.set_cmd_unknown(String::default());
+
     let r = match parse_visual(&cmd_str, vi) {
-        ParseResult::Continue => {
-            vi.free_cmd_str(cmd_str);
+        ParseResult::Continue | ParseResult::Invalid => {
+            vi.set_cmd_unknown(cmd_str);
             vi.cmd_parsed = CommandState::Unknown;
             vi.cmd_executed = Vim::None;
             Ok(TextOutcome::Changed)

@@ -18,6 +18,7 @@ pub fn begin_normal(_state: &mut TextAreaState, vi: &mut VI) -> bool {
 #[inline]
 pub fn end_normal(_state: &mut TextAreaState, vi: &mut VI) -> bool {
     vi.cmd_str.clear();
+    vi.cmd_unknown.clear();
     vi.cmd_parsed = CommandState::None;
     vi.matches.clear();
     vi.finds.clear();
@@ -38,6 +39,7 @@ pub fn begin_visual(block: VSelect, state: &mut TextAreaState, vi: &mut VI) -> b
 #[inline]
 pub fn end_visual(_state: &mut TextAreaState, vi: &mut VI) -> bool {
     vi.cmd_str.clear();
+    vi.cmd_unknown.clear();
     vi.cmd_parsed = CommandState::None;
     vi.visual.clear();
     true

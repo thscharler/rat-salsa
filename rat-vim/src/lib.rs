@@ -33,6 +33,8 @@ pub struct VI {
     pub cmd_str: String,
     /// Result of the last cmd_str parse, just info.
     pub cmd_parsed: vim_data::CommandState,
+    /// If cmd_parsed is Unknown this will hold the cmd_str.
+    pub cmd_unknown: String,
     /// Last executed command. Not used for repeat, just info.
     pub cmd_executed: vim_data::Vim,
 
@@ -70,6 +72,7 @@ impl Default for VI {
             mode: Default::default(),
             cmd_str: Default::default(),
             cmd_parsed: Default::default(),
+            cmd_unknown: Default::default(),
             cmd_executed: Default::default(),
             repeat_cmd: Default::default(),
             repeat_insert_text: Default::default(),
@@ -97,6 +100,7 @@ impl VI {
     pub fn clear(&mut self) {
         self.mode = vim_data::Mode::Normal;
         self.cmd_str.clear();
+        self.cmd_unknown.clear();
         self.cmd_parsed = vim_data::CommandState::None;
         self.cmd_executed = vim_data::Vim::None;
         self.repeat_cmd = vim_data::Vim::None;
@@ -126,6 +130,13 @@ impl VI {
     pub(crate) fn set_last_exec(&mut self, new: vim_data::Vim) {
         let cmd = std::mem::replace(&mut self.cmd_executed, new);
         self.free_cmd_vim(cmd);
+    }
+
+    /// Set an unknown cmd_str.
+    #[inline]
+    pub(crate) fn set_cmd_unknown(&mut self, new: String) {
+        let cmd = std::mem::replace(&mut self.cmd_unknown, new);
+        self.free_tmp(cmd);
     }
 }
 
@@ -435,7 +446,6 @@ pub mod vim_data {
     pub enum Vim {
         #[default]
         None,
-        Invalid,
 
         Append(u32),
         AppendLine(u32),

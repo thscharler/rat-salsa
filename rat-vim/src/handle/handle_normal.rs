@@ -174,9 +174,11 @@ fn parse_and_execute_normal(
     let cmd_str = vi.take_cmd_str();
     let cmd_displayed = cmd_str.len() > 1;
 
+    vi.set_cmd_unknown(String::default());
+
     let r = match parse_normal(&cmd_str, vi) {
-        ParseResult::Continue => {
-            vi.free_cmd_str(cmd_str);
+        ParseResult::Continue | ParseResult::Invalid => {
+            vi.set_cmd_unknown(cmd_str);
             vi.cmd_parsed = CommandState::Unknown;
             vi.cmd_executed = Vim::None;
             Ok(TextOutcome::Changed)
@@ -521,8 +523,7 @@ fn execute_plain_normal(
                 TextOutcome::Unchanged
             }
         }
-        Vim::Invalid
-        | Vim::Char(_)
+        Vim::Char(_)
         | Vim::String(_)
         | Vim::Repeat(_)
         | Vim::VisualSwapDiagonal
@@ -534,7 +535,6 @@ fn execute_plain_normal(
 fn is_normal_memo(vim: &Vim) -> bool {
     match vim {
         Vim::None => false,
-        Vim::Invalid => false,
         Vim::Append(..) => true,
         Vim::AppendLine(..) => true,
         Vim::Change(..) => true,
