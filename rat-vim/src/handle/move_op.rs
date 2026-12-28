@@ -6,6 +6,7 @@ use crate::handle::query::*;
 use crate::handle::scroll_op::*;
 use crate::vim_data::{Mark, Motion};
 use rat_widget::textarea::TextAreaState;
+use std::cmp::min;
 
 /// Move the cursor.
 pub fn move_cursor(
@@ -25,25 +26,40 @@ pub fn move_cursor(
 }
 
 /// Jump around in the jump history.
-pub fn jump_history(mul: i32, state: &mut TextAreaState, vi: &mut VI) {
-    vi.marks.jump_idx = vi.marks.jump_idx.saturating_add_signed(mul as isize);
-    if vi.marks.jump_idx > vi.marks.jump.len() {
-        vi.marks.jump_idx = vi.marks.jump.len();
+pub fn jump_history(mul: i32, state: &mut TextAreaState, vi: &mut VI) -> bool {
+    if vi.marks.jump.is_empty() {
+        vi.marks.jump_idx = None;
+        return false;
     }
+    let idx = if let Some(idx) = vi.marks.jump_idx {
+        min(idx, vi.marks.jump.len() - 1)
+    } else {
+        vi.marks.jump.len() - 1
+    };
 
-    if vi.marks.jump_idx < vi.marks.jump.len() {
-        q_set_cursor(vi.marks.jump[vi.marks.jump_idx], state);
-    }
+    let new_idx = min(idx.saturating_add_signed(mul as isize), vi.marks.jump.len());
+    vi.marks.jump_idx = Some(new_idx);
+
+    q_set_cursor(vi.marks.jump[new_idx], state)
 }
 
 /// Jump around in the change history.
-pub fn jump_change(mul: i32, state: &mut TextAreaState, vi: &mut VI) {
-    vi.marks.change_idx = vi.marks.change_idx.saturating_add_signed(mul as isize);
-    if vi.marks.change_idx > vi.marks.change.len() {
-        vi.marks.change_idx = vi.marks.change.len();
+pub fn jump_change(mul: i32, state: &mut TextAreaState, vi: &mut VI) -> bool {
+    if vi.marks.change.is_empty() {
+        vi.marks.change_idx = None;
+        return false;
     }
+    let idx = if let Some(idx) = vi.marks.change_idx {
+        min(idx, vi.marks.change.len() - 1)
+    } else {
+        vi.marks.change.len() - 1
+    };
 
-    if vi.marks.change_idx < vi.marks.change.len() {
-        q_set_cursor(vi.marks.change[vi.marks.change_idx].0, state);
-    }
+    let new_idx = min(
+        idx.saturating_add_signed(mul as isize),
+        vi.marks.change.len(),
+    );
+    vi.marks.change_idx = Some(new_idx);
+
+    q_set_cursor(vi.marks.change[new_idx].0, state)
 }

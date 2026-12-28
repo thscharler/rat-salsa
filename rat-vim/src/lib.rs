@@ -457,14 +457,14 @@ pub mod vim_data {
 
         /// last insert position
         pub insert: Option<TextPosition>,
-        /// last change: todo move to 'history'
-        pub change: Vec<(TextPosition, TextPosition)>,
-        /// index into changes. todo: make Option<usize>
-        pub change_idx: usize,
+        /// last change
+        pub change: Vec<(TextPosition, TextPosition)>, // todo: textrange
+        /// index into changes.
+        pub change_idx: Option<usize>,
         /// last jump
         pub jump: Vec<TextPosition>,
-        /// index into jumps. todo: make Option<usize>
-        pub jump_idx: usize,
+        /// index into jumps.
+        pub jump_idx: Option<usize>,
 
         /// sync
         pub sync: Synchronize, //todo: not working yet
@@ -477,9 +477,9 @@ pub mod vim_data {
             }
             self.insert = None;
             self.change.clear();
-            self.change_idx = 0;
+            self.change_idx = None;
             self.jump.clear();
-            self.jump_idx = 0;
+            self.jump_idx = None;
             self.sync = Synchronize::ToTextArea;
         }
     }

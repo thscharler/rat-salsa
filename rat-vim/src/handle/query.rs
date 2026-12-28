@@ -253,18 +253,30 @@ pub fn q_mark(
         }
         Mark::ChangeStart => {
             opt = MarkOpt::Position;
-            vi.marks.change_idx = vi.marks.change.len();
-            vi.marks.change.last().cloned().map(|(v, _)| v)
+            if !vi.marks.change.is_empty() {
+                vi.marks.change_idx = Some(vi.marks.change.len());
+                vi.marks.change.last().cloned().map(|(v, _)| v)
+            } else {
+                None
+            }
         }
         Mark::ChangeEnd => {
             opt = MarkOpt::Position;
-            vi.marks.change_idx = vi.marks.change.len();
-            vi.marks.change.last().cloned().map(|(_, v)| v)
+            if !vi.marks.change.is_empty() {
+                vi.marks.change_idx = Some(vi.marks.change.len());
+                vi.marks.change.last().cloned().map(|(_, v)| v)
+            } else {
+                None
+            }
         }
         Mark::Jump => {
             opt = MarkOpt::Position;
-            vi.marks.jump_idx = vi.marks.jump.len();
-            vi.marks.jump.last().cloned()
+            if !vi.marks.jump.is_empty() {
+                vi.marks.jump_idx = Some(vi.marks.jump.len());
+                vi.marks.jump.last().cloned()
+            } else {
+                None
+            }
         }
     };
 
