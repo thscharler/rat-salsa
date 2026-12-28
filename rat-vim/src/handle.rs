@@ -25,6 +25,10 @@ mod scroll_op;
 mod search_op;
 mod visual_op;
 
+pub(crate) use handle_insert::execute_insert;
+pub(crate) use handle_normal::execute_normal;
+pub(crate) use handle_visual::execute_visual;
+
 /// Event-Handler for VI style editing with a TextArea.
 ///
 /// This takes a `&mut VI` for all the extra state that is needed.

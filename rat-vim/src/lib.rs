@@ -1,5 +1,8 @@
 #![doc = include_str!("../readme.md")]
 
+use crate::error::VimError;
+use crate::handle::*;
+use rat_widget::event::TextOutcome;
 use rat_widget::text::HasScreenCursor;
 pub(crate) use rat_widget::text::{TextPosition, upos_type};
 use rat_widget::textarea::TextAreaState;
@@ -124,6 +127,20 @@ impl VI {
     #[inline]
     pub fn retry_unknown(&mut self) {
         mem::swap(&mut self.cmd_str, &mut self.cmd_unknown);
+    }
+
+    /// Execute a Vim command.
+    pub fn execute(
+        &mut self,
+        cmd: vim_data::Vim,
+        state: &mut TextAreaState,
+    ) -> Result<TextOutcome, VimError> {
+        use crate::parser::Completeness::Completed;
+        match self.mode {
+            vim_data::Mode::Normal => execute_normal(cmd, Completed, state, self),
+            vim_data::Mode::Insert => execute_insert(cmd, state, self),
+            vim_data::Mode::Visual => execute_visual(cmd, Completed, state, self),
+        }
     }
 
     /// After updating the text in the TextArea, you may want
