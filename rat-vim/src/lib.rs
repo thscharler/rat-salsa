@@ -3,6 +3,7 @@
 use rat_widget::text::HasScreenCursor;
 pub(crate) use rat_widget::text::{TextPosition, upos_type};
 use rat_widget::textarea::TextAreaState;
+use std::mem;
 
 pub mod error;
 mod handle;
@@ -111,6 +112,18 @@ impl VI {
         self.insert.clear();
         self.visual.clear();
         self.yank.clear();
+    }
+
+    /// Reinstates an unknown cmd.
+    ///
+    /// This is an extension point that lets you edit commands
+    /// only known to your application. After handling an event
+    /// check for `cmd_parsed == Unknown` and try to parse
+    /// cmd_unknown yourself. If you like it, reinstate it as
+    /// valid cmd with this function.
+    #[inline]
+    pub fn retry_unknown(&mut self) {
+        mem::swap(&mut self.cmd_str, &mut self.cmd_unknown);
     }
 
     /// After updating the text in the TextArea, you may want
