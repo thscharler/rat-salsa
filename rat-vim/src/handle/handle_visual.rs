@@ -230,34 +230,28 @@ fn parse_and_execute_visual(
         Ok(Some((cmd, Preliminary))) => {
             vi.set_cmd_str(cmd_str);
             vi.cmd_parsed = CommandState::Preliminary;
-            to_change_r(execute_visual(cmd, Preliminary, state, vi))
+            to_change(execute_visual(cmd, Preliminary, state, vi)? || cmd_displayed)
         }
         Ok(Some((cmd, Completed))) => {
             vi.free_cmd_str(cmd_str);
             vi.cmd_parsed = CommandState::Execute;
-            to_change_r(execute_visual(cmd, Completed, state, vi))
+            to_change(execute_visual(cmd, Completed, state, vi)?)
         }
         Ok(None) | Err(ParseResult::Invalid) => {
             vi.set_cmd_unknown(cmd_str);
             vi.cmd_parsed = CommandState::Unknown;
             vi.cmd_executed = Vim::None;
-            Ok(VimOutcome::Invalid)
+            VimOutcome::Invalid
         }
         Err(ParseResult::Incomplete) => {
             vi.set_cmd_str(cmd_str);
             vi.cmd_parsed = CommandState::Incomplete;
             vi.cmd_executed = Vim::None;
-            Ok(VimOutcome::Incomplete)
+            VimOutcome::Incomplete
         }
     };
 
-    let s = if cmd_displayed {
-        VimOutcome::Changed
-    } else {
-        VimOutcome::Continue
-    };
-
-    Ok(fix_text_outcome(max(r?, s), vi))
+    Ok(fix_text_outcome(r, vi))
 }
 
 /// Execute visual command.
@@ -359,13 +353,5 @@ fn to_change(v: bool) -> VimOutcome {
         VimOutcome::Changed
     } else {
         VimOutcome::Unchanged
-    }
-}
-
-#[inline]
-fn to_change_r(v: Result<bool, VimError>) -> Result<VimOutcome, VimError> {
-    match v {
-        Ok(v) => Ok(to_change(v)),
-        Err(e) => Err(e),
     }
 }
