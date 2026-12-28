@@ -54,13 +54,7 @@ fn parse_other_edits(
     match token!(cmd)? {
         'a' => Vim::Append(mul.unwrap_or(1)).completed(),
         'o' => Vim::AppendLine(mul.unwrap_or(1)).completed(),
-        'C' => Vim::Change(mul.unwrap_or(1), Motion::EndOfLine).completed(),
-        's' => Vim::Change(mul.unwrap_or(1), Motion::Right).completed(),
-        'S' => Vim::Change(mul.unwrap_or(1), Motion::EndOfLine).completed(),
         '<' => Vim::Dedent(mul.unwrap_or(1)).completed(),
-        'D' => Vim::Delete(mul.unwrap_or(1), Register::Default, Motion::EndOfLine).completed(),
-        'x' => Vim::Delete(mul.unwrap_or(1), Register::Default, Motion::Right).completed(),
-        'X' => Vim::Delete(mul.unwrap_or(1), Register::Default, Motion::Left).completed(),
         '>' => Vim::Indent(mul.unwrap_or(1)).completed(),
         'i' => Vim::Insert(mul.unwrap_or(1)).completed(),
         'J' => Vim::JoinLines(mul.unwrap_or(1)).completed(),
@@ -174,59 +168,70 @@ fn parse_replace(
 #[inline]
 fn parse_change(
     mul: Option<u32>,
-    mut cmd: &str,
+    cmd: &str,
     vi: &mut VI,
 ) -> Result<Option<(Vim, Completeness)>, ParseResult> {
-    if token!(cmd)? != 'c' {
-        return Ok(None);
-    }
+    let (register, mut cmd) = parse_register(cmd)?;
 
-    let (mul2, rest) = parse_multiplier(cmd, vi);
-    cmd = rest;
+    match token!(cmd)? {
+        'C' => Vim::Change(mul.unwrap_or(1), register, Motion::EndOfLine).completed(),
+        's' => Vim::Change(mul.unwrap_or(1), register, Motion::Right).completed(),
+        'S' => Vim::Change(mul.unwrap_or(1), register, Motion::EndOfLine).completed(),
+        'c' => {
+            let (mul2, rest) = parse_multiplier(cmd, vi);
+            cmd = rest;
 
-    match parse_motion_or_textobject(mul2, cmd, vi)? {
-        Some((Vim::Move(mul2, motion), c)) => {
-            return Vim::Change(mul.unwrap_or(1) * mul2, motion).completed_with(c);
+            match parse_motion_or_textobject(mul2, cmd, vi)? {
+                Some((Vim::Move(mul2, motion), c)) => {
+                    return Vim::Change(mul.unwrap_or(1) * mul2, register, motion)
+                        .completed_with(c);
+                }
+                Some(..) => Err(ParseResult::Invalid)?,
+                None => {}
+            }
+
+            if token!(cmd)? == 'c' {
+                Vim::Change(mul.unwrap_or(1), register, Motion::FullLine).completed()
+            } else {
+                Err(ParseResult::Invalid)
+            }
         }
-        Some(..) => Err(ParseResult::Invalid)?,
-        None => {}
-    }
-
-    if token!(cmd)? == 'c' {
-        Vim::Change(mul.unwrap_or(1), Motion::FullLine).completed()
-    } else {
-        Err(ParseResult::Invalid)
+        _ => Ok(None),
     }
 }
 
 #[inline]
 fn parse_delete(
     mul: Option<u32>,
-    mut cmd: &str,
+    cmd: &str,
     vi: &mut VI,
 ) -> Result<Option<(Vim, Completeness)>, ParseResult> {
-    // todo: register
+    let (register, mut cmd) = parse_register(cmd)?;
 
-    if token!(cmd)? != 'd' {
-        return Ok(None);
-    }
+    match token!(cmd)? {
+        'D' => Vim::Delete(mul.unwrap_or(1), Register::Default, Motion::EndOfLine).completed(),
+        'x' => Vim::Delete(mul.unwrap_or(1), Register::Default, Motion::Right).completed(),
+        'X' => Vim::Delete(mul.unwrap_or(1), Register::Default, Motion::Left).completed(),
+        'd' => {
+            let (mul2, rest) = parse_multiplier(cmd, vi);
+            cmd = rest;
 
-    let (mul2, rest) = parse_multiplier(cmd, vi);
-    cmd = rest;
+            match parse_motion_or_textobject(mul2, cmd, vi)? {
+                Some((Vim::Move(mul2, motion), c)) => {
+                    return Vim::Delete(mul.unwrap_or(1) * mul2, register, motion)
+                        .completed_with(c);
+                }
+                Some(..) => Err(ParseResult::Invalid)?,
+                None => {}
+            }
 
-    match parse_motion_or_textobject(mul2, cmd, vi)? {
-        Some((Vim::Move(mul2, motion), c)) => {
-            return Vim::Delete(mul.unwrap_or(1) * mul2, Register::Default, motion)
-                .completed_with(c);
+            if token!(cmd)? == 'd' {
+                Vim::Delete(mul.unwrap_or(1), register, Motion::FullLine).completed()
+            } else {
+                Err(ParseResult::Invalid)
+            }
         }
-        Some(..) => Err(ParseResult::Invalid)?,
-        None => {}
-    }
-
-    if token!(cmd)? == 'd' {
-        Vim::Delete(mul.unwrap_or(1), Register::Default, Motion::FullLine).completed()
-    } else {
-        Err(ParseResult::Invalid)
+        _ => Ok(None),
     }
 }
 

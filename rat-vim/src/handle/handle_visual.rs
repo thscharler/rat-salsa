@@ -258,7 +258,7 @@ fn execute_preliminary_visual(
 ) -> Result<TextOutcome, VimError> {
     Ok(match vim {
         Vim::None => TextOutcome::Unchanged,
-        Vim::Change(mul, Motion::SearchForward(s))
+        Vim::Change(mul, _, Motion::SearchForward(s))
         | Vim::Delete(mul, _, Motion::SearchForward(s))
         | Vim::Move(mul, Motion::SearchForward(s))
         | Vim::Yank(mul, _, Motion::SearchForward(s)) => {
@@ -268,7 +268,7 @@ fn execute_preliminary_visual(
                 TextOutcome::Unchanged
             }
         }
-        Vim::Change(mul, Motion::SearchBack(s))
+        Vim::Change(mul, _, Motion::SearchBack(s))
         | Vim::Delete(mul, _, Motion::SearchBack(s))
         | Vim::Move(mul, Motion::SearchBack(s))
         | Vim::Yank(mul, _, Motion::SearchBack(s)) => {
@@ -285,7 +285,7 @@ fn execute_preliminary_visual(
 /// Remember the visual command for repeat?
 fn is_visual_memo(vim: &Vim) -> bool {
     match vim {
-        Vim::Change(_, Motion::Visual) => true,
+        Vim::Change(_, _, Motion::Visual) => true,
         _ => false,
     }
 }

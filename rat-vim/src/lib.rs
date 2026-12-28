@@ -196,7 +196,7 @@ impl VI {
     pub(crate) fn free_cmd_vim(&mut self, cmd: Vim) {
         match cmd {
             Vim::String(s)
-            | Vim::Change(_, Motion::SearchForward(s) | Motion::SearchBack(s))
+            | Vim::Change(_, _, Motion::SearchForward(s) | Motion::SearchBack(s))
             | Vim::Delete(_, _, Motion::SearchForward(s) | Motion::SearchBack(s))
             | Vim::Move(_, Motion::SearchForward(s) | Motion::SearchBack(s))
             | Vim::Yank(_, _, Motion::SearchForward(s) | Motion::SearchBack(s)) => {
@@ -243,7 +243,7 @@ pub mod vim_data {
 
         Append(u32),
         AppendLine(u32),
-        Change(u32, Motion),
+        Change(u32, Register, Motion),
         Char(char),
         String(String),
         Dedent(u32),

@@ -182,6 +182,7 @@ pub fn replace_text(
 /// Change text.
 pub fn change_text(
     mul: u32,
+    register: Register,
     motion: &Motion,
     state: &mut TextAreaState,
     vi: &mut VI,
@@ -189,7 +190,11 @@ pub fn change_text(
     if let Some(range) = motion_as_change(mul, motion, state, vi)? {
         vi.finds.sync = Synchronize::FromTextArea;
         vi.matches.sync = Synchronize::FromTextArea;
+
+        let deleted = q_range_str(range.clone(), state);
+        yank_deleted(deleted, register, state, vi)?;
         q_delete_range(range, state);
+
         Ok(true)
     } else {
         Ok(false)
@@ -212,54 +217,63 @@ pub fn delete_text(
         vi.matches.sync = Synchronize::FromTextArea;
 
         let deleted = q_range_str(range.clone(), state);
-
-        match register {
-            Register::Default => {
-                vi.yank.numbered[1..=9].rotate_right(1);
-                copy_to_register(&mut vi.yank.numbered[1], deleted.clone(), false);
-                copy_to_register(&mut vi.yank.numbered[0], deleted, true);
-            }
-            Register::Named(r) => {
-                let register = (u8::try_from(r).expect("u8") - b'a') as usize;
-                copy_to_register(&mut vi.yank.named[register], deleted.clone(), false);
-                vi.yank.numbered[1..=9].rotate_right(1);
-                copy_to_register(&mut vi.yank.numbered[1], deleted.clone(), false);
-                copy_to_register(&mut vi.yank.numbered[0], deleted, true);
-            }
-            Register::Append(r) => {
-                let register = (u8::try_from(r).expect("u8") - b'a') as usize;
-                copy_to_register(&mut vi.yank.named[register], deleted.clone(), true);
-                vi.yank.numbered[1..=9].rotate_right(1);
-                copy_to_register(&mut vi.yank.numbered[1], deleted.clone(), true);
-                copy_to_register(&mut vi.yank.numbered[0], deleted, true);
-            }
-            Register::Numbered(r) => {
-                let register = r as usize;
-                copy_to_register(&mut vi.yank.numbered[register], deleted.clone(), false);
-                vi.yank.numbered[1..=9].rotate_right(1);
-                copy_to_register(&mut vi.yank.numbered[1], deleted.clone(), true);
-                copy_to_register(&mut vi.yank.numbered[0], deleted, true);
-            }
-            Register::Clipboard => {
-                if let Some(clip) = q_clipboard(state) {
-                    _ = clip.set_string(deleted.as_ref());
-                }
-                vi.yank.numbered[1..=9].rotate_right(1);
-                copy_to_register(&mut vi.yank.numbered[1], deleted.clone(), true);
-                copy_to_register(&mut vi.yank.numbered[0], deleted, true);
-            }
-            Register::Sink => {}
-            Register::Match | Register::Insert | Register::File | Register::Cmd => {
-                Err(VimError::InvalidCommand)?
-            }
-        }
-
+        yank_deleted(deleted, register, state, vi)?;
         q_delete_range(range, state);
 
         Ok(true)
     } else {
         Ok(false)
     }
+}
+
+fn yank_deleted(
+    deleted: String,
+    register: Register,
+    state: &TextAreaState,
+    vi: &mut VI,
+) -> Result<(), VimError> {
+    match register {
+        Register::Default => {
+            vi.yank.numbered[1..=9].rotate_right(1);
+            copy_to_register(&mut vi.yank.numbered[1], deleted.clone(), false);
+            copy_to_register(&mut vi.yank.numbered[0], deleted, false);
+        }
+        Register::Named(r) => {
+            let register = (u8::try_from(r).expect("u8") - b'a') as usize;
+            copy_to_register(&mut vi.yank.named[register], deleted.clone(), false);
+            vi.yank.numbered[1..=9].rotate_right(1);
+            copy_to_register(&mut vi.yank.numbered[1], deleted.clone(), false);
+            copy_to_register(&mut vi.yank.numbered[0], deleted, false);
+        }
+        Register::Append(r) => {
+            let register = (u8::try_from(r).expect("u8") - b'a') as usize;
+            copy_to_register(&mut vi.yank.named[register], deleted.clone(), false);
+            vi.yank.numbered[1..=9].rotate_right(1);
+            copy_to_register(&mut vi.yank.numbered[1], deleted.clone(), false);
+            copy_to_register(&mut vi.yank.numbered[0], deleted, false);
+        }
+        Register::Numbered(r) => {
+            let register = r as usize;
+            copy_to_register(&mut vi.yank.numbered[register], deleted.clone(), false);
+            vi.yank.numbered[1..=9].rotate_right(1);
+            copy_to_register(&mut vi.yank.numbered[1], deleted.clone(), false);
+            copy_to_register(&mut vi.yank.numbered[0], deleted, false);
+        }
+        Register::Clipboard => {
+            if let Some(clip) = q_clipboard(state) {
+                _ = clip.set_string(deleted.as_ref());
+            }
+            vi.yank.numbered[1..=9].rotate_right(1);
+            copy_to_register(&mut vi.yank.numbered[1], deleted.clone(), false);
+            copy_to_register(&mut vi.yank.numbered[0], deleted, false);
+        }
+        Register::Sink => {}
+        Register::Match | Register::Insert | Register::File | Register::Cmd => {
+            Err(VimError::InvalidCommand)?
+        }
+    }
+
+    Ok(())
 }
 
 fn copy_to_register(register: &mut Vec<String>, str: String, append: bool) {
@@ -375,9 +389,9 @@ pub fn paste_text(
         }
         Register::Numbered(r) => {
             let register = r as usize;
-            let text = mem::take(&mut vi.yank.named[register]);
+            let text = mem::take(&mut vi.yank.numbered[register]);
             let r = paste(&text, mul, cur, opt, state, vi);
-            vi.yank.named[register] = text;
+            vi.yank.numbered[register] = text;
             Ok(r)
         }
         Register::Clipboard => {
@@ -430,7 +444,9 @@ fn paste(
     state: &mut TextAreaState,
     vi: &mut VI,
 ) -> bool {
-    if text.len() > 1 {
+    if text.is_empty() {
+        false
+    } else if text.len() > 1 {
         let cursor = q_cursor(state);
         let len_lines = q_len_lines(state);
 

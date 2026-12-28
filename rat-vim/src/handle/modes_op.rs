@@ -66,10 +66,10 @@ pub fn end_insert(state: &mut TextAreaState, vi: &mut VI) -> Result<bool, VimErr
         Vim::Insert(mul) => {
             repeat_insert(mul.saturating_sub(1), state, vi);
         }
-        Vim::Change(_, Motion::Visual) => {
+        Vim::Change(_, _, Motion::Visual) => {
             end_visual_change(state, vi);
         }
-        Vim::Change(_, _) => {}
+        Vim::Change(_, _, _) => {}
         Vim::Append(mul) => {
             repeat_append(mul.saturating_sub(1), state, vi);
         }

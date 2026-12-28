@@ -267,7 +267,7 @@ fn execute_preliminary_normal(
     Ok(match vim {
         Vim::None => TextOutcome::Unchanged,
 
-        Vim::Change(mul, Motion::SearchForward(s))
+        Vim::Change(mul, _, Motion::SearchForward(s))
         | Vim::Delete(mul, _, Motion::SearchForward(s))
         | Vim::Move(mul, Motion::SearchForward(s))
         | Vim::Yank(mul, _, Motion::SearchForward(s)) => {
@@ -277,7 +277,7 @@ fn execute_preliminary_normal(
                 TextOutcome::Unchanged
             }
         }
-        Vim::Change(mul, Motion::SearchBack(s))
+        Vim::Change(mul, _, Motion::SearchBack(s))
         | Vim::Delete(mul, _, Motion::SearchBack(s))
         | Vim::Move(mul, Motion::SearchBack(s))
         | Vim::Yank(mul, _, Motion::SearchBack(s)) => {
@@ -307,8 +307,8 @@ fn execute_repeat_normal(
             repeat_append_line(*mul, state, vi);
             TextOutcome::TextChanged
         }
-        Vim::Change(mul, m) => {
-            change_text(*mul, m, state, vi)?;
+        Vim::Change(mul, register, m) => {
+            change_text(*mul, *register, m, state, vi)?;
             repeat_insert(1, state, vi);
             TextOutcome::TextChanged
         }
@@ -374,9 +374,9 @@ fn execute_plain_normal(
             begin_insert(state, vi);
             TextOutcome::TextChanged
         }
-        Vim::Change(mul, m) => {
+        Vim::Change(mul, register, m) => {
             end_normal(state, vi);
-            change_text(*mul, m, state, vi)?;
+            change_text(*mul, *register, m, state, vi)?;
             begin_insert(state, vi);
             TextOutcome::TextChanged
         }

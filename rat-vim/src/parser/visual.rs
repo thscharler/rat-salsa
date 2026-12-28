@@ -31,7 +31,7 @@ pub fn parse_visual(
         'o' => Vim::VisualSwapLead.completed(),
         'O' => Vim::VisualSwapDiagonal.completed(),
         'd' => Vim::Delete(1, Register::Default, Motion::Visual).completed(),
-        'c' => Vim::Change(1, Motion::Visual).completed(),
+        'c' => Vim::Change(1, Register::Default, Motion::Visual).completed(),
         'y' => Vim::Yank(1, Register::Default, Motion::Visual).completed(),
         '"' => {
             if token!(cmd)? != '*' {
