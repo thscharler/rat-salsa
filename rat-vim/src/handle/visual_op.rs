@@ -106,10 +106,10 @@ pub fn visual_change(state: &mut TextAreaState, vi: &mut VI) {
 pub fn end_visual_change(state: &mut TextAreaState, vi: &mut VI) -> bool {
     let cursor = q_cursor(state);
 
-    state.styles_in_match(0..state.len_bytes(), STYLE_INSERT, &mut vi.insert.inserts);
+    state.styles_in_match(0..state.len_bytes(), STYLE_INSERT, &mut vi.tmp_style);
 
     q_begin_undo(state);
-    for (r, _) in vi.insert.inserts.drain(..).rev() {
+    for (r, _) in vi.tmp_style.drain(..).rev() {
         let pos = state.byte_pos(r.start);
         q_set_cursor(pos, state);
         q_insert_str(&vi.repeat_insert_text, state);

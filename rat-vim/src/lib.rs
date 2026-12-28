@@ -7,6 +7,7 @@ use rat_widget::text::HasScreenCursor;
 pub(crate) use rat_widget::text::{TextPosition, upos_type};
 use rat_widget::textarea::TextAreaState;
 use std::mem;
+use std::ops::Range;
 use vim_data::*;
 
 pub mod error;
@@ -54,8 +55,6 @@ pub struct VI {
     pub matches: Matches,
     /// text marks
     pub marks: Marks,
-    /// extra insert points
-    pub insert: Insert,
     /// visual selection
     pub visual: Visual,
     /// yank data
@@ -69,7 +68,8 @@ pub struct VI {
 
     /// Vec of temp strings.
     pub tmp: Vec<String>,
-    // todo: tmp-styles
+    /// Vec for styles.
+    pub tmp_style: Vec<(Range<usize>, usize)>,
 }
 
 impl Default for VI {
@@ -85,12 +85,12 @@ impl Default for VI {
             finds: Default::default(),
             matches: Default::default(),
             marks: Default::default(),
-            insert: Default::default(),
             visual: Default::default(),
             yank: Default::default(),
             page: Default::default(),
             scr_cursor: Default::default(),
             tmp: vec![String::with_capacity(32); 4],
+            tmp_style: Default::default(),
         }
     }
 }
@@ -116,7 +116,6 @@ impl VI {
         self.finds.clear();
         self.matches.clear();
         self.marks.clear();
-        self.insert.clear();
         self.visual.clear();
         self.yank.clear();
     }
@@ -369,19 +368,6 @@ pub mod vim_data {
             self.preview = Default::default();
             self.idx = Default::default();
             self.list.clear();
-        }
-    }
-
-    /// Insert data
-    #[derive(Debug, Default)]
-    pub struct Insert {
-        /// todo: replace with general tmp scratch
-        pub inserts: Vec<(Range<usize>, usize)>,
-    }
-
-    impl Insert {
-        pub fn clear(&mut self) {
-            self.inserts.clear();
         }
     }
 
