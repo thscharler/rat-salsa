@@ -1,8 +1,9 @@
 use crate::error::VimError;
+use crate::handle::common_op::yank_vec;
 use crate::handle::core_op::*;
 use crate::handle::motion_op::*;
 use crate::handle::query::*;
-use crate::vim_data::{Mark, Motion, Register, Synchronize, Visual, VisualSelect};
+use crate::vim_data::{Mark, Motion, Register, Synchronize, VisualSelect};
 use crate::{STYLE_INSERT, VI};
 use crate::{STYLE_VISUAL, TextPosition};
 use rat_widget::textarea::TextAreaState;
@@ -50,7 +51,11 @@ pub fn visual_swap_lead(state: &mut TextAreaState, vi: &mut VI) -> bool {
 }
 
 /// Delete the visual selection.
-pub fn visual_delete(state: &mut TextAreaState, vi: &mut VI) -> bool {
+pub fn visual_delete(
+    register: Register,
+    state: &mut TextAreaState,
+    vi: &mut VI,
+) -> Result<bool, VimError> {
     let mut r = false;
     // undo of deleted text would restore these.
     state.remove_style_fully(STYLE_VISUAL);
@@ -72,20 +77,20 @@ pub fn visual_delete(state: &mut TextAreaState, vi: &mut VI) -> bool {
     q_end_undo(state);
 
     deleted.reverse();
+    yank_vec(deleted, register, true, state, vi)?;
 
-    // todo: registers
-    vi.yank.numbered[1..=9].rotate_right(1);
-    vi.yank.numbered[1] = deleted.clone();
-    vi.yank.numbered[0] = deleted;
-
-    r
+    Ok(r)
 }
 
 /// Begin visual change.
 ///
 /// [end_insert](crate::vi::modes_op::end_insert) does the rest.
 /// Most importantly calling [end_visual_change].
-pub fn visual_change(state: &mut TextAreaState, vi: &mut VI) -> bool {
+pub fn visual_change(
+    register: Register,
+    state: &mut TextAreaState,
+    vi: &mut VI,
+) -> Result<bool, VimError> {
     let mut r = false;
     let cursor = vi.visual.anchor;
 
@@ -94,9 +99,12 @@ pub fn visual_change(state: &mut TextAreaState, vi: &mut VI) -> bool {
     // along with the deletion.
     state.remove_style_fully(STYLE_VISUAL);
 
+    let mut deleted = Vec::new();
     q_begin_undo(state);
     for (idx, (bytes, _)) in vi.visual.list.iter().enumerate().rev() {
         let range = state.byte_range(bytes.clone());
+
+        deleted.push(q_range_str(range.clone(), state));
         r |= state.value.remove_str_range(range).expect("valid-range");
         // enpty ranges are discarded. 1 byte ranges should be ok
         // for what we do here. The range is never checked for valid
@@ -107,7 +115,11 @@ pub fn visual_change(state: &mut TextAreaState, vi: &mut VI) -> bool {
     }
     q_end_undo(state);
     r |= q_set_cursor(cursor, state);
-    r
+
+    deleted.reverse();
+    yank_vec(deleted, register, true, state, vi)?;
+
+    Ok(r)
 }
 
 /// Ends a visual change and applies it to the multi selection.
@@ -132,65 +144,22 @@ pub fn end_visual_change(state: &mut TextAreaState, vi: &mut VI) -> bool {
 }
 
 /// Yank the visual selection to some register.
-pub fn visual_yank(register: Register, state: &mut TextAreaState, vi: &mut VI) -> bool {
-    match register {
-        Register::Default => {
-            vi.yank.named[0].clear();
-            visual_copy_to_register(&mut vi.yank.named[0], false, state, &vi.visual);
-        }
-        Register::Named(r) => {
-            let register = (u8::try_from(r).expect("u8") - b'a') as usize;
-            vi.yank.named[register].clear();
-            visual_copy_to_register(&mut vi.yank.named[register], false, state, &vi.visual);
-            if register != 0 {
-                visual_copy_to_register(&mut vi.yank.named[0], false, state, &vi.visual);
-            }
-        }
-        Register::Append(r) => {
-            let register = (u8::try_from(r).expect("u8") - b'a') as usize;
-            visual_copy_to_register(&mut vi.yank.named[register], true, state, &vi.visual);
-            if register != 0 {
-                visual_copy_to_register(&mut vi.yank.named[0], true, state, &vi.visual);
-            }
-        }
-        Register::Numbered(r) => {
-            let register = r as usize;
-            vi.yank.named[register].clear();
-            visual_copy_to_register(&mut vi.yank.named[register], false, state, &vi.visual);
-            if register != 0 {
-                visual_copy_to_register(&mut vi.yank.named[0], false, state, &vi.visual);
-            }
-        }
-        Register::Clipboard => {
-            visual_copy_to_register(&mut vi.yank.named[0], false, state, &vi.visual);
-            let mut text = vi.alloc_tmp();
-            for (r, _) in &vi.visual.list {
-                let r = state.byte_range(r.clone());
-                text.push_str(q_range_str(r, state).as_ref());
-                text.push('\n');
-            }
-            if let Some(clip) = q_clipboard(state) {
-                _ = clip.set_string(text.as_ref());
-            }
-        }
-        Register::Sink | Register::Match | Register::Insert | Register::File | Register::Cmd => {}
-    }
-    true
+pub fn visual_yank(
+    register: Register,
+    state: &mut TextAreaState,
+    vi: &mut VI,
+) -> Result<bool, VimError> {
+    let mut yank = Vec::new();
+    extract_visual_range(&mut yank, state, vi);
+    yank_vec(yank, register, false, state, vi)?;
+    Ok(false)
 }
 
-fn visual_copy_to_register(
-    target: &mut Vec<String>,
-    append: bool,
-    state: &TextAreaState,
-    visual: &Visual,
-) {
-    if !append {
-        target.clear();
-    }
-    for (r, _) in &visual.list {
+fn extract_visual_range(tmp: &mut Vec<String>, state: &mut TextAreaState, vi: &mut VI) {
+    for (r, _) in &vi.visual.list {
         let r = state.byte_range(r.clone());
         let text = q_range_str(r, state);
-        target.push(text);
+        tmp.push(text);
     }
 }
 

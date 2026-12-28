@@ -11,6 +11,13 @@ pub fn parse_visual(cmd: &str, vi: &mut VI) -> Result<Option<(Vim, Completeness)
         _ => {}
     }
 
+    match parse_motion_or_textobject(cmd, vi)? {
+        Some((Vim::Move(mul, motion), c)) => {
+            return Vim::Move(mul, motion).completed_with(c);
+        }
+        Some(..) => Err(ParseResult::Invalid)?,
+        None => {}
+    }
     let (register, mut cmd) = parse_register(cmd)?;
     match token!(cmd)? {
         'o' => {
@@ -30,14 +37,6 @@ pub fn parse_visual(cmd: &str, vi: &mut VI) -> Result<Option<(Vim, Completeness)
         'y' => return Vim::Yank(1, register, Motion::Visual).completed(),
         _ => {}
     };
-
-    match parse_motion_or_textobject(cmd, vi)? {
-        Some((Vim::Move(mul, motion), c)) => {
-            return Vim::Move(mul, motion).completed_with(c);
-        }
-        Some(..) => Err(ParseResult::Invalid)?,
-        None => {}
-    }
 
     Ok(None)
 }

@@ -7,6 +7,7 @@ use crate::parser::Completeness::Completed;
 use crate::parser::{Completeness, Completeness::*, ParseResult, ctrl, parse_visual};
 use crate::sync_styles::*;
 use crate::vim_data::{CommandState, Motion, Register, Vim};
+use log::debug;
 use rat_widget::event::{TextOutcome, ct_event, event_flow};
 use rat_widget::textarea::TextAreaState;
 use ratatui_crossterm::crossterm::event::Event;
@@ -226,7 +227,9 @@ fn parse_and_execute_visual(
 
     vi.set_cmd_unknown(String::default());
 
-    let r = match parse_visual(&cmd_str, vi) {
+    let vvv = parse_visual(&cmd_str, vi);
+    debug!("vvv {:?}", vvv);
+    let r = match vvv {
         Ok(Some((cmd, Preliminary))) => {
             vi.set_cmd_str(cmd_str);
             vi.cmd_parsed = CommandState::Preliminary;
@@ -292,16 +295,16 @@ fn execute_plain_visual(
 ) -> Result<bool, VimError> {
     Ok(match vim {
         Vim::None => false,
-        Vim::Change(..) => {
+        Vim::Change(_, register, Motion::Visual) => {
             let mut r = false;
-            r |= visual_change(state, vi);
+            r |= visual_change(*register, state, vi)?;
             r |= end_visual(state, vi);
             r |= begin_insert(state, vi);
             r
         }
-        Vim::Delete(..) => {
+        Vim::Delete(_, register, Motion::Visual) => {
             let mut r = false;
-            r |= visual_delete(state, vi);
+            r |= visual_delete(*register, state, vi)?;
             r |= end_visual(state, vi);
             r |= begin_normal(state, vi);
             r
@@ -309,9 +312,9 @@ fn execute_plain_visual(
         Vim::Move(mul, m) => visual_move(*mul, m, state, vi)?,
         Vim::VisualSwapDiagonal => visual_swap_diagonal(state, vi),
         Vim::VisualSwapLead => visual_swap_lead(state, vi),
-        Vim::Yank(_, register, _) => {
+        Vim::Yank(_, register, Motion::Visual) => {
             let mut r = false;
-            r |= visual_yank(*register, state, vi);
+            r |= visual_yank(*register, state, vi)?;
             r |= end_visual(state, vi);
             r |= begin_normal(state, vi);
             r

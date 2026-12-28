@@ -1,4 +1,3 @@
-use log::debug;
 use std::cmp::min;
 
 #[inline(always)]
@@ -9,9 +8,7 @@ pub fn ch_next(text: &str) -> Option<(char, &'_ str)> {
     }
     let mut idx = 0;
     for i in 1..=min(4, len) {
-        debug!("test {}", i);
         if text.is_char_boundary(i) {
-            debug!("boundary");
             idx = i;
             break;
         }
