@@ -1180,6 +1180,13 @@ fn remap_glyph(
         return;
     }
 
+    if "\x7F" == glyph.glyph.as_ref() {
+        glyph.line_break = false;
+        glyph.screen_width = 1;
+        glyph.glyph = Cow::Borrowed(if show_ctrl { "\u{2421}" } else { "\u{FFFD}" });
+        return;
+    }
+
     glyph.line_break = false;
     glyph.screen_width = unicode_display_width::width(&glyph.glyph) as upos_type;
 }
