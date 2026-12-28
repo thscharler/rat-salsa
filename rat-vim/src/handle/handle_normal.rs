@@ -10,7 +10,7 @@ use crate::handle::search_op::*;
 use crate::parser::{Completeness, Completeness::*, ParseResult, ctrl, parse_normal};
 use crate::sync_styles::*;
 use crate::vim_data::{
-    BlockCursor, CommandState, History, Motion, PasteOpt, Register, Scrolling, VSelect, Vim,
+    CommandState, History, Motion, PasteOpt, PastePos, Register, Scrolling, Vim, VisualSelect,
 };
 use rat_widget::event::{TextOutcome, ct_event, event_flow};
 use rat_widget::textarea::TextAreaState;
@@ -71,12 +71,7 @@ fn handle_normal_navigation(
     match event {
         ct_event!(key press CONTROL-'v') => event_flow!({
             execute_normal(
-                Vim::Paste(
-                    1,
-                    Register::Clipboard,
-                    BlockCursor::BeforeChar,
-                    PasteOpt::None,
-                ),
+                Vim::Paste(1, Register::Clipboard, PastePos::BeforeChar, PasteOpt::None),
                 Completed,
                 state,
                 vi,
@@ -122,42 +117,42 @@ fn handle_normal_navigation(
 
         ct_event!(keycode press SHIFT-Left) => event_flow!({
             end_normal(state, vi);
-            begin_visual(VSelect::Range, state, vi);
+            begin_visual(VisualSelect::Chars, state, vi);
             execute_visual(Vim::Move(1, Motion::Left), Completed, state, vi)?
         }),
         ct_event!(keycode press SHIFT-Right) => event_flow!({
             end_normal(state, vi);
-            begin_visual(VSelect::Range, state, vi);
+            begin_visual(VisualSelect::Chars, state, vi);
             execute_visual(Vim::Move(1, Motion::Right), Completed, state, vi)?
         }),
         ct_event!(keycode press SHIFT-Up) => event_flow!({
             end_normal(state, vi);
-            begin_visual(VSelect::Range, state, vi);
+            begin_visual(VisualSelect::Chars, state, vi);
             execute_visual(Vim::Move(1, Motion::Up), Completed, state, vi)?
         }),
         ct_event!(keycode press SHIFT-Down) => event_flow!({
             end_normal(state, vi);
-            begin_visual(VSelect::Range, state, vi);
+            begin_visual(VisualSelect::Chars, state, vi);
             execute_visual(Vim::Move(1, Motion::Down), Completed, state, vi)?
         }),
         ct_event!(keycode press SHIFT-PageUp) => event_flow!({
             end_normal(state, vi);
-            begin_visual(VSelect::Range, state, vi);
+            begin_visual(VisualSelect::Chars, state, vi);
             execute_visual(Vim::Move(0, Motion::HalfPageUp), Completed, state, vi)?
         }),
         ct_event!(keycode press SHIFT-PageDown) => event_flow!({
             end_normal(state, vi);
-            begin_visual(VSelect::Range, state, vi);
+            begin_visual(VisualSelect::Chars, state, vi);
             execute_visual(Vim::Move(0, Motion::HalfPageDown), Completed, state, vi)?
         }),
         ct_event!(keycode press SHIFT-Home) => event_flow!({
             end_normal(state, vi);
-            begin_visual(VSelect::Range, state, vi);
+            begin_visual(VisualSelect::Chars, state, vi);
             execute_visual(Vim::Move(1, Motion::StartOfLineText), Completed, state, vi)?
         }),
         ct_event!(keycode press SHIFT-End) => event_flow!({
             end_normal(state, vi);
-            begin_visual(VSelect::Range, state, vi);
+            begin_visual(VisualSelect::Chars, state, vi);
             execute_visual(Vim::Move(1, Motion::EndOfLineText), Completed, state, vi)?
         }),
         _ => {}

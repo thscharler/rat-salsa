@@ -52,7 +52,7 @@ pub fn q_set_mark(mark: Mark, pos: TextPosition, vi: &mut VI) {
             vi.marks.jump_idx = vi.marks.jump.len();
         }
     };
-    vi.marks.sync = SyncRanges::ToTextArea;
+    vi.marks.sync = Synchronize::ToTextArea;
 }
 
 /// Changes the current find index forward.
@@ -109,7 +109,7 @@ pub fn q_find(finds: &mut Finds, term: char, dir: Direction, find: Find, state: 
         finds.dir = dir;
         finds.idx = None;
         finds.list.clear();
-        finds.sync = SyncRanges::ToTextArea;
+        finds.sync = Synchronize::ToTextArea;
 
         let cursor = q_cursor(state);
         let start = TextPosition::new(0, cursor.y);
@@ -149,19 +149,19 @@ pub fn q_search(
     if term.is_empty() {
         matches.term = Some(term.to_string());
         matches.dir = dir;
-        matches.tmp = tmp;
+        matches.preview = tmp;
         matches.idx = None;
         matches.list.clear();
-        matches.sync = SyncRanges::ToTextArea;
+        matches.sync = Synchronize::ToTextArea;
     } else if let Some(v) = &matches.term
         && v.as_str() != term
     {
         matches.term = Some(term.to_string());
         matches.dir = dir;
-        matches.tmp = tmp;
+        matches.preview = tmp;
         matches.idx = None;
         matches.list.clear();
-        matches.sync = SyncRanges::ToTextArea;
+        matches.sync = Synchronize::ToTextArea;
 
         if let Ok(re) = Regex::new(matches.term.as_ref().expect("term")) {
             let cursor = RopeyCursor::new(state.value.text().rope().byte_slice(..));
@@ -173,7 +173,7 @@ pub fn q_search(
         }
     } else {
         matches.dir = dir;
-        matches.tmp = tmp;
+        matches.preview = tmp;
         matches.idx = None;
     }
     Ok(())

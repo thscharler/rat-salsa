@@ -7,6 +7,7 @@ use rat_widget::text::HasScreenCursor;
 pub(crate) use rat_widget::text::{TextPosition, upos_type};
 use rat_widget::textarea::TextAreaState;
 use std::mem;
+use vim_data::*;
 
 pub mod error;
 mod handle;
@@ -31,34 +32,34 @@ pub const STYLE_INSERT: usize = 0x1_0000_0102;
 #[derive(Debug)]
 pub struct VI {
     /// VI  mode
-    pub mode: vim_data::Mode,
+    pub mode: Mode,
 
     /// Current command as a string.
     pub cmd_str: String,
     /// Result of the last cmd_str parse, just info.
-    pub cmd_parsed: vim_data::CommandState,
+    pub cmd_parsed: CommandState,
     /// If cmd_parsed is Unknown this will hold the cmd_str.
     pub cmd_unknown: String,
     /// Last executed command. Not used for repeat, just info.
-    pub cmd_executed: vim_data::Vim,
+    pub cmd_executed: Vim,
 
     /// Last repeatable command.
-    pub repeat_cmd: vim_data::Vim,
+    pub repeat_cmd: Vim,
     /// Text inserted with the last insert.
     pub repeat_insert_text: String,
 
     /// f and t matches
-    pub finds: vim_data::Finds,
+    pub finds: Finds,
     /// / matches
-    pub matches: vim_data::Matches,
+    pub matches: Matches,
     /// text marks
-    pub marks: vim_data::Marks,
+    pub marks: Marks,
     /// extra insert points
-    pub insert: vim_data::Insert,
+    pub insert: Insert,
     /// visual selection
-    pub visual: vim_data::Visual,
+    pub visual: Visual,
     /// yank data
-    pub yank: vim_data::Yank,
+    pub yank: Yank,
 
     /// page-len for ctrl-d/u
     pub page: (u32, u32),
@@ -68,6 +69,7 @@ pub struct VI {
 
     /// Vec of temp strings.
     pub tmp: Vec<String>,
+    // todo: tmp-styles
 }
 
 impl Default for VI {
@@ -94,6 +96,8 @@ impl Default for VI {
 }
 
 impl HasScreenCursor for VI {
+    /// The vi-status line can show the cursor during cmd
+    /// edits.
     fn screen_cursor(&self) -> Option<(u16, u16)> {
         self.scr_cursor
     }
@@ -102,12 +106,12 @@ impl HasScreenCursor for VI {
 impl VI {
     /// Clear.
     pub fn clear(&mut self) {
-        self.mode = vim_data::Mode::Normal;
+        self.mode = Mode::Normal;
         self.cmd_str.clear();
         self.cmd_unknown.clear();
-        self.cmd_parsed = vim_data::CommandState::None;
-        self.cmd_executed = vim_data::Vim::None;
-        self.repeat_cmd = vim_data::Vim::None;
+        self.cmd_parsed = CommandState::None;
+        self.cmd_executed = Vim::None;
+        self.repeat_cmd = Vim::None;
         self.repeat_insert_text.clear();
         self.finds.clear();
         self.matches.clear();
@@ -132,24 +136,24 @@ impl VI {
     /// Execute a Vim command.
     pub fn execute(
         &mut self,
-        cmd: vim_data::Vim,
+        cmd: Vim,
         state: &mut TextAreaState,
     ) -> Result<TextOutcome, VimError> {
         use crate::parser::Completeness::Completed;
         match self.mode {
-            vim_data::Mode::Normal => execute_normal(cmd, Completed, state, self),
-            vim_data::Mode::Insert => execute_insert(cmd, state, self),
-            vim_data::Mode::Visual => execute_visual(cmd, Completed, state, self),
+            Mode::Normal => execute_normal(cmd, Completed, state, self),
+            Mode::Insert => execute_insert(cmd, state, self),
+            Mode::Visual => execute_visual(cmd, Completed, state, self),
         }
     }
 
     /// After updating the text in the TextArea, you may want
     /// to sync VI state to visual ranges in the TextArea.
     pub fn sync(&mut self, state: &mut TextAreaState) {
-        self.finds.sync = vim_data::SyncRanges::ToTextArea;
-        self.matches.sync = vim_data::SyncRanges::ToTextArea;
-        self.marks.sync = vim_data::SyncRanges::ToTextArea;
-        self.visual.sync = vim_data::SyncRanges::ToTextArea;
+        self.finds.sync = Synchronize::ToTextArea;
+        self.matches.sync = Synchronize::ToTextArea;
+        self.marks.sync = Synchronize::ToTextArea;
+        self.visual.sync = Synchronize::ToTextArea;
         sync_styles::sync_styles(state, self);
     }
 }
@@ -157,31 +161,29 @@ impl VI {
 impl VI {
     /// Set the last executed Vim cmd.
     #[inline]
-    pub(crate) fn set_last_exec(&mut self, new: vim_data::Vim) {
-        let cmd = std::mem::replace(&mut self.cmd_executed, new);
+    pub(crate) fn set_last_exec(&mut self, new: Vim) {
+        let cmd = mem::replace(&mut self.cmd_executed, new);
         self.free_cmd_vim(cmd);
     }
 
     /// Set an unknown cmd_str.
     #[inline]
     pub(crate) fn set_cmd_unknown(&mut self, new: String) {
-        let cmd = std::mem::replace(&mut self.cmd_unknown, new);
+        let cmd = mem::replace(&mut self.cmd_unknown, new);
         self.free_tmp(cmd);
     }
-}
 
-impl VI {
     /// Move out the current cmd, either set_cmd() or reclaim_cmd() after use.
     #[inline]
     pub(crate) fn take_cmd_str(&mut self) -> String {
         let tmp_str = self.alloc_tmp();
-        std::mem::replace(&mut self.cmd_str, tmp_str)
+        mem::replace(&mut self.cmd_str, tmp_str)
     }
 
     /// Set as active cmd, can be edited.
     #[inline]
     pub(crate) fn set_cmd_str(&mut self, cmd: String) {
-        let tmp_str = std::mem::replace(&mut self.cmd_str, cmd);
+        let tmp_str = mem::replace(&mut self.cmd_str, cmd);
         self.free_tmp(tmp_str);
     }
 
@@ -192,27 +194,13 @@ impl VI {
     }
 
     #[inline]
-    pub(crate) fn free_cmd_vim(&mut self, cmd: vim_data::Vim) {
+    pub(crate) fn free_cmd_vim(&mut self, cmd: Vim) {
         match cmd {
-            vim_data::Vim::String(s)
-            | vim_data::Vim::Change(
-                _,
-                vim_data::Motion::SearchForward(s) | vim_data::Motion::SearchBack(s),
-            )
-            | vim_data::Vim::Delete(
-                _,
-                _,
-                vim_data::Motion::SearchForward(s) | vim_data::Motion::SearchBack(s),
-            )
-            | vim_data::Vim::Move(
-                _,
-                vim_data::Motion::SearchForward(s) | vim_data::Motion::SearchBack(s),
-            )
-            | vim_data::Vim::Yank(
-                _,
-                _,
-                vim_data::Motion::SearchForward(s) | vim_data::Motion::SearchBack(s),
-            ) => {
+            Vim::String(s)
+            | Vim::Change(_, Motion::SearchForward(s) | Motion::SearchBack(s))
+            | Vim::Delete(_, _, Motion::SearchForward(s) | Motion::SearchBack(s))
+            | Vim::Move(_, Motion::SearchForward(s) | Motion::SearchBack(s))
+            | Vim::Yank(_, _, Motion::SearchForward(s) | Motion::SearchBack(s)) => {
                 self.free_tmp(s);
             }
             _ => {}
@@ -246,229 +234,6 @@ pub mod vim_data {
     use rat_widget::text::{TextPosition, upos_type};
     use std::ops::Range;
 
-    /// Data for `f` and `t`.
-    #[derive(Debug)]
-    pub struct Finds {
-        /// Find or Till
-        pub find: Find,
-        /// Search term.
-        pub term: Option<char>,
-        /// Valid for this row.
-        pub row: upos_type,
-        /// Search direction.
-        pub dir: Direction,
-        /// Last selected idx.
-        pub idx: Option<usize>,
-        /// List of matching char-ranges
-        pub list: Vec<(Range<usize>, usize)>,
-        /// Sync
-        pub sync: SyncRanges,
-    }
-
-    impl Default for Finds {
-        fn default() -> Self {
-            Self {
-                find: Default::default(),
-                term: Default::default(),
-                row: Default::default(),
-                dir: Default::default(),
-                idx: Default::default(),
-                list: Vec::with_capacity(8),
-                sync: Default::default(),
-            }
-        }
-    }
-
-    impl Finds {
-        pub(crate) fn clear(&mut self) {
-            self.sync = SyncRanges::ToTextArea;
-            self.find = Default::default();
-            self.term = Default::default();
-            self.row = Default::default();
-            self.dir = Default::default();
-            self.idx = Default::default();
-            self.list.clear();
-        }
-    }
-
-    /// Search matches
-    #[derive(Debug)]
-    pub struct Matches {
-        /// Search term
-        pub term: Option<String>,
-        /// Direction
-        pub dir: Direction,
-        /// Temporary search. Search occurs with each character input.
-        /// Unless confirmed with Enter it is temporary.
-        pub tmp: bool,
-        /// Last selected idx.
-        pub idx: Option<usize>,
-        /// List of matching text ranges.
-        pub list: Vec<(Range<usize>, usize)>,
-        /// Sync
-        pub sync: SyncRanges,
-    }
-
-    impl Default for Matches {
-        fn default() -> Self {
-            Self {
-                term: Default::default(),
-                dir: Default::default(),
-                tmp: Default::default(),
-                idx: Default::default(),
-                list: Vec::with_capacity(8),
-                sync: Default::default(),
-            }
-        }
-    }
-
-    impl Matches {
-        pub(crate) fn clear(&mut self) {
-            self.sync = SyncRanges::ToTextArea;
-            self.term = Default::default();
-            self.dir = Default::default();
-            self.tmp = Default::default();
-            self.idx = Default::default();
-            self.list.clear();
-        }
-    }
-
-    /// Insert data
-    #[derive(Debug, Default)]
-    pub struct Insert {
-        /// Extra insertion points. Only used temporarily.
-        pub inserts: Vec<(Range<usize>, usize)>,
-    }
-
-    impl Insert {
-        pub fn clear(&mut self) {
-            self.inserts.clear();
-        }
-    }
-
-    /// Visual selection
-    #[derive(Debug)]
-    pub struct Visual {
-        /// regular or block selection
-        pub mode: VSelect,
-        /// mouse drag start position
-        pub drag_start: Option<TextPosition>,
-        /// start position
-        pub anchor: TextPosition,
-        /// end position
-        pub lead: TextPosition,
-        /// list of affected ranges
-        pub list: Vec<(Range<usize>, usize)>,
-        /// sync
-        pub sync: SyncRanges,
-    }
-
-    impl Default for Visual {
-        fn default() -> Self {
-            Self {
-                mode: Default::default(),
-                drag_start: Default::default(),
-                anchor: Default::default(),
-                lead: Default::default(),
-                list: Vec::with_capacity(128),
-                sync: Default::default(),
-            }
-        }
-    }
-
-    impl Visual {
-        pub(crate) fn clear(&mut self) {
-            self.sync = SyncRanges::ToTextArea;
-            self.drag_start = Default::default();
-            self.mode = Default::default();
-            self.anchor = Default::default();
-            self.lead = Default::default();
-            self.list.clear();
-        }
-    }
-
-    /// Yank data.
-    ///
-    /// The Vec's only contain more than one string
-    /// if the origin was a visual block. The strings can include
-    /// line-breaks.
-    #[derive(Debug, Default)]
-    pub struct Yank {
-        pub file: String,
-        pub named: [Vec<String>; 26],
-        pub numbered: [Vec<String>; 10],
-    }
-
-    impl Yank {
-        pub fn clear(&mut self) {
-            for v in &mut self.named {
-                for vv in v {
-                    vv.clear();
-                }
-            }
-            for v in &mut self.numbered {
-                for vv in v {
-                    vv.clear();
-                }
-            }
-        }
-    }
-
-    /// Mark_ data
-    #[derive(Debug)]
-    pub struct Marks {
-        /// a-z marks
-        pub list: [Option<TextPosition>; 26],
-
-        /// last insert position
-        pub insert: Option<TextPosition>,
-        /// last visual selection
-        pub visual_anchor: Option<TextPosition>,
-        /// last visual selection
-        pub visual_lead: Option<TextPosition>,
-        /// last change
-        pub change: Vec<(TextPosition, TextPosition)>,
-        pub change_idx: usize,
-        /// last jump
-        pub jump: Vec<TextPosition>,
-        pub jump_idx: usize,
-
-        /// sync
-        pub sync: SyncRanges, //todo: not function yet
-    }
-
-    impl Marks {
-        pub fn clear(&mut self) {
-            for v in &mut self.list {
-                *v = None;
-            }
-            self.insert = None;
-            self.visual_anchor = None;
-            self.visual_lead = None;
-            self.change.clear();
-            self.change_idx = 0;
-            self.jump.clear();
-            self.jump_idx = 0;
-            self.sync = SyncRanges::ToTextArea;
-        }
-    }
-
-    impl Default for Marks {
-        fn default() -> Self {
-            Self {
-                list: Default::default(),
-                insert: Default::default(),
-                visual_anchor: Default::default(),
-                visual_lead: Default::default(),
-                change: Vec::with_capacity(16),
-                change_idx: Default::default(),
-                jump: Vec::with_capacity(32),
-                jump_idx: Default::default(),
-                sync: Default::default(),
-            }
-        }
-    }
-
     /// Vi command.
     ///
     /// * The u32 is a multiplier for the command.
@@ -490,14 +255,14 @@ pub mod vim_data {
         JoinLines(u32),
         Mark(Mark),
         Move(u32, Motion),
-        Paste(u32, Register, BlockCursor, PasteOpt),
+        Paste(u32, Register, PastePos, PasteOpt),
         PrependLine(u32),
         Redo(u32),
         Repeat(u32),
         Replace(u32, char),
         Scroll(u32, Scrolling),
         Undo(u32),
-        Visual(VSelect),
+        Visual(VisualSelect),
         VisualSwapDiagonal,
         VisualSwapLead,
         Yank(u32, Register, Motion),
@@ -517,6 +282,235 @@ pub mod vim_data {
         #[inline(always)]
         pub(crate) fn completed_with(self, completeness: Completeness) -> ParseResult<Vim> {
             ParseResult::Break(self, completeness)
+        }
+    }
+
+    /// Data for `f` and `t`.
+    #[derive(Debug)]
+    pub struct Finds {
+        /// Find or Till
+        pub find: Find,
+        /// Search term.
+        pub term: Option<char>,
+        /// Valid for this row.
+        pub row: upos_type,
+        /// Search direction.
+        pub dir: Direction,
+        /// Last selected idx.
+        pub idx: Option<usize>,
+        /// List of matching char-ranges
+        pub list: Vec<(Range<usize>, usize)>,
+        /// Sync textarea.
+        pub sync: Synchronize,
+    }
+
+    impl Default for Finds {
+        fn default() -> Self {
+            Self {
+                find: Default::default(),
+                term: Default::default(),
+                row: Default::default(),
+                dir: Default::default(),
+                idx: Default::default(),
+                list: Vec::with_capacity(8),
+                sync: Default::default(),
+            }
+        }
+    }
+
+    impl Finds {
+        pub fn clear(&mut self) {
+            self.sync = Synchronize::ToTextArea;
+            self.find = Default::default();
+            self.term = Default::default();
+            self.row = Default::default();
+            self.dir = Default::default();
+            self.idx = Default::default();
+            self.list.clear();
+        }
+    }
+
+    /// Search matches
+    #[derive(Debug)]
+    pub struct Matches {
+        /// Search term
+        pub term: Option<String>,
+        /// Direction
+        pub dir: Direction,
+        /// Search occurs with each character input.
+        /// Unless confirmed with Enter it is a preview.
+        pub preview: bool,
+        /// Last selected idx.
+        pub idx: Option<usize>,
+        /// List of matching text ranges.
+        pub list: Vec<(Range<usize>, usize)>,
+        /// Sync
+        pub sync: Synchronize,
+    }
+
+    impl Default for Matches {
+        fn default() -> Self {
+            Self {
+                term: Default::default(),
+                dir: Default::default(),
+                preview: Default::default(),
+                idx: Default::default(),
+                list: Vec::with_capacity(8),
+                sync: Default::default(),
+            }
+        }
+    }
+
+    impl Matches {
+        pub fn clear(&mut self) {
+            self.sync = Synchronize::ToTextArea;
+            self.term = Default::default();
+            self.dir = Default::default();
+            self.preview = Default::default();
+            self.idx = Default::default();
+            self.list.clear();
+        }
+    }
+
+    /// Insert data
+    #[derive(Debug, Default)]
+    pub struct Insert {
+        /// todo: replace with general tmp scratch
+        pub inserts: Vec<(Range<usize>, usize)>,
+    }
+
+    impl Insert {
+        pub fn clear(&mut self) {
+            self.inserts.clear();
+        }
+    }
+
+    /// Visual selection
+    #[derive(Debug)]
+    pub struct Visual {
+        /// regular or block selection
+        pub mode: VisualSelect,
+        /// mouse drag start position
+        pub drag_start: Option<TextPosition>,
+        /// start position
+        pub anchor: TextPosition,
+        /// end position
+        pub lead: TextPosition,
+        /// List of ranges that match anchor/lead.
+        /// Built according to visual selection mode.
+        pub list: Vec<(Range<usize>, usize)>,
+        /// sync textarea.
+        pub sync: Synchronize,
+    }
+
+    impl Default for Visual {
+        fn default() -> Self {
+            Self {
+                mode: Default::default(),
+                drag_start: Default::default(),
+                anchor: Default::default(),
+                lead: Default::default(),
+                list: Vec::with_capacity(128),
+                sync: Default::default(),
+            }
+        }
+    }
+
+    impl Visual {
+        pub fn clear(&mut self) {
+            self.sync = Synchronize::ToTextArea;
+            self.drag_start = Default::default();
+            self.mode = Default::default();
+            self.anchor = Default::default();
+            self.lead = Default::default();
+            self.list.clear();
+        }
+    }
+
+    /// Yank data.
+    ///
+    /// The Vec's only contain more than one string
+    /// if the origin was a visual block. The strings can include
+    /// line-breaks.
+    #[derive(Debug, Default)]
+    pub struct Yank {
+        // todo: add default register.
+        /// Named register.
+        pub named: [Vec<String>; 26],
+        /// Numbered Yank/Delete registers.
+        /// 0 is the last yank.
+        /// 1 to 9 are the last deletes.
+        pub numbered: [Vec<String>; 10],
+        /// Current file-name.
+        pub file: String,
+        // note: no small deletes, just deletes.
+    }
+
+    impl Yank {
+        pub fn clear(&mut self) {
+            for v in &mut self.named {
+                v.clear();
+            }
+            for v in &mut self.numbered {
+                v.clear();
+            }
+        }
+    }
+
+    /// Mark_ data
+    #[derive(Debug)]
+    pub struct Marks {
+        /// a-z marks
+        pub list: [Option<TextPosition>; 26],
+
+        /// last insert position
+        pub insert: Option<TextPosition>,
+        /// todo: remove here, replace with last_anchor in visual
+        pub visual_anchor: Option<TextPosition>,
+        /// todo: remove here, replace with last_lead in visual
+        pub visual_lead: Option<TextPosition>,
+        /// last change
+        pub change: Vec<(TextPosition, TextPosition)>,
+        /// index into changes. todo: make Option<usize>
+        pub change_idx: usize,
+        /// last jump
+        pub jump: Vec<TextPosition>,
+        /// index into jumps. todo: make Option<usize>
+        pub jump_idx: usize,
+
+        /// sync
+        pub sync: Synchronize, //todo: not working yet
+    }
+
+    impl Marks {
+        pub fn clear(&mut self) {
+            for v in &mut self.list {
+                *v = None;
+            }
+            self.insert = None;
+            self.visual_anchor = None;
+            self.visual_lead = None;
+            self.change.clear();
+            self.change_idx = 0;
+            self.jump.clear();
+            self.jump_idx = 0;
+            self.sync = Synchronize::ToTextArea;
+        }
+    }
+
+    impl Default for Marks {
+        fn default() -> Self {
+            Self {
+                list: Default::default(),
+                insert: Default::default(),
+                visual_anchor: Default::default(),
+                visual_lead: Default::default(),
+                change: Vec::with_capacity(16),
+                change_idx: Default::default(),
+                jump: Vec::with_capacity(32),
+                jump_idx: Default::default(),
+                sync: Default::default(),
+            }
         }
     }
 
@@ -606,13 +600,16 @@ pub mod vim_data {
     /// Mark qualifier
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum MarkOpt {
+        /// Marks a line.
         Line,
+        /// Marks an exact position.
         Position,
     }
 
     /// Text object modifier
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum TxtObj {
+        // todo: doc
         A,
         I,
     }
@@ -620,45 +617,58 @@ pub mod vim_data {
     /// Jump history.
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum History {
+        /// Previous jump position.
         PrevJump,
+        /// Next jump position.
         NextJump,
+        /// Previous change position.
         PrevChange,
+        /// Next change position.
         NextChange,
     }
 
-    /// Marks
+    /// Marks.
     #[derive(Debug, PartialEq, Eq, Clone, Copy)]
     pub enum Mark {
+        /// Named mark.
         Char(char),
+        /// Last insert pos.
         Insert,
+        /// Last visual anchor.
         VisualAnchor,
+        /// Last visual lead.
         VisualLead,
+        /// Last change start.
         ChangeStart,
+        /// Last change end.
         ChangeEnd,
+        /// Last jump.
         Jump,
     }
 
-    /// Options for Paste.
-    #[derive(Debug, Default, PartialEq, Eq, Clone, Copy)]
-    pub enum PasteOpt {
-        #[default]
-        None,
-        Indent,
-        CursorAtEnd,
-    }
-
-    /// Register for Yank.
+    /// Register for Yank (and Delete).
     #[derive(Debug, PartialEq, Eq, Clone, Copy)]
     pub enum Register {
+        /// Yank to nowhere
         Sink,
+        // todo: add default register
+        /// a-z
         Named(char),
+        /// a-z, but append text.
         Append(char),
+        /// 0-9. used as Yank/Delete history.
         Numbered(u8),
+        // todo: use for small deletes
         Delete,
+        /// use clipboard
         Clipboard,
+        /// last match. read-only.
         Match,
+        /// last insert text. read-only.
         Insert,
+        /// filename. read-only
         File,
+        /// last cmd. read-only
         Cmd,
     }
 
@@ -671,30 +681,52 @@ pub mod vim_data {
     /// VI mode.
     #[derive(Default, Debug, PartialEq, Eq, Clone, Copy)]
     pub enum Mode {
+        /// Normal, command mode.
         #[default]
         Normal,
+        /// Insert mode.
         Insert,
+        /// Visual select mode.
         Visual,
     }
 
-    /// Status of the last parsed command.
+    /// Status of the last parse.
     #[derive(Debug, Default, PartialEq, Eq, Clone, Copy)]
     pub enum CommandState {
         #[default]
         None,
+        /// Command has been executed, `cmd_str` is cleared.
         Execute,
         /// Command has been partially executed, `cmd_str` is
         /// still active. Used for preview of '/' search results
         /// while still editing the search term.
         Preliminary,
+        /// Command parsed and there is a prefix match, but is
+        /// still incomplete.
         Incomplete,
+        /// Command parsed and is unknown.
         Unknown,
     }
 
-    /// Block-cursor modality.
+    /// Options for Paste.
     #[derive(Debug, Default, PartialEq, Eq, Clone, Copy)]
-    pub enum BlockCursor {
+    pub enum PasteOpt {
+        #[default]
+        None,
+        /// Auto-indent the paste.
+        Indent,
+        /// Put the cursor at the end of the paste.
+        CursorAtEnd,
+    }
+
+    /// Where to paste things.
+    #[derive(Debug, Default, PartialEq, Eq, Clone, Copy)]
+    pub enum PastePos {
+        /// Paste before the character at the block-cursor.
+        /// Paste at the caret position.
         BeforeChar,
+        /// Paste after the character at the block-cursor.
+        /// Paste at the next caret position, after the char to the right.
         #[default]
         AfterChar,
     }
@@ -702,22 +734,31 @@ pub mod vim_data {
     /// Find mode.
     #[derive(Debug, Default, PartialEq, Eq, Clone, Copy)]
     pub enum Find {
+        /// Not active.
         #[default]
         None,
+        /// Find
         Find,
+        /// Till
         Till,
     }
+
     /// Search direction.
     #[derive(Debug, Default, PartialEq, Eq, Clone, Copy)]
     pub enum Direction {
         #[default]
+        /// Search forward.
         Forward,
+        /// Search backward.
         Backward,
     }
 
     impl Direction {
-        /// Multiplies two directions.
-        #[allow(clippy::should_implement_trait)]
+        /// You can combine a forward search with a backward move
+        /// in the search results, or go backwards through a backward search.
+        ///
+        /// As the results of a search and find are always stored by
+        /// ascending text-position this gives you the fundamental direction.
         pub fn mul(self, d: Direction) -> Direction {
             match (self, d) {
                 (Direction::Forward, Direction::Forward) => Direction::Forward,
@@ -730,20 +771,28 @@ pub mod vim_data {
 
     /// Visual selection
     #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
-    pub enum VSelect {
+    pub enum VisualSelect {
+        /// Visual selection not active.
         #[default]
         None,
-        Range,
+        /// Characterwise ranges.
+        Chars,
+        /// Always select full lines.
         Lines,
+        /// Select a rectangular block.
         Block,
     }
 
     /// Flag to sync any ranges with TextArea styles.
     #[derive(Debug, Default, PartialEq, Eq, Clone, Copy)]
-    pub enum SyncRanges {
+    pub enum Synchronize {
         #[default]
         None,
+        /// Copy text-ranges for find, match and visual selection
+        /// to the TextAreaState.
         ToTextArea,
+        /// Copy text-ranges for find, match and visual selection
+        /// back from the TextAreaState.
         FromTextArea,
     }
 }

@@ -62,12 +62,7 @@ fn handle_insert_navigation(
     match event {
         ct_event!(key press CONTROL-'v') => event_flow!({
             execute_insert(
-                Vim::Paste(
-                    1,
-                    Register::Clipboard,
-                    BlockCursor::BeforeChar,
-                    PasteOpt::None,
-                ),
+                Vim::Paste(1, Register::Clipboard, PastePos::BeforeChar, PasteOpt::None),
                 state,
                 vi,
             )?
@@ -110,42 +105,42 @@ fn handle_insert_navigation(
 
         ct_event!(keycode press SHIFT-Left) => event_flow!({
             end_insert(state, vi)?;
-            begin_visual(VSelect::Range, state, vi);
+            begin_visual(VisualSelect::Chars, state, vi);
             execute_visual(Vim::Move(1, Motion::Left), Completed, state, vi)?
         }),
         ct_event!(keycode press SHIFT-Right) => event_flow!({
             end_insert(state, vi)?;
-            begin_visual(VSelect::Range, state, vi);
+            begin_visual(VisualSelect::Chars, state, vi);
             execute_visual(Vim::Move(1, Motion::Right), Completed, state, vi)?
         }),
         ct_event!(keycode press SHIFT-Up) => event_flow!({
             end_insert(state, vi)?;
-            begin_visual(VSelect::Range, state, vi);
+            begin_visual(VisualSelect::Chars, state, vi);
             execute_visual(Vim::Move(1, Motion::Up), Completed, state, vi)?
         }),
         ct_event!(keycode press SHIFT-Down) => event_flow!({
             end_insert(state, vi)?;
-            begin_visual(VSelect::Range, state, vi);
+            begin_visual(VisualSelect::Chars, state, vi);
             execute_visual(Vim::Move(1, Motion::Down), Completed, state, vi)?
         }),
         ct_event!(keycode press SHIFT-PageUp) => event_flow!({
             end_insert(state, vi)?;
-            begin_visual(VSelect::Range, state, vi);
+            begin_visual(VisualSelect::Chars, state, vi);
             execute_visual(Vim::Move(0, Motion::HalfPageUp), Completed, state, vi)?
         }),
         ct_event!(keycode press SHIFT-PageDown) => event_flow!({
             end_insert(state, vi)?;
-            begin_visual(VSelect::Range, state, vi);
+            begin_visual(VisualSelect::Chars, state, vi);
             execute_visual(Vim::Move(0, Motion::HalfPageDown), Completed, state, vi)?
         }),
         ct_event!(keycode press SHIFT-Home) => event_flow!({
             end_insert(state, vi)?;
-            begin_visual(VSelect::Range, state, vi);
+            begin_visual(VisualSelect::Chars, state, vi);
             execute_visual(Vim::Move(1, Motion::StartOfLineText), Completed, state, vi)?
         }),
         ct_event!(keycode press SHIFT-End) => event_flow!({
             end_insert(state, vi)?;
-            begin_visual(VSelect::Range, state, vi);
+            begin_visual(VisualSelect::Chars, state, vi);
             execute_visual(Vim::Move(1, Motion::EndOfLineText), Completed, state, vi)?
         }),
         _ => {}

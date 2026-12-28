@@ -2,7 +2,7 @@ use crate::error::VimError;
 use crate::handle::core_op::*;
 use crate::handle::motion_op::*;
 use crate::handle::query::*;
-use crate::vim_data::{Mark, Motion, Register, SyncRanges, VSelect};
+use crate::vim_data::{Mark, Motion, Register, Synchronize, VisualSelect};
 use crate::{STYLE_INSERT, VI};
 use crate::{STYLE_VISUAL, TextPosition};
 use rat_widget::textarea::TextAreaState;
@@ -183,9 +183,9 @@ pub fn visual_yank(register: Register, state: &mut TextAreaState, vi: &mut VI) -
 /// Update the `visual.list` based on `lead` and `anchor`.
 #[inline]
 pub fn build_visual_selection(state: &mut TextAreaState, vi: &mut VI) {
-    vi.visual.sync = SyncRanges::ToTextArea;
+    vi.visual.sync = Synchronize::ToTextArea;
     vi.visual.list.clear();
-    if vi.visual.mode == VSelect::Block {
+    if vi.visual.mode == VisualSelect::Block {
         let (x0, x1) = if vi.visual.anchor.x > vi.visual.lead.x {
             (vi.visual.lead.x, vi.visual.anchor.x)
         } else {
@@ -207,7 +207,7 @@ pub fn build_visual_selection(state: &mut TextAreaState, vi: &mut VI) {
                 vi.visual.list.push((r, STYLE_VISUAL));
             }
         }
-    } else if vi.visual.mode == VSelect::Lines {
+    } else if vi.visual.mode == VisualSelect::Lines {
         let (begin, end) = if vi.visual.anchor > vi.visual.lead {
             (vi.visual.lead, vi.visual.anchor)
         } else {
@@ -221,7 +221,7 @@ pub fn build_visual_selection(state: &mut TextAreaState, vi: &mut VI) {
         let end = state.byte_at(end);
 
         vi.visual.list.push((begin.start..end.start, STYLE_VISUAL));
-    } else if vi.visual.mode == VSelect::Range {
+    } else if vi.visual.mode == VisualSelect::Chars {
         let (begin, end) = if vi.visual.anchor > vi.visual.lead {
             (vi.visual.lead, vi.visual.anchor)
         } else {

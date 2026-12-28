@@ -194,7 +194,7 @@ fn render(
         format!("fnd.sync {:#?}", state.textarea_vim.finds.sync),
         format!(".*.term  {:#?}", state.textarea_vim.matches.term),
         format!(".*.dir   {:#?}", state.textarea_vim.matches.dir),
-        format!(".*.tmp   {:#?}", state.textarea_vim.matches.tmp),
+        format!(".*.tmp   {:#?}", state.textarea_vim.matches.preview),
         format!(".*.ix    {:#?}", state.textarea_vim.matches.idx),
         format!(
             ".*.ls    {:#?}",

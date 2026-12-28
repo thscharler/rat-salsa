@@ -4,7 +4,7 @@ use crate::handle::core_op::*;
 use crate::handle::motion_op::*;
 use crate::handle::query::*;
 use crate::parser::ctrl;
-use crate::vim_data::{BlockCursor, Mark, Motion, PasteOpt, Register, SyncRanges};
+use crate::vim_data::{Mark, Motion, PasteOpt, PastePos, Register, Synchronize};
 use crate::{TextPosition, upos_type};
 use rat_widget::textarea::TextAreaState;
 use std::cmp::min;
@@ -23,8 +23,8 @@ pub fn prepend_line(state: &mut TextAreaState, _vi: &mut VI) -> bool {
 pub fn repeat_prepend_line(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) -> bool {
     let mut r = false;
     if mul > 0 {
-        vi.finds.sync = SyncRanges::FromTextArea;
-        vi.matches.sync = SyncRanges::FromTextArea;
+        vi.finds.sync = Synchronize::FromTextArea;
+        vi.matches.sync = Synchronize::FromTextArea;
     }
     while mul > 0 {
         r |= q_prepend_line_str(&vi.repeat_insert_text, state);
@@ -52,8 +52,8 @@ pub fn append_line(state: &mut TextAreaState, _vi: &mut VI) -> bool {
 pub fn repeat_append_line(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) -> bool {
     let mut r = false;
     if mul > 0 {
-        vi.finds.sync = SyncRanges::FromTextArea;
-        vi.matches.sync = SyncRanges::FromTextArea;
+        vi.finds.sync = Synchronize::FromTextArea;
+        vi.matches.sync = Synchronize::FromTextArea;
     }
     while mul > 0 {
         r |= q_append_line_str(&vi.repeat_insert_text, state);
@@ -66,8 +66,8 @@ pub fn repeat_append_line(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) 
 pub fn repeat_append(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) -> bool {
     let mut r = false;
     if mul > 0 {
-        vi.finds.sync = SyncRanges::FromTextArea;
-        vi.matches.sync = SyncRanges::FromTextArea;
+        vi.finds.sync = Synchronize::FromTextArea;
+        vi.matches.sync = Synchronize::FromTextArea;
     }
     while mul > 0 {
         r |= q_append_str(&vi.repeat_insert_text, state);
@@ -80,8 +80,8 @@ pub fn repeat_append(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) -> bo
 pub fn repeat_insert(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) -> bool {
     let mut r = false;
     if mul > 0 {
-        vi.finds.sync = SyncRanges::FromTextArea;
-        vi.matches.sync = SyncRanges::FromTextArea;
+        vi.finds.sync = Synchronize::FromTextArea;
+        vi.matches.sync = Synchronize::FromTextArea;
     }
     while mul > 0 {
         r |= q_insert_str(&vi.repeat_insert_text, state);
@@ -93,8 +93,8 @@ pub fn repeat_insert(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) -> bo
 /// Insert a string.
 pub fn insert_str(s: &str, state: &mut TextAreaState, vi: &mut VI) -> bool {
     let mut r = false;
-    vi.finds.sync = SyncRanges::FromTextArea;
-    vi.matches.sync = SyncRanges::FromTextArea;
+    vi.finds.sync = Synchronize::FromTextArea;
+    vi.matches.sync = Synchronize::FromTextArea;
 
     let s = sanitize_str(s, state, vi);
 
@@ -108,8 +108,8 @@ pub fn insert_str(s: &str, state: &mut TextAreaState, vi: &mut VI) -> bool {
 
 /// Insert a char.
 pub fn insert_char(cc: char, state: &mut TextAreaState, vi: &mut VI) -> bool {
-    vi.finds.sync = SyncRanges::FromTextArea;
-    vi.matches.sync = SyncRanges::FromTextArea;
+    vi.finds.sync = Synchronize::FromTextArea;
+    vi.matches.sync = Synchronize::FromTextArea;
 
     add_to_repeat_text(cc, state, vi);
     q_insert_char(cc, state)
@@ -164,8 +164,8 @@ pub fn replace_text(
         q_set_mark(Mark::ChangeStart, q_cursor(state), vi);
         q_set_mark(Mark::ChangeEnd, q_cursor(state), vi);
 
-        vi.finds.sync = SyncRanges::FromTextArea;
-        vi.matches.sync = SyncRanges::FromTextArea;
+        vi.finds.sync = Synchronize::FromTextArea;
+        vi.matches.sync = Synchronize::FromTextArea;
         q_begin_undo(state);
         q_delete_range(range, state);
         while mul > 0 {
@@ -188,8 +188,8 @@ pub fn change_text(
     vi: &mut VI,
 ) -> Result<bool, VimError> {
     if let Some(range) = motion_as_change(mul, motion, state, vi)? {
-        vi.finds.sync = SyncRanges::FromTextArea;
-        vi.matches.sync = SyncRanges::FromTextArea;
+        vi.finds.sync = Synchronize::FromTextArea;
+        vi.matches.sync = Synchronize::FromTextArea;
         q_delete_range(range, state);
         Ok(true)
     } else {
@@ -209,8 +209,8 @@ pub fn delete_text(
         q_set_mark(Mark::ChangeStart, q_cursor(state), vi);
         q_set_mark(Mark::ChangeEnd, q_cursor(state), vi);
 
-        vi.finds.sync = SyncRanges::FromTextArea;
-        vi.matches.sync = SyncRanges::FromTextArea;
+        vi.finds.sync = Synchronize::FromTextArea;
+        vi.matches.sync = Synchronize::FromTextArea;
 
         let deleted = q_range_str(range.clone(), state);
 
@@ -318,7 +318,7 @@ pub fn yank_text(
 pub fn paste_text(
     mul: u32,
     register: Register,
-    cur: BlockCursor,
+    cur: PastePos,
     opt: PasteOpt,
     state: &mut TextAreaState,
     vi: &mut VI,
@@ -384,7 +384,7 @@ pub fn paste_text(
 fn paste(
     text: &[String],
     mul: u32,
-    cur: BlockCursor,
+    cur: PastePos,
     opt: PasteOpt,
     state: &mut TextAreaState,
     vi: &mut VI,
@@ -394,7 +394,7 @@ fn paste(
         let len_lines = q_len_lines(state);
 
         // TODO: modality switch between caret-cursor and char-cursor.
-        let start = if cur == BlockCursor::BeforeChar {
+        let start = if cur == PastePos::BeforeChar {
             cursor
         } else {
             let x = min(cursor.x + 1, q_line_width(cursor.y, state));
@@ -425,7 +425,7 @@ fn paste(
     } else if text[0].contains('\n') {
         let nl = text[0].ends_with('\n');
 
-        let start = if cur == BlockCursor::BeforeChar {
+        let start = if cur == PastePos::BeforeChar {
             q_start_of_line(state)
         } else {
             q_start_of_next_line(1, state)
@@ -472,8 +472,8 @@ fn paste(
 pub fn join_line(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) -> bool {
     let mut r = false;
 
-    vi.finds.sync = SyncRanges::FromTextArea;
-    vi.matches.sync = SyncRanges::FromTextArea;
+    vi.finds.sync = Synchronize::FromTextArea;
+    vi.matches.sync = Synchronize::FromTextArea;
 
     q_set_mark(Mark::ChangeStart, q_cursor(state), vi);
     q_set_mark(Mark::ChangeEnd, q_cursor(state), vi);
@@ -495,8 +495,8 @@ pub fn join_line(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) -> bool {
 pub fn undo(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) -> bool {
     let mut r = false;
 
-    vi.finds.sync = SyncRanges::FromTextArea;
-    vi.matches.sync = SyncRanges::FromTextArea;
+    vi.finds.sync = Synchronize::FromTextArea;
+    vi.matches.sync = Synchronize::FromTextArea;
 
     while mul > 0 {
         if !state.value.undo() {
@@ -514,8 +514,8 @@ pub fn undo(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) -> bool {
 pub fn redo(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) -> bool {
     let mut r = false;
 
-    vi.finds.sync = SyncRanges::FromTextArea;
-    vi.matches.sync = SyncRanges::FromTextArea;
+    vi.finds.sync = Synchronize::FromTextArea;
+    vi.matches.sync = Synchronize::FromTextArea;
 
     while mul > 0 {
         if !state.value.redo() {

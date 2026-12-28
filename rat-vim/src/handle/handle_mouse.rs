@@ -4,7 +4,7 @@ use crate::handle::core_op::*;
 use crate::handle::modes_op::*;
 use crate::handle::visual_op::*;
 use crate::sync_styles::*;
-use crate::vim_data::{Mode, VSelect};
+use crate::vim_data::{Mode, VisualSelect};
 use rat_widget::event::crossterm::event::KeyModifiers;
 use rat_widget::event::{HandleEvent, MouseOnly, ScrollOutcome, TextOutcome, ct_event};
 use rat_widget::focus::HasFocus;
@@ -171,14 +171,14 @@ fn normal_mouse(
 ) -> Result<TextOutcome, VimError> {
     match event {
         ct_event!(mouse any for m) if state.mouse.drag(state.inner, m) => {
-            if normal_drag(VSelect::Range, state, vi) {
+            if normal_drag(VisualSelect::Chars, state, vi) {
                 if visual_drag(m.column, m.row, state, vi) {
                     return Ok(TextOutcome::Changed);
                 }
             }
         }
         ct_event!(mouse any for m) if state.mouse.drag2(state.inner, m, KeyModifiers::ALT) => {
-            if normal_drag(VSelect::Block, state, vi) {
+            if normal_drag(VisualSelect::Block, state, vi) {
                 if visual_drag(m.column, m.row, state, vi) {
                     return Ok(TextOutcome::Changed);
                 }
@@ -194,7 +194,7 @@ fn normal_mouse(
         ct_event!(mouse down CONTROL-Left for column,row)
         | ct_event!(mouse down SHIFT-Left for column,row) => {
             if state.inner.contains((*column, *row).into()) {
-                if normal_drag(VSelect::Range, state, vi) {
+                if normal_drag(VisualSelect::Chars, state, vi) {
                     if visual_drag(*column, *row, state, vi) {
                         return Ok(TextOutcome::Changed);
                     }
@@ -203,7 +203,7 @@ fn normal_mouse(
         }
         ct_event!(mouse down ALT-Left for column,row) => {
             if state.inner.contains((*column, *row).into()) {
-                if normal_drag(VSelect::Block, state, vi) {
+                if normal_drag(VisualSelect::Block, state, vi) {
                     if visual_drag(*column, *row, state, vi) {
                         return Ok(TextOutcome::Changed);
                     }
@@ -261,7 +261,7 @@ fn normal_click(mx: u16, my: u16, state: &mut TextAreaState, vi: &mut VI) -> boo
     }
 }
 
-fn normal_drag(block: VSelect, state: &mut TextAreaState, vi: &mut VI) -> bool {
+fn normal_drag(block: VisualSelect, state: &mut TextAreaState, vi: &mut VI) -> bool {
     if let Some(drag_start) = vi.visual.drag_start {
         vi.visual.anchor = drag_start;
         vi.visual.drag_start = None;

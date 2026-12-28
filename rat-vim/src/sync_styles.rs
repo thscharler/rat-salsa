@@ -1,4 +1,4 @@
-use crate::vim_data::SyncRanges;
+use crate::vim_data::Synchronize;
 use crate::{STYLE_FIND, STYLE_MATCHES, STYLE_VISUAL, VI};
 use rat_widget::textarea::TextAreaState;
 
@@ -10,24 +10,24 @@ pub fn sync_styles(state: &mut TextAreaState, vi: &mut VI) -> bool {
     r |= sync_matches(state, vi);
     r |= sync_finds(state, vi);
     r |= sync_visual(state, vi);
-    vi.marks.sync = SyncRanges::None;
+    vi.marks.sync = Synchronize::None;
     r
 }
 
 /// Synchronize matches.
 fn sync_matches(state: &mut TextAreaState, vi: &mut VI) -> bool {
     match vi.matches.sync {
-        SyncRanges::None => false,
-        SyncRanges::ToTextArea => {
-            vi.matches.sync = SyncRanges::None;
+        Synchronize::None => false,
+        Synchronize::ToTextArea => {
+            vi.matches.sync = Synchronize::None;
             state.remove_style_fully(STYLE_MATCHES);
             for r in &vi.matches.list {
                 state.add_style(r.0.clone(), STYLE_MATCHES)
             }
             true
         }
-        SyncRanges::FromTextArea => {
-            vi.matches.sync = SyncRanges::None;
+        Synchronize::FromTextArea => {
+            vi.matches.sync = Synchronize::None;
             vi.matches.list.clear();
             state.styles_in_match(0..state.len_bytes(), STYLE_MATCHES, &mut vi.matches.list);
             false
@@ -38,17 +38,17 @@ fn sync_matches(state: &mut TextAreaState, vi: &mut VI) -> bool {
 /// Synchronize finds.
 fn sync_finds(state: &mut TextAreaState, vi: &mut VI) -> bool {
     match vi.finds.sync {
-        SyncRanges::None => false,
-        SyncRanges::ToTextArea => {
-            vi.finds.sync = SyncRanges::None;
+        Synchronize::None => false,
+        Synchronize::ToTextArea => {
+            vi.finds.sync = Synchronize::None;
             state.remove_style_fully(STYLE_FIND);
             for r in &vi.finds.list {
                 state.add_style(r.0.clone(), STYLE_FIND)
             }
             true
         }
-        SyncRanges::FromTextArea => {
-            vi.finds.sync = SyncRanges::None;
+        Synchronize::FromTextArea => {
+            vi.finds.sync = Synchronize::None;
             vi.finds.list.clear();
             state.styles_in_match(0..state.len_bytes(), STYLE_FIND, &mut vi.finds.list);
             false
@@ -59,16 +59,16 @@ fn sync_finds(state: &mut TextAreaState, vi: &mut VI) -> bool {
 /// Synchronize the visual selection.
 fn sync_visual(state: &mut TextAreaState, vi: &mut VI) -> bool {
     match vi.visual.sync {
-        SyncRanges::None => false,
-        SyncRanges::ToTextArea => {
-            vi.visual.sync = SyncRanges::None;
+        Synchronize::None => false,
+        Synchronize::ToTextArea => {
+            vi.visual.sync = Synchronize::None;
             state.remove_style_fully(STYLE_VISUAL);
             for r in &vi.visual.list {
                 state.add_style(r.0.clone(), STYLE_VISUAL)
             }
             true
         }
-        SyncRanges::FromTextArea => {
+        Synchronize::FromTextArea => {
             unreachable!("no sync");
         }
     }

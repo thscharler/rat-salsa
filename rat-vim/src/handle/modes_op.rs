@@ -4,7 +4,7 @@ use crate::handle::change_op::*;
 use crate::handle::core_op::*;
 use crate::handle::query::*;
 use crate::handle::visual_op::*;
-use crate::vim_data::{CommandState, Mark, Mode, Motion, SyncRanges, VSelect, Vim};
+use crate::vim_data::{CommandState, Mark, Mode, Motion, Synchronize, Vim, VisualSelect};
 use rat_widget::textarea::TextAreaState;
 use std::mem;
 
@@ -27,12 +27,12 @@ pub fn end_normal(_state: &mut TextAreaState, vi: &mut VI) -> bool {
 
 /// Begin visual mode.
 #[inline]
-pub fn begin_visual(block: VSelect, state: &mut TextAreaState, vi: &mut VI) -> bool {
+pub fn begin_visual(block: VisualSelect, state: &mut TextAreaState, vi: &mut VI) -> bool {
     vi.mode = Mode::Visual;
     vi.visual.mode = block;
     vi.visual.anchor = q_cursor(state);
     vi.visual.lead = q_cursor(state);
-    vi.visual.sync = SyncRanges::ToTextArea;
+    vi.visual.sync = Synchronize::ToTextArea;
     true
 }
 

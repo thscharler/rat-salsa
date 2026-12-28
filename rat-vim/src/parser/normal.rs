@@ -6,7 +6,7 @@ use crate::VI;
 use crate::parser::common::{parse_motion, parse_motion_or_textobject, parse_multiplier};
 use crate::parser::core::{peek, token};
 use crate::parser::{ParseResult, ctrl};
-use crate::vim_data::{BlockCursor, Mark, Motion, PasteOpt, Register, Scrolling, VSelect, Vim};
+use crate::vim_data::{Mark, Motion, PasteOpt, PastePos, Register, Scrolling, Vim, VisualSelect};
 
 #[inline]
 pub fn parse_normal(mut cmd: &str, vi: &mut VI) -> ParseResult<Vim> {
@@ -100,14 +100,14 @@ fn parse_yank(mul: Option<u32>, mut cmd: &str, vi: &mut VI) -> ParseResult<Vim> 
         'p' => Vim::Paste(
             mul.unwrap_or(1),
             register,
-            BlockCursor::AfterChar,
+            PastePos::AfterChar,
             PasteOpt::None,
         )
         .completed(),
         'P' => Vim::Paste(
             mul.unwrap_or(1),
             register,
-            BlockCursor::BeforeChar,
+            PastePos::BeforeChar,
             PasteOpt::None,
         )
         .completed(),
@@ -115,14 +115,14 @@ fn parse_yank(mul: Option<u32>, mut cmd: &str, vi: &mut VI) -> ParseResult<Vim> 
             'p' => Vim::Paste(
                 mul.unwrap_or(1),
                 register,
-                BlockCursor::AfterChar,
+                PastePos::AfterChar,
                 PasteOpt::Indent,
             )
             .completed(),
             'P' => Vim::Paste(
                 mul.unwrap_or(1),
                 register,
-                BlockCursor::BeforeChar,
+                PastePos::BeforeChar,
                 PasteOpt::Indent,
             )
             .completed(),
@@ -132,14 +132,14 @@ fn parse_yank(mul: Option<u32>, mut cmd: &str, vi: &mut VI) -> ParseResult<Vim> 
             'p' => Vim::Paste(
                 mul.unwrap_or(1),
                 register,
-                BlockCursor::AfterChar,
+                PastePos::AfterChar,
                 PasteOpt::CursorAtEnd,
             )
             .completed(),
             'P' => Vim::Paste(
                 mul.unwrap_or(1),
                 register,
-                BlockCursor::BeforeChar,
+                PastePos::BeforeChar,
                 PasteOpt::CursorAtEnd,
             )
             .completed(),
@@ -236,9 +236,9 @@ fn parse_scroll(mul: Option<u32>, mut cmd: &str) -> ParseResult<Vim> {
 #[inline]
 fn parse_visual(mut cmd: &str) -> ParseResult<Vim> {
     match token!(cmd) {
-        'v' => Vim::Visual(VSelect::Range).completed(),
-        'V' => Vim::Visual(VSelect::Lines).completed(),
-        ctrl::V => Vim::Visual(VSelect::Block).completed(),
+        'v' => Vim::Visual(VisualSelect::Chars).completed(),
+        'V' => Vim::Visual(VisualSelect::Lines).completed(),
+        ctrl::V => Vim::Visual(VisualSelect::Block).completed(),
         _ => ParseResult::Continue,
     }
 }
