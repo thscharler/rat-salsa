@@ -63,7 +63,7 @@ pub fn visual_delete(
     q_set_mark(Mark::ChangeStart, vi.visual.anchor, vi);
     q_set_mark(Mark::ChangeEnd, vi.visual.anchor, vi);
 
-    let mut deleted = Vec::new();
+    let mut deleted = Vec::with_capacity(vi.visual.list.len());
 
     q_begin_undo(state);
     loop {
@@ -99,7 +99,8 @@ pub fn visual_change(
     // along with the deletion.
     state.remove_style_fully(STYLE_VISUAL);
 
-    let mut deleted = Vec::new();
+    let mut deleted = Vec::with_capacity(vi.visual.list.len());
+
     q_begin_undo(state);
     for (idx, (bytes, _)) in vi.visual.list.iter().enumerate().rev() {
         let range = state.byte_range(bytes.clone());
@@ -149,17 +150,15 @@ pub fn visual_yank(
     state: &mut TextAreaState,
     vi: &mut VI,
 ) -> Result<bool, VimError> {
-    let mut yank = Vec::new();
-    extract_visual_range(&mut yank, state, vi);
-    yank_vec(yank, register, false, state, vi)?;
-    Ok(false)
-}
-
-fn extract_visual_range(tmp: &mut Vec<String>, state: &mut TextAreaState, vi: &mut VI) {
+    let mut yanked = Vec::with_capacity(vi.visual.list.len());
     for (r, _) in &vi.visual.list {
         let r = state.byte_range(r.clone());
-        tmp.push(q_range_str(r, state).to_string());
+        yanked.push(q_range_str(r, state).to_string());
     }
+
+    yank_vec(yanked, register, false, state, vi)?;
+
+    Ok(false)
 }
 
 /// Update the `visual.list` based on `lead` and `anchor`.
