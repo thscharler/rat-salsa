@@ -1,12 +1,11 @@
 use crate::VI;
 use crate::error::VimError;
-use crate::event::VimOutcome;
 use crate::handle::handle_insert::handle_insert;
 use crate::handle::handle_mouse::handle_mouse;
 use crate::handle::handle_normal::handle_normal;
 use crate::handle::handle_visual::handle_visual;
 use crate::vim_data::Mode;
-use rat_widget::event::{HandleEvent, ct_event, event_flow};
+use rat_widget::event::{HandleEvent, TextOutcome, ct_event, event_flow};
 use rat_widget::focus::HasFocus;
 use rat_widget::textarea::TextAreaState;
 use ratatui_crossterm::crossterm::event::Event;
@@ -31,10 +30,10 @@ mod visual_op;
 /// This takes a `&mut VI` for all the extra state that is needed.
 /// Otherwise, it acts as a regular event-handler.
 ///
-impl HandleEvent<Event, &mut VI, Result<VimOutcome, VimError>> for TextAreaState {
-    fn handle(&mut self, event: &Event, vi: &mut VI) -> Result<VimOutcome, VimError> {
+impl HandleEvent<Event, &mut VI, Result<TextOutcome, VimError>> for TextAreaState {
+    fn handle(&mut self, event: &Event, vi: &mut VI) -> Result<TextOutcome, VimError> {
         if self.focus.gained() && matches!(event, ct_event!(keycode press Tab)) {
-            return Ok(VimOutcome::Unchanged);
+            return Ok(TextOutcome::Unchanged);
         }
 
         if self.is_focused() {

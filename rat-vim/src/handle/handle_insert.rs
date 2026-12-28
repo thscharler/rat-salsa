@@ -1,6 +1,5 @@
 use crate::VI;
 use crate::error::VimError;
-use crate::event::VimOutcome;
 use crate::handle::change_op::*;
 use crate::handle::handle_visual::execute_visual;
 use crate::handle::modes_op::*;
@@ -9,6 +8,7 @@ use crate::parser::Completeness::Completed;
 use crate::parser::ctrl;
 use crate::sync_styles::sync_styles;
 use crate::vim_data::*;
+use rat_widget::event::TextOutcome;
 use rat_widget::event::{ct_event, event_flow};
 use rat_widget::textarea::TextAreaState;
 use ratatui_crossterm::crossterm::event::Event;
@@ -19,13 +19,13 @@ pub fn handle_insert(
     event: &Event,
     state: &mut TextAreaState,
     vi: &mut VI,
-) -> Result<VimOutcome, VimError> {
+) -> Result<TextOutcome, VimError> {
     match event {
         ct_event!(keycode press Esc) | ct_event!(key press CONTROL-'c') => event_flow!({
             end_insert(state, vi)?;
             begin_normal(state, vi);
             sync_styles(state, vi);
-            VimOutcome::TextChanged
+            TextOutcome::TextChanged
         }),
 
         ct_event!(key press c)
@@ -50,7 +50,7 @@ pub fn handle_insert(
 
     event_flow!(handle_insert_navigation(event, state, vi)?);
 
-    Ok(VimOutcome::Continue)
+    Ok(TextOutcome::Continue)
 }
 
 /// Arrow keys&company
@@ -58,7 +58,7 @@ fn handle_insert_navigation(
     event: &Event,
     state: &mut TextAreaState,
     vi: &mut VI,
-) -> Result<VimOutcome, VimError> {
+) -> Result<TextOutcome, VimError> {
     match event {
         ct_event!(key press CONTROL-'v') => event_flow!({
             execute_insert(
@@ -79,7 +79,7 @@ fn handle_insert_navigation(
                 let cmd = Vim::String(buf);
                 execute_insert(cmd, state, vi)?
             } else {
-                VimOutcome::Unchanged
+                TextOutcome::Unchanged
             }
         }),
 
@@ -150,7 +150,7 @@ fn handle_insert_navigation(
         }),
         _ => {}
     }
-    Ok(VimOutcome::Continue)
+    Ok(TextOutcome::Continue)
 }
 
 /// Execute a text insert.
@@ -162,15 +162,15 @@ pub fn execute_insert(
     cmd: Vim,
     state: &mut TextAreaState,
     vi: &mut VI,
-) -> Result<VimOutcome, VimError> {
+) -> Result<TextOutcome, VimError> {
     let r = execute_plain_insert(&cmd, state, vi);
 
     vi.set_last_exec(cmd);
 
     let s = if sync_styles(state, vi) {
-        VimOutcome::Changed
+        TextOutcome::Changed
     } else {
-        VimOutcome::Unchanged
+        TextOutcome::Unchanged
     };
 
     Ok(max(r?, s))
@@ -180,30 +180,30 @@ fn execute_plain_insert(
     cmd: &Vim,
     state: &mut TextAreaState,
     vi: &mut VI,
-) -> Result<VimOutcome, VimError> {
+) -> Result<TextOutcome, VimError> {
     Ok(match &cmd {
         Vim::Char(ch) => {
             insert_char(*ch, state, vi);
-            VimOutcome::TextChanged
+            TextOutcome::TextChanged
         }
         Vim::String(s) => {
             insert_str(s, state, vi);
-            VimOutcome::TextChanged
+            TextOutcome::TextChanged
         }
         Vim::Move(mul, m) => {
             end_insert(state, vi)?;
             move_cursor(*mul, m, state, vi)?;
             begin_insert(state, vi);
-            VimOutcome::Changed
+            TextOutcome::Changed
         }
         Vim::Paste(mul, register, cursor, opt) => {
             end_insert(state, vi)?;
             paste_text(*mul, *register, *cursor, *opt, state, vi)?;
             begin_insert(state, vi);
-            VimOutcome::Changed
+            TextOutcome::Changed
         }
         Vim::None => {
-            VimOutcome::Unchanged //
+            TextOutcome::Unchanged //
         }
         _ => Err(VimError::InvalidCommand)?,
     })
