@@ -66,6 +66,7 @@ pub fn handle_normal(
 }
 
 /// Arrow keys&company
+#[inline(always)]
 fn handle_normal_navigation(
     event: &Event,
     state: &mut TextAreaState,

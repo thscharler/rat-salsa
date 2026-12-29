@@ -61,6 +61,7 @@ pub fn handle_visual(
 }
 
 /// Arrow keys&company
+#[inline(always)]
 fn handle_visual_navigation(
     event: &Event,
     state: &mut TextAreaState,

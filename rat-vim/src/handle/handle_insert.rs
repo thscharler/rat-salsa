@@ -1,5 +1,6 @@
 use crate::VI;
 use crate::error::VimError;
+use crate::event::VimOutcome;
 use crate::handle::change_op::*;
 use crate::handle::fix_text_outcome;
 use crate::handle::handle_visual::execute_visual;
@@ -13,7 +14,6 @@ use rat_widget::event::ct_event;
 use rat_widget::textarea::TextAreaState;
 use ratatui_crossterm::crossterm::event::Event;
 use std::cmp::max;
-use crate::event::VimOutcome;
 
 /// Handle events for insert mode.
 pub fn handle_insert(
@@ -60,6 +60,7 @@ pub fn handle_insert(
 }
 
 /// Arrow keys&company
+#[inline(always)]
 fn handle_insert_navigation(
     event: &Event,
     state: &mut TextAreaState,
