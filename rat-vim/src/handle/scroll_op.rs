@@ -73,21 +73,15 @@ pub fn scroll_down(mul: u32, state: &mut TextAreaState) -> bool {
 }
 
 /// Scroll up mul pages.
-pub fn scroll_page_up(mul: u32, state: &mut TextAreaState, vi: &mut VI) -> bool {
-    if vi.page.0 != state.vertical_page() {
-        vi.page = (state.vertical_page(), state.vertical_page() / 2);
-    }
-
-    state.scroll_up((vi.page.0 * mul).saturating_sub(2))
+pub fn scroll_page_up(mul: u32, state: &mut TextAreaState) -> bool {
+    let page = state.vertical_page();
+    state.scroll_up((page * mul).saturating_sub(2))
 }
 
 /// Scroll down mul pages.
-pub fn scroll_page_down(mul: u32, state: &mut TextAreaState, vi: &mut VI) -> bool {
-    if vi.page.0 != state.vertical_page() {
-        vi.page = (state.vertical_page(), state.vertical_page() / 2);
-    }
-
-    state.scroll_down((vi.page.0 * mul).saturating_sub(2))
+pub fn scroll_page_down(mul: u32, state: &mut TextAreaState) -> bool {
+    let page = state.vertical_page();
+    state.scroll_down((page * mul).saturating_sub(2))
 }
 
 pub fn scroll_to_pos(pos: TextPosition, state: &mut TextAreaState) -> bool {

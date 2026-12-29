@@ -74,28 +74,24 @@ pub fn q_move_down(mul: u32, state: &TextAreaState) -> TextPosition {
 
 /// Get the position of half a page up.
 #[inline]
-pub fn q_half_page_up(mul: u32, state: &TextAreaState, vi: &mut VI) -> TextPosition {
-    if vi.page.0 != state.vertical_page() {
-        vi.page = (state.vertical_page(), state.vertical_page() / 2);
-    }
-    if mul != 0 {
-        vi.page.1 = mul;
-    }
-
-    q_move_up(vi.page.1, state)
+pub fn q_half_page_up(mul: u32, state: &TextAreaState) -> TextPosition {
+    let mul = if mul == 0 {
+        state.vertical_page() / 2
+    } else {
+        mul
+    };
+    q_move_up(mul, state)
 }
 
 /// Get the position of half a page down.
 #[inline]
-pub fn q_half_page_down(mul: u32, state: &TextAreaState, vi: &mut VI) -> TextPosition {
-    if vi.page.0 != state.vertical_page() {
-        vi.page = (state.vertical_page(), state.vertical_page() / 2);
-    }
-    if mul != 0 {
-        vi.page.1 = mul;
-    }
-
-    q_move_down(vi.page.1, state)
+pub fn q_half_page_down(mul: u32, state: &TextAreaState) -> TextPosition {
+    let mul = if mul == 0 {
+        state.vertical_page() / 2
+    } else {
+        mul
+    };
+    q_move_down(mul, state)
 }
 
 /// Get the position of the given column.

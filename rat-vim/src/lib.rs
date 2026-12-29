@@ -64,9 +64,6 @@ pub struct VI {
     /// yank data
     pub yank: Yank,
 
-    /// page-len for ctrl-d/u
-    pub page: (u32, u32),
-
     /// Position for a screen cursor to show editing/cmd input.
     pub scr_cursor: Option<(u16, u16)>,
 
