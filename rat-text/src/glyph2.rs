@@ -327,7 +327,7 @@ fn synthetic(next_pos: TextPosition, next_byte: usize) -> Glyph2<'static> {
     }
 }
 
-fn prepare_word_wrap<'a, Graphemes>(glyphs: &mut GlyphIter2<'a, Graphemes>) -> Result<(), TextError>
+fn prepare_word_wrap<'a, Graphemes>(glyphs: &GlyphIter2<'a, Graphemes>) -> Result<(), TextError>
 where
     Graphemes: Iterator<Item = Grapheme<'a>> + SkipLine + Clone,
 {
@@ -354,6 +354,10 @@ where
         let grapheme = if let Some(grapheme) = grapheme {
             grapheme
         } else {
+            // It happens that we run out of glyphs, before reaching the
+            // end position. This is due to the peculiarities of the last
+            // line. Which may or may not end with a newline, but we still
+            // want to navigate as if it dit.
             if glyphs.lf_breaks {
                 if was_lf {
                     // fill in synthetic line-breaks up to end_pos
@@ -610,7 +614,7 @@ where
     }
 }
 
-fn prepare_hard_wrap<'a, Graphemes>(glyphs: &mut GlyphIter2<'a, Graphemes>) -> Result<(), TextError>
+fn prepare_hard_wrap<'a, Graphemes>(glyphs: &GlyphIter2<'a, Graphemes>) -> Result<(), TextError>
 where
     Graphemes: Iterator<Item = Grapheme<'a>> + SkipLine + Clone,
 {
@@ -632,6 +636,10 @@ where
         let grapheme = if let Some(grapheme) = grapheme {
             grapheme
         } else {
+            // It happens that we run out of glyphs, before reaching the
+            // end position. This is due to the peculiarities of the last
+            // line. Which may or may not end with a newline, but we still
+            // want to navigate as if it dit.
             if glyphs.lf_breaks {
                 if was_lf {
                     // fill in synthetic line-breaks up to end_pos
@@ -760,9 +768,7 @@ where
     Ok(())
 }
 
-fn prepare_shift_clip<'a, Graphemes>(
-    glyphs: &mut GlyphIter2<'a, Graphemes>,
-) -> Result<(), TextError>
+fn prepare_shift_clip<'a, Graphemes>(glyphs: &GlyphIter2<'a, Graphemes>) -> Result<(), TextError>
 where
     Graphemes: SkipLine + Iterator<Item = Grapheme<'a>> + Clone,
 {
@@ -781,6 +787,10 @@ where
         let grapheme = if let Some(grapheme) = grapheme {
             grapheme
         } else {
+            // It happens that we run out of glyphs, before reaching the
+            // end position. This is due to the peculiarities of the last
+            // line. Which may or may not end with a newline, but we still
+            // want to navigate as if it dit.
             if glyphs.lf_breaks {
                 if was_lf {
                     // fill in synthetic line-breaks up to end_pos
