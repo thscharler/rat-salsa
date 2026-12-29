@@ -45,13 +45,11 @@ pub fn q_move_right(mul: u32, state: &TextAreaState) -> TextPosition {
 #[inline]
 pub fn q_move_up(mul: u32, state: &TextAreaState) -> TextPosition {
     let pos = q_cursor(state);
-    if let Some(mut scr_cursor) = state.pos_to_relative_screen(pos) {
+    let scr_cursor = state.pos_to_relative_screen(pos);
+    if let Some(mut scr_cursor) = scr_cursor {
         scr_cursor.1 -= mul as i16;
-        if let Some(npos) = state.relative_screen_to_pos(scr_cursor) {
-            npos
-        } else {
-            pos
-        }
+        let npos = state.relative_screen_to_pos(scr_cursor);
+        if let Some(npos) = npos { npos } else { pos }
     } else {
         pos
     }

@@ -3,7 +3,6 @@ use crate::error::VimError;
 use crate::handle::core_op::*;
 use crate::handle::motion_op::*;
 use crate::handle::query::*;
-use crate::handle::scroll_op::*;
 use crate::vim_data::{Mark, Motion};
 use rat_widget::textarea::TextAreaState;
 use std::cmp::min;
@@ -15,15 +14,17 @@ pub fn move_cursor(
     state: &mut TextAreaState,
     vi: &mut VI,
 ) -> Result<bool, VimError> {
-    if let Some(npos) = motion_as_move(mul, motion, state, vi)? {
+    let npos = motion_as_move(mul, motion, state, vi)?;
+    let r = if let Some(npos) = npos {
         if is_motion_a_jump(motion) {
             q_set_mark(Mark::Jump, q_cursor(state), vi);
         }
-        scroll_to_pos(npos.end, state);
-        Ok(q_set_cursor(npos.start, state))
+        let r = q_set_cursor(npos.start, state);
+        Ok(r)
     } else {
         Ok(false)
-    }
+    };
+    r
 }
 
 /// Jump around in the jump history.
