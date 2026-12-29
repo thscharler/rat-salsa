@@ -4,6 +4,7 @@ use crate::handle::core_op::*;
 use crate::vim_data::*;
 use crate::{TextPosition, upos_type};
 use rat_widget::text::clipboard::Clipboard;
+use rat_widget::text::core::{TextRope, TextStore};
 use rat_widget::text::{Cursor, Grapheme, TextRange};
 use rat_widget::textarea::TextAreaState;
 use std::borrow::Cow;
@@ -16,7 +17,7 @@ pub fn q_move_left(mul: u32, state: &TextAreaState) -> TextPosition {
     if pos.x == 0 {
         if pos.y > 0 {
             pos.y = pos.y.saturating_sub(1);
-            pos.x = state.line_width(pos.y);
+            pos.x = q_line_width(pos.y, state);
         }
     } else {
         pos.x = pos.x.saturating_sub(mul as upos_type);
@@ -28,7 +29,7 @@ pub fn q_move_left(mul: u32, state: &TextAreaState) -> TextPosition {
 #[inline]
 pub fn q_move_right(mul: u32, state: &TextAreaState) -> TextPosition {
     let mut pos = q_cursor(state);
-    let c_line_width = state.line_width(pos.y);
+    let c_line_width = q_line_width(pos.y, state);
     if pos.x == c_line_width {
         if pos.y + 1 < q_len_lines(state) {
             pos.y += 1;
@@ -103,10 +104,10 @@ pub fn q_half_page_down(mul: u32, state: &TextAreaState, vi: &mut VI) -> TextPos
 #[inline]
 pub fn q_col(mul: u32, state: &TextAreaState) -> TextPosition {
     let c = q_cursor(state);
-    if mul as upos_type <= state.line_width(c.y) {
+    if mul as upos_type <= q_line_width(c.y, state) {
         TextPosition::new(mul as upos_type, c.y)
     } else {
-        TextPosition::new(state.line_width(c.y), c.y)
+        TextPosition::new(q_line_width(c.y, state), c.y)
     }
 }
 
@@ -133,7 +134,7 @@ pub fn q_line_percent(mul: u32, state: &TextAreaState) -> TextPosition {
 /// angled bracket starting at the current position.
 #[inline]
 pub fn q_matching_brace(state: &TextAreaState) -> Option<TextPosition> {
-    let mut it = state.text_graphemes(q_cursor(state));
+    let mut it = q_text_graphemes(q_cursor(state), state);
 
     let peek_prev = it.peek_prev().map(|v| v.into_parts().0);
     let peek_prev = peek_prev.as_ref().map(|v| v.as_ref());
@@ -221,7 +222,7 @@ pub fn q_matching_brace(state: &TextAreaState) -> Option<TextPosition> {
             }
         }
     }
-    Some(state.byte_pos(it.text_offset()))
+    Some(q_byte_pos(it.text_offset(), state))
 }
 
 /// Query the position of the given text-mark.
@@ -285,7 +286,7 @@ pub fn q_mark(
         return None;
     };
     if opt == MarkOpt::Line {
-        let mut it = state.line_graphemes(mark_pos.y);
+        let mut it = q_line_graphemes(mark_pos.y, state);
         loop {
             let Some(c) = it.next() else {
                 break;
@@ -295,7 +296,7 @@ pub fn q_mark(
                 break;
             }
         }
-        Some(state.byte_pos(it.text_offset()))
+        Some(q_byte_pos(it.text_offset(), state))
     } else {
         Some(mark_pos)
     }
@@ -311,13 +312,13 @@ pub fn q_start_of_file() -> TextPosition {
 #[inline]
 pub fn q_end_of_file(state: &TextAreaState) -> TextPosition {
     let y = q_len_lines(state).saturating_sub(1);
-    TextPosition::new(state.line_width(y), y)
+    TextPosition::new(q_line_width(y, state), y)
 }
 
 /// Start position of the current word.
 #[inline]
 pub fn q_start_of_word(to: TxtObj, state: &TextAreaState) -> TextPosition {
-    let mut it = state.text_graphemes(q_cursor(state));
+    let mut it = q_text_graphemes(q_cursor(state), state);
 
     let leading_whitespace;
     if to == TxtObj::A {
@@ -341,7 +342,7 @@ pub fn q_start_of_word(to: TxtObj, state: &TextAreaState) -> TextPosition {
         leading_whitespace = false;
     }
 
-    let mut it = state.text_graphemes(q_cursor(state));
+    let mut it = q_text_graphemes(q_cursor(state), state);
     if let Some(c) = it.next() {
         if is_alphanumeric(&c) {
             pskip_alpha(&mut it);
@@ -358,13 +359,13 @@ pub fn q_start_of_word(to: TxtObj, state: &TextAreaState) -> TextPosition {
         }
     }
 
-    state.byte_pos(it.text_offset())
+    q_byte_pos(it.text_offset(), state)
 }
 
 /// End position of the current word.
 #[inline]
 pub fn q_end_of_word(mut mul: u32, to: TxtObj, state: &TextAreaState) -> TextPosition {
-    let mut it = state.text_graphemes(q_cursor(state));
+    let mut it = q_text_graphemes(q_cursor(state), state);
 
     loop {
         if mul == 0 {
@@ -389,13 +390,13 @@ pub fn q_end_of_word(mut mul: u32, to: TxtObj, state: &TextAreaState) -> TextPos
         mul -= 1;
     }
 
-    state.byte_pos(it.text_offset())
+    q_byte_pos(it.text_offset(), state)
 }
 
 /// Start position of the next word.
 #[inline]
 pub fn q_next_word_start(mut mul: u32, state: &TextAreaState) -> TextPosition {
-    let mut it = state.text_graphemes(q_cursor(state));
+    let mut it = q_text_graphemes(q_cursor(state), state);
 
     while mul > 0 {
         let Some(c) = it.next() else {
@@ -414,13 +415,13 @@ pub fn q_next_word_start(mut mul: u32, state: &TextAreaState) -> TextPosition {
         mul -= 1;
     }
 
-    state.byte_pos(it.text_offset())
+    q_byte_pos(it.text_offset(), state)
 }
 
 /// Start position of the previous word.
 #[inline]
 pub fn q_prev_word_start(mut mul: u32, state: &TextAreaState) -> TextPosition {
-    let mut it = state.text_graphemes(q_cursor(state));
+    let mut it = q_text_graphemes(q_cursor(state), state);
 
     'l: while mul > 0 {
         let Some(c) = it.prev() else {
@@ -445,13 +446,13 @@ pub fn q_prev_word_start(mut mul: u32, state: &TextAreaState) -> TextPosition {
         mul -= 1;
     }
 
-    state.byte_pos(it.text_offset())
+    q_byte_pos(it.text_offset(), state)
 }
 
 /// End position of the next word.
 #[inline]
 pub fn q_next_word_end(mut mul: u32, state: &TextAreaState) -> TextPosition {
-    let mut it = state.text_graphemes(q_cursor(state));
+    let mut it = q_text_graphemes(q_cursor(state), state);
 
     while mul > 0 {
         skip_white(&mut it);
@@ -468,13 +469,13 @@ pub fn q_next_word_end(mut mul: u32, state: &TextAreaState) -> TextPosition {
         mul -= 1;
     }
 
-    state.byte_pos(it.text_offset())
+    q_byte_pos(it.text_offset(), state)
 }
 
 /// End position of the previous word.
 #[inline]
 pub fn q_prev_word_end(mut mul: u32, state: &TextAreaState) -> TextPosition {
-    let mut it = state.text_graphemes(q_cursor(state));
+    let mut it = q_text_graphemes(q_cursor(state), state);
 
     while mul > 0 {
         let Some(c) = it.prev() else {
@@ -493,13 +494,13 @@ pub fn q_prev_word_end(mut mul: u32, state: &TextAreaState) -> TextPosition {
         mul -= 1;
     }
 
-    state.byte_pos(it.text_offset())
+    q_byte_pos(it.text_offset(), state)
 }
 
 /// Start position of the current WORD.
 #[inline]
 pub fn q_start_of_bigword(to: TxtObj, state: &TextAreaState) -> TextPosition {
-    let mut it = state.text_graphemes(q_cursor(state));
+    let mut it = q_text_graphemes(q_cursor(state), state);
 
     let leading_whitespace;
     if to == TxtObj::A {
@@ -521,7 +522,7 @@ pub fn q_start_of_bigword(to: TxtObj, state: &TextAreaState) -> TextPosition {
         leading_whitespace = false;
     }
 
-    let mut it = state.text_graphemes(q_cursor(state));
+    let mut it = q_text_graphemes(q_cursor(state), state);
     if let Some(c) = it.peek_next() {
         if !is_whitespace(&c) {
             pskip_nonwhite(&mut it);
@@ -533,13 +534,13 @@ pub fn q_start_of_bigword(to: TxtObj, state: &TextAreaState) -> TextPosition {
         }
     }
 
-    state.byte_pos(it.text_offset())
+    q_byte_pos(it.text_offset(), state)
 }
 
 /// End position of the current WORD:
 #[inline]
 pub fn q_end_of_bigword(mut mul: u32, to: TxtObj, state: &TextAreaState) -> TextPosition {
-    let mut it = state.text_graphemes(q_cursor(state));
+    let mut it = q_text_graphemes(q_cursor(state), state);
 
     loop {
         if mul == 0 {
@@ -559,13 +560,13 @@ pub fn q_end_of_bigword(mut mul: u32, to: TxtObj, state: &TextAreaState) -> Text
         mul -= 1;
     }
 
-    state.byte_pos(it.text_offset())
+    q_byte_pos(it.text_offset(), state)
 }
 
 /// Start position of the next WORD:
 #[inline]
 pub fn q_next_bigword_start(mut mul: u32, state: &TextAreaState) -> TextPosition {
-    let mut it = state.text_graphemes(q_cursor(state));
+    let mut it = q_text_graphemes(q_cursor(state), state);
 
     while mul > 0 {
         let Some(c) = it.next() else {
@@ -579,13 +580,13 @@ pub fn q_next_bigword_start(mut mul: u32, state: &TextAreaState) -> TextPosition
         mul -= 1;
     }
 
-    state.byte_pos(it.text_offset())
+    q_byte_pos(it.text_offset(), state)
 }
 
 /// Start position of the previous WORD.
 #[inline]
 pub fn q_prev_bigword_start(mut mul: u32, state: &TextAreaState) -> TextPosition {
-    let mut it = state.text_graphemes(q_cursor(state));
+    let mut it = q_text_graphemes(q_cursor(state), state);
 
     while mul > 0 {
         let Some(c) = it.prev() else {
@@ -601,13 +602,13 @@ pub fn q_prev_bigword_start(mut mul: u32, state: &TextAreaState) -> TextPosition
         mul -= 1;
     }
 
-    state.byte_pos(it.text_offset())
+    q_byte_pos(it.text_offset(), state)
 }
 
 /// End position of the next WORD.
 #[inline]
 pub fn q_next_bigword_end(mut mul: u32, state: &TextAreaState) -> TextPosition {
-    let mut it = state.text_graphemes(q_cursor(state));
+    let mut it = q_text_graphemes(q_cursor(state), state);
 
     while mul > 0 {
         skip_white(&mut it);
@@ -624,13 +625,13 @@ pub fn q_next_bigword_end(mut mul: u32, state: &TextAreaState) -> TextPosition {
         mul -= 1;
     }
 
-    state.byte_pos(it.text_offset())
+    q_byte_pos(it.text_offset(), state)
 }
 
 /// End position of the previous WORD.
 #[inline]
 pub fn q_prev_bigword_end(mut mul: u32, state: &TextAreaState) -> TextPosition {
-    let mut it = state.text_graphemes(q_cursor(state));
+    let mut it = q_text_graphemes(q_cursor(state), state);
 
     while mul > 0 {
         let Some(c) = it.prev() else {
@@ -646,7 +647,7 @@ pub fn q_prev_bigword_end(mut mul: u32, state: &TextAreaState) -> TextPosition {
         mul -= 1;
     }
 
-    state.byte_pos(it.text_offset())
+    q_byte_pos(it.text_offset(), state)
 }
 
 /// Start of the current line.
@@ -669,13 +670,13 @@ pub fn q_end_of_line(mul: u32, state: &TextAreaState) -> TextPosition {
         q_cursor(state).y + mul.saturating_sub(1) as upos_type,
         q_len_lines(state).saturating_sub(1),
     );
-    TextPosition::new(state.line_width(y), y)
+    TextPosition::new(q_line_width(y, state), y)
 }
 
 /// Start of text position of the current line.
 #[inline]
 pub fn q_start_of_text(state: &TextAreaState) -> TextPosition {
-    let mut it = state.line_graphemes(q_cursor(state).y);
+    let mut it = q_line_graphemes(q_cursor(state).y, state);
     loop {
         let Some(c) = it.next() else {
             break;
@@ -684,7 +685,7 @@ pub fn q_start_of_text(state: &TextAreaState) -> TextPosition {
             break;
         }
     }
-    state.byte_pos(it.text_offset())
+    q_byte_pos(it.text_offset(), state)
 }
 
 /// End of text position of the current line.
@@ -695,10 +696,11 @@ pub fn q_end_of_text(mul: u32, state: &TextAreaState) -> TextPosition {
         q_len_lines(state).saturating_sub(1),
     );
 
-    let width = state.line_width(y);
-    let mut it = state.graphemes(
+    let width = q_line_width(y, state);
+    let mut it = q_graphemes(
         TextPosition::new(0, y)..TextPosition::new(width, y),
         TextPosition::new(width, y),
+        state,
     );
     loop {
         let Some(c) = it.prev() else {
@@ -709,13 +711,13 @@ pub fn q_end_of_text(mul: u32, state: &TextAreaState) -> TextPosition {
         }
     }
 
-    state.byte_pos(it.text_offset())
+    q_byte_pos(it.text_offset(), state)
 }
 
 /// TextPosition of the previous sentence.
 #[inline]
 pub fn q_prev_sentence(mut mul: u32, to: TxtObj, state: &TextAreaState) -> TextPosition {
-    let mut it = state.text_graphemes(q_cursor(state));
+    let mut it = q_text_graphemes(q_cursor(state), state);
 
     loop {
         if mul == 0 {
@@ -761,13 +763,13 @@ pub fn q_prev_sentence(mut mul: u32, to: TxtObj, state: &TextAreaState) -> TextP
         mul -= 1;
     }
 
-    state.byte_pos(it.text_offset())
+    q_byte_pos(it.text_offset(), state)
 }
 
 /// TextPosition of the start of the next sentence.
 #[inline]
 pub fn q_next_sentence(mut mul: u32, to: TxtObj, state: &TextAreaState) -> TextPosition {
-    let mut it = state.text_graphemes(q_cursor(state));
+    let mut it = q_text_graphemes(q_cursor(state), state);
 
     loop {
         if mul == 0 {
@@ -804,13 +806,13 @@ pub fn q_next_sentence(mut mul: u32, to: TxtObj, state: &TextAreaState) -> TextP
         mul -= 1;
     }
 
-    state.byte_pos(it.text_offset())
+    q_byte_pos(it.text_offset(), state)
 }
 
 /// Position of the previous paragraph start.
 #[inline]
 pub fn q_prev_paragraph(mut mul: u32, state: &TextAreaState) -> TextPosition {
-    let mut it = state.text_graphemes(q_cursor(state));
+    let mut it = q_text_graphemes(q_cursor(state), state);
 
     'l: loop {
         if mul == 0 {
@@ -832,13 +834,13 @@ pub fn q_prev_paragraph(mut mul: u32, state: &TextAreaState) -> TextPosition {
         mul -= 1;
     }
 
-    state.byte_pos(it.text_offset())
+    q_byte_pos(it.text_offset(), state)
 }
 
 /// Position of the next paragraph.
 #[inline]
 pub fn q_next_paragraph(mut mul: u32, to: TxtObj, state: &TextAreaState) -> TextPosition {
-    let mut it = state.text_graphemes(q_cursor(state));
+    let mut it = q_text_graphemes(q_cursor(state), state);
 
     'l: loop {
         if mul == 0 {
@@ -863,7 +865,7 @@ pub fn q_next_paragraph(mut mul: u32, to: TxtObj, state: &TextAreaState) -> Text
         mul -= 1;
     }
 
-    state.byte_pos(it.text_offset())
+    q_byte_pos(it.text_offset(), state)
 }
 
 /// Single char find.
@@ -878,7 +880,7 @@ pub fn q_find_fwd(
     q_find_idx(&mut vi.finds, mul, Direction::Forward, state);
 
     if let Some(i) = vi.finds.idx {
-        let pos = state.byte_pos(vi.finds.list[i].0.end);
+        let pos = q_byte_pos(vi.finds.list[i].0.end, state);
         Some(pos)
     } else {
         None
@@ -897,7 +899,7 @@ pub fn q_find_back(
     q_find_idx(&mut vi.finds, mul, Direction::Forward, state);
 
     if let Some(i) = vi.finds.idx {
-        let pos = state.byte_pos(vi.finds.list[i].0.end);
+        let pos = q_byte_pos(vi.finds.list[i].0.end, state);
         Some(pos)
     } else {
         None
@@ -916,7 +918,7 @@ pub fn q_till_fwd(
     q_find_idx(&mut vi.finds, mul, Direction::Forward, state);
 
     if let Some(i) = vi.finds.idx {
-        let pos = state.byte_pos(vi.finds.list[i].0.start);
+        let pos = q_byte_pos(vi.finds.list[i].0.start, state);
         Some(pos)
     } else {
         None
@@ -935,7 +937,7 @@ pub fn q_till_back(
     q_find_idx(&mut vi.finds, mul, Direction::Forward, state);
 
     if let Some(i) = vi.finds.idx {
-        let pos = state.byte_pos(vi.finds.list[i].0.start);
+        let pos = q_byte_pos(vi.finds.list[i].0.start, state);
         Some(pos)
     } else {
         None
@@ -960,15 +962,15 @@ pub fn q_find_repeat_fwd(mul: u32, state: &TextAreaState, vi: &mut VI) -> Option
     if let Some(idx) = vi.finds.idx {
         let pos = if vi.finds.find == Find::Till {
             if dir == Direction::Backward {
-                state.byte_pos(vi.finds.list[idx].0.start)
+                q_byte_pos(vi.finds.list[idx].0.start, state)
             } else {
-                state.byte_pos(vi.finds.list[idx].0.start)
+                q_byte_pos(vi.finds.list[idx].0.start, state)
             }
         } else {
             if dir == Direction::Backward {
-                state.byte_pos(vi.finds.list[idx].0.end)
+                q_byte_pos(vi.finds.list[idx].0.end, state)
             } else {
-                state.byte_pos(vi.finds.list[idx].0.end)
+                q_byte_pos(vi.finds.list[idx].0.end, state)
             }
         };
         Some(pos)
@@ -995,15 +997,15 @@ pub fn q_find_repeat_back(mul: u32, state: &TextAreaState, vi: &mut VI) -> Optio
     if let Some(idx) = vi.finds.idx {
         let pos = if vi.finds.find == Find::Till {
             if dir == Direction::Backward {
-                state.byte_pos(vi.finds.list[idx].0.start)
+                q_byte_pos(vi.finds.list[idx].0.start, state)
             } else {
-                state.byte_pos(vi.finds.list[idx].0.start)
+                q_byte_pos(vi.finds.list[idx].0.start, state)
             }
         } else {
             if dir == Direction::Backward {
-                state.byte_pos(vi.finds.list[idx].0.end)
+                q_byte_pos(vi.finds.list[idx].0.end, state)
             } else {
-                state.byte_pos(vi.finds.list[idx].0.end)
+                q_byte_pos(vi.finds.list[idx].0.end, state)
             }
         };
         Some(pos)
@@ -1047,7 +1049,7 @@ pub fn q_search_word_back(
 /// Get the TextPosition of the current word start.
 #[inline]
 fn qq_word_start(state: &TextAreaState) -> TextPosition {
-    let mut it = state.text_graphemes(q_cursor(state));
+    let mut it = q_text_graphemes(q_cursor(state), state);
 
     if let Some(c) = it.prev() {
         if is_alphanumeric(&c) {
@@ -1060,13 +1062,13 @@ fn qq_word_start(state: &TextAreaState) -> TextPosition {
         }
     }
 
-    state.byte_pos(it.text_offset())
+    q_byte_pos(it.text_offset(), state)
 }
 
 /// Get the TextPosition of the current word end.
 #[inline]
 fn qq_word_end(state: &TextAreaState) -> TextPosition {
-    let mut it = state.text_graphemes(q_cursor(state));
+    let mut it = q_text_graphemes(q_cursor(state), state);
 
     if let Some(c) = it.next() {
         if is_alphanumeric(&c) {
@@ -1079,7 +1081,7 @@ fn qq_word_end(state: &TextAreaState) -> TextPosition {
         }
     }
 
-    state.byte_pos(it.text_offset())
+    q_byte_pos(it.text_offset(), state)
 }
 
 /// Search backward and get the matching TextPosition.
@@ -1134,7 +1136,12 @@ pub fn q_search_repeat_fwd(mul: u32, state: &TextAreaState, vi: &mut VI) -> Opti
 #[inline]
 pub fn q_current_search_idx(state: &TextAreaState, vi: &mut VI) -> Option<TextRange> {
     if let Some(idx) = vi.matches.idx {
-        Some(state.byte_range(vi.matches.list[idx].0.clone()))
+        Some(
+            state
+                .value
+                .byte_range(vi.matches.list[idx].0.clone())
+                .expect("valid-range"),
+        )
     } else {
         None
     }
@@ -1144,13 +1151,13 @@ pub fn q_current_search_idx(state: &TextAreaState, vi: &mut VI) -> Option<TextRa
 #[inline]
 pub fn q_line_break_and_leading_space(state: &TextAreaState) -> TextRange {
     let c = q_cursor(state);
-    let width = state.line_width(c.y);
+    let width = q_line_width(c.y, state);
 
     let start = TextPosition::new(width, c.y);
 
-    let mut it = state.text_graphemes(start);
+    let mut it = q_text_graphemes(start, state);
     skip_white(&mut it);
-    let end = state.byte_pos(it.text_offset());
+    let end = q_byte_pos(it.text_offset(), state);
 
     TextRange::new(start, end)
 }
@@ -1457,4 +1464,37 @@ pub fn q_len_lines(state: &TextAreaState) -> upos_type {
 #[inline]
 pub fn q_clipboard(state: &TextAreaState) -> Option<&dyn Clipboard> {
     state.value.clipboard()
+}
+
+#[inline]
+pub fn q_graphemes(
+    range: impl Into<TextRange>,
+    pos: impl Into<TextPosition>,
+    state: &TextAreaState,
+) -> <TextRope as TextStore>::GraphemeIter<'_> {
+    state
+        .value
+        .graphemes(range.into(), pos.into())
+        .expect("valid_args")
+}
+
+#[inline]
+pub fn q_text_graphemes(
+    pos: impl Into<TextPosition>,
+    state: &TextAreaState,
+) -> <TextRope as TextStore>::GraphemeIter<'_> {
+    state.value.text_graphemes(pos.into()).expect("valid-pos")
+}
+
+#[inline]
+pub fn q_line_graphemes(
+    row: upos_type,
+    state: &TextAreaState,
+) -> <TextRope as TextStore>::GraphemeIter<'_> {
+    state.value.line_graphemes(row).expect("valid-pos")
+}
+
+#[inline]
+pub fn q_byte_pos(byte: usize, state: &TextAreaState) -> TextPosition {
+    state.value.byte_pos(byte).expect("valid_pos")
 }
