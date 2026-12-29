@@ -951,7 +951,16 @@ impl<Store: TextStore + Default> TextCore<Store> {
     /// Number of lines.
     #[inline]
     pub fn len_lines(&self) -> upos_type {
-        self.text.len_lines()
+        self.cache.validate_byte_pos(self.cache_validity());
+
+        let len_lines = self.cache.len_lines.get();
+        if let Some(cache) = len_lines {
+            cache
+        } else {
+            let len_lines = self.text.len_lines();
+            self.cache.len_lines.set(Some(len_lines));
+            len_lines
+        }
     }
 
     /// Length in bytes.
