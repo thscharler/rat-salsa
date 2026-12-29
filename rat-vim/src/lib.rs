@@ -2,10 +2,12 @@
 
 use crate::error::VimError;
 use crate::handle::*;
+use log::debug;
 use rat_widget::text::HasScreenCursor;
 pub(crate) use rat_widget::text::{TextPosition, upos_type};
 use rat_widget::textarea::TextAreaState;
 use std::mem;
+use std::time::{Duration, SystemTime};
 use vim_data::*;
 
 pub mod error;
@@ -43,6 +45,8 @@ pub struct VI {
     pub cmd_executed: Vim,
     /// Is there a text change with the last execute cmd.
     pub cmd_text_change: bool,
+    /// Timers collects
+    pub cmd_timers: Vec<(&'static str, Duration)>,
 
     /// Last repeatable command.
     pub repeat_cmd: Vim,
@@ -131,6 +135,19 @@ impl VI {
 }
 
 impl VI {
+    #[inline]
+    pub(crate) fn set_timer(&mut self) {
+        self.tmp.tmp_timer.push(SystemTime::now());
+    }
+
+    pub(crate) fn timing(&mut self, name: &'static str) {
+        if let Some(timer) = self.tmp.tmp_timer.pop() {
+            let d = timer.elapsed().unwrap_or_default();
+            debug!("T {} = {:?}", name, d);
+            self.cmd_timers.push((name, d));
+        }
+    }
+
     /// Set the last executed Vim cmd.
     #[inline]
     pub(crate) fn set_last_exec(&mut self, new: Vim) {
@@ -188,6 +205,7 @@ pub mod vim_data {
     use crate::parser::{Completeness, ParseResult};
     use rat_widget::text::{TextPosition, upos_type};
     use std::ops::Range;
+    use std::time::SystemTime;
 
     /// Vi command.
     ///
@@ -201,7 +219,6 @@ pub mod vim_data {
         AppendLine(u32),
         Change(u32, Register, Motion),
         Char(char),
-        String(String),
         Dedent(u32),
         Delete(u32, Register, Motion),
         History(u32, History),
@@ -216,6 +233,7 @@ pub mod vim_data {
         Repeat(u32),
         Replace(u32, char),
         Scroll(u32, Scrolling),
+        String(String),
         Undo(u32),
         Visual(VisualSelect),
         VisualSwapDiagonal,
@@ -463,6 +481,8 @@ pub mod vim_data {
         pub tmp_str: Vec<String>,
         /// Vec for styles.
         pub tmp_style: Vec<(Range<usize>, usize)>,
+        /// Timer
+        pub tmp_timer: Vec<SystemTime>,
     }
 
     impl Default for Tmp {
@@ -470,6 +490,7 @@ pub mod vim_data {
             Self {
                 tmp_str: vec![String::with_capacity(32); 4],
                 tmp_style: Default::default(),
+                tmp_timer: Default::default(),
             }
         }
     }
