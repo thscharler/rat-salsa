@@ -1,4 +1,3 @@
-use crate::VI;
 use crate::handle::query::*;
 use rat_widget::text::TextPosition;
 use rat_widget::textarea::TextAreaState;

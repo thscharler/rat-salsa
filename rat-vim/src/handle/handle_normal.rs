@@ -409,8 +409,8 @@ fn execute_plain_normal(
         }
         Vim::Redo(mul) => redo(*mul, state, vi),
         Vim::Replace(mul, c) => replace_text(*mul, *c, state, vi)?,
-        Vim::Scroll(mul, Scrolling::PageUp) => scroll_page_up(*mul, state, vi),
-        Vim::Scroll(mul, Scrolling::PageDown) => scroll_page_down(*mul, state, vi),
+        Vim::Scroll(mul, Scrolling::PageUp) => scroll_page_up(*mul, state),
+        Vim::Scroll(mul, Scrolling::PageDown) => scroll_page_down(*mul, state),
         Vim::Scroll(mul, Scrolling::Up) => scroll_up(*mul, state),
         Vim::Scroll(mul, Scrolling::Down) => scroll_down(*mul, state),
         Vim::Scroll(_, Scrolling::MiddleOfScreen) => scroll_cursor_to_middle(state),
