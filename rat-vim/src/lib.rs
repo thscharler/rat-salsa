@@ -108,6 +108,8 @@ impl VI {
     }
 
     /// Execute a Vim command.
+    ///
+    /// Other results are accessible with `VI::cmd_*` flags.
     pub fn execute(&mut self, cmd: Vim, state: &mut TextAreaState) -> Result<bool, VimError> {
         use crate::parser::Completeness::Completed;
         match self.mode {
