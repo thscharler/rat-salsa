@@ -765,7 +765,15 @@ impl<Store: TextStore + Default> TextCore<Store> {
     /// Grapheme range to byte range.
     #[inline]
     pub fn bytes_at_range(&self, range: TextRange) -> Result<Range<usize>, TextError> {
-        self.text.byte_range(range)
+        let mut range_to_bytes = self.cache.range_to_bytes.borrow_mut();
+        let r = if let Some(cache) = range_to_bytes.get(&range) {
+            cache.clone()
+        } else {
+            let range_bytes = self.text.byte_range(range)?;
+            range_to_bytes.insert(range, range_bytes.clone());
+            range_bytes
+        };
+        Ok(r)
     }
 
     /// Byte position to grapheme position.
@@ -823,16 +831,7 @@ impl<Store: TextStore + Default> TextCore<Store> {
         );
 
         let range = TextRange::new((sub_row_offset, rows.start), (0, rows.end));
-
-        let range_bytes;
-        let mut range_to_bytes = self.cache.range_to_bytes.borrow_mut();
-        if let Some(cache) = range_to_bytes.get(&range) {
-            range_bytes = cache.clone();
-        } else {
-            let cache = self.text.byte_range(range)?;
-            range_to_bytes.insert(range, cache.clone());
-            range_bytes = cache;
-        }
+        let range_bytes = self.bytes_at_range(range)?;
 
         let iter = self.graphemes_byte(range_bytes.clone(), range_bytes.start)?;
 
