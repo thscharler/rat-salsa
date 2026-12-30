@@ -245,11 +245,22 @@ where
 
     /// Build cache before running the iterator.
     pub(crate) fn prepare(&mut self) -> Result<(), TextError> {
-        match self.text_wrap {
-            TextWrap::Shift => prepare_shift_clip(self),
-            TextWrap::Hard => prepare_hard_wrap(self),
-            TextWrap::Word(_) => prepare_word_wrap(self),
+        let mut r = false;
+        {
+            let full_line_break = self.cache.full_line_break.borrow_mut();
+            for y in self.next_pos.y..self.end_pos.y {
+                r |= !full_line_break.contains_key(&y);
+            }
         }
+        if r {
+            match self.text_wrap {
+                TextWrap::Shift => prepare_shift_clip(self)?,
+                TextWrap::Hard => prepare_hard_wrap(self)?,
+                TextWrap::Word(_) => prepare_word_wrap(self)?,
+            }
+        }
+
+        Ok(())
     }
 }
 
@@ -313,6 +324,7 @@ where
     }
 }
 
+#[inline]
 fn synthetic(next_pos: TextPosition, next_byte: usize) -> Glyph2<'static> {
     Glyph2 {
         glyph: Cow::Borrowed(""),
@@ -361,11 +373,17 @@ where
             if glyphs.lf_breaks {
                 if was_lf {
                     // fill in synthetic line-breaks up to end_pos
-                    next_pos.y += 1;
                     while next_pos <= end_pos {
                         let glyph = synthetic(next_pos, next_byte);
                         cache.line_break.borrow_mut().insert(
                             glyph.pos,
+                            LineBreakCache {
+                                start_pos: next_pos,
+                                byte_pos: glyph.text_bytes.end,
+                            },
+                        );
+                        cache.full_line_break.borrow_mut().insert(
+                            glyph.pos.y,
                             LineBreakCache {
                                 start_pos: next_pos,
                                 byte_pos: glyph.text_bytes.end,
@@ -379,11 +397,17 @@ where
                 }
             } else {
                 // fill in synthetic line-breaks up to end_pos
-                next_pos.y += 1;
                 while next_pos <= end_pos {
                     let glyph = synthetic(next_pos, next_byte);
                     cache.line_break.borrow_mut().insert(
                         glyph.pos,
+                        LineBreakCache {
+                            start_pos: next_pos,
+                            byte_pos: glyph.text_bytes.end,
+                        },
+                    );
+                    cache.full_line_break.borrow_mut().insert(
+                        glyph.pos.y,
                         LineBreakCache {
                             start_pos: next_pos,
                             byte_pos: glyph.text_bytes.end,
@@ -636,11 +660,17 @@ where
             if glyphs.lf_breaks {
                 if was_lf {
                     // fill in synthetic line-breaks up to end_pos
-                    next_pos.y += 1;
                     while next_pos <= end_pos {
                         let glyph = synthetic(next_pos, next_byte);
                         cache.line_break.borrow_mut().insert(
                             glyph.pos,
+                            LineBreakCache {
+                                start_pos: next_pos,
+                                byte_pos: glyph.text_bytes.end,
+                            },
+                        );
+                        cache.full_line_break.borrow_mut().insert(
+                            glyph.pos.y,
                             LineBreakCache {
                                 start_pos: next_pos,
                                 byte_pos: glyph.text_bytes.end,
@@ -654,11 +684,17 @@ where
                 }
             } else {
                 // fill in synthetic line-breaks up to end_pos
-                next_pos.y += 1;
                 while next_pos <= end_pos {
                     let glyph = synthetic(next_pos, next_byte);
                     cache.line_break.borrow_mut().insert(
                         glyph.pos,
+                        LineBreakCache {
+                            start_pos: next_pos,
+                            byte_pos: glyph.text_bytes.end,
+                        },
+                    );
+                    cache.full_line_break.borrow_mut().insert(
+                        glyph.pos.y,
                         LineBreakCache {
                             start_pos: next_pos,
                             byte_pos: glyph.text_bytes.end,
@@ -780,13 +816,20 @@ where
             // line. Which may or may not end with a newline, but we still
             // want to navigate as if it dit.
             if glyphs.lf_breaks {
+                // line-breaks. TextArea
                 if was_lf {
                     // fill in synthetic line-breaks up to end_pos
-                    next_pos.y += 1;
                     while next_pos <= end_pos {
                         let glyph = synthetic(next_pos, next_byte);
                         cache.line_break.borrow_mut().insert(
                             glyph.pos,
+                            LineBreakCache {
+                                start_pos: next_pos,
+                                byte_pos: glyph.text_bytes.end,
+                            },
+                        );
+                        cache.full_line_break.borrow_mut().insert(
+                            glyph.pos.y,
                             LineBreakCache {
                                 start_pos: next_pos,
                                 byte_pos: glyph.text_bytes.end,
@@ -799,12 +842,19 @@ where
                     Grapheme::new(Cow::Borrowed("\n"), next_byte..next_byte)
                 }
             } else {
+                // no line-breaks, TextInput.
                 // fill in synthetic line-breaks up to end_pos
-                next_pos.y += 1;
                 while next_pos <= end_pos {
                     let glyph = synthetic(next_pos, next_byte);
                     cache.line_break.borrow_mut().insert(
                         glyph.pos,
+                        LineBreakCache {
+                            start_pos: next_pos,
+                            byte_pos: glyph.text_bytes.end,
+                        },
+                    );
+                    cache.full_line_break.borrow_mut().insert(
+                        glyph.pos.y,
                         LineBreakCache {
                             start_pos: next_pos,
                             byte_pos: glyph.text_bytes.end,
