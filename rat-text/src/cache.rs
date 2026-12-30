@@ -64,7 +64,6 @@ pub(crate) struct LineOffsetCache {
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub(crate) struct LineBreakCache {
-    pub origin: u8,
     // start of new line.
     pub start_pos: TextPosition,
     // byte pos of the break
@@ -134,7 +133,7 @@ impl Debug for Cache {
 
         write!(f, "line-break(\\n): ")?;
         for (n, (l, v)) in self.full_line_break.borrow().iter().enumerate() {
-            let ss = format!("{:?}:{:?}b{:?}o{}, ", l, v.start_pos, v.byte_pos, v.origin);
+            let ss = format!("{:?}:{:?}b{:?}, ", l, v.start_pos, v.byte_pos);
             write!(f, "{:12}", ss)?;
             if n > 0 && n.is_multiple_of(5) {
                 writeln!(f)?;
@@ -145,7 +144,7 @@ impl Debug for Cache {
 
         write!(f, "line-break(wr): ")?;
         for (n, (l, v)) in self.line_break.borrow().iter().enumerate() {
-            let ss = format!("{:?}:{:?}b{:?}o{}, ", l, v.start_pos, v.byte_pos, v.origin);
+            let ss = format!("{:?}:{:?}b{:?}, ", l, v.start_pos, v.byte_pos);
             write!(f, "{:12}", ss)?;
             if n > 0 && n.is_multiple_of(5) {
                 writeln!(f)?;

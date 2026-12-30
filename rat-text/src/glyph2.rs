@@ -367,7 +367,6 @@ where
                         cache.line_break.borrow_mut().insert(
                             glyph.pos,
                             LineBreakCache {
-                                origin: 99,
                                 start_pos: next_pos,
                                 byte_pos: glyph.text_bytes.end,
                             },
@@ -386,7 +385,6 @@ where
                     cache.line_break.borrow_mut().insert(
                         glyph.pos,
                         LineBreakCache {
-                            origin: 99,
                             start_pos: next_pos,
                             byte_pos: glyph.text_bytes.end,
                         },
@@ -438,7 +436,6 @@ where
             cache.line_break.borrow_mut().insert(
                 glyph.pos,
                 LineBreakCache {
-                    origin: 0,
                     start_pos: next_pos,
                     byte_pos: glyph.text_bytes.end,
                 },
@@ -447,7 +444,6 @@ where
                 cache.full_line_break.borrow_mut().insert(
                     glyph.pos.y,
                     LineBreakCache {
-                        origin: 1,
                         start_pos: next_pos,
                         byte_pos: glyph.text_bytes.end,
                     },
@@ -472,7 +468,6 @@ where
             cache.line_break.borrow_mut().insert(
                 glyph.pos,
                 LineBreakCache {
-                    origin: 2,
                     start_pos: next_pos,
                     byte_pos: glyph.text_bytes.end,
                 },
@@ -495,7 +490,6 @@ where
                 cache.line_break.borrow_mut().insert(
                     space_pos,
                     LineBreakCache {
-                        origin: 3,
                         start_pos: TextPosition::new(space_pos.x + 1, space_pos.y),
                         byte_pos: space_byte,
                     },
@@ -514,7 +508,6 @@ where
                 cache.line_break.borrow_mut().insert(
                     glyph.pos,
                     LineBreakCache {
-                        origin: 4,
                         start_pos: next_pos,
                         byte_pos: glyph.text_bytes.start,
                     },
@@ -649,7 +642,6 @@ where
                         cache.line_break.borrow_mut().insert(
                             glyph.pos,
                             LineBreakCache {
-                                origin: 99,
                                 start_pos: next_pos,
                                 byte_pos: glyph.text_bytes.end,
                             },
@@ -668,7 +660,6 @@ where
                     cache.line_break.borrow_mut().insert(
                         glyph.pos,
                         LineBreakCache {
-                            origin: 99,
                             start_pos: next_pos,
                             byte_pos: glyph.text_bytes.end,
                         },
@@ -719,7 +710,6 @@ where
             cache.line_break.borrow_mut().insert(
                 glyph.pos,
                 LineBreakCache {
-                    origin: 5,
                     start_pos: next_pos,
                     byte_pos: glyph.text_bytes.end,
                 },
@@ -728,7 +718,6 @@ where
                 cache.full_line_break.borrow_mut().insert(
                     glyph.pos.y,
                     LineBreakCache {
-                        origin: 6,
                         start_pos: next_pos,
                         byte_pos: glyph.text_bytes.end,
                     },
@@ -750,7 +739,6 @@ where
             cache.line_break.borrow_mut().insert(
                 glyph.pos,
                 LineBreakCache {
-                    origin: 7,
                     start_pos: next_pos,
                     byte_pos: glyph.text_bytes.start,
                 },
@@ -800,7 +788,6 @@ where
                         cache.line_break.borrow_mut().insert(
                             glyph.pos,
                             LineBreakCache {
-                                origin: 99,
                                 start_pos: next_pos,
                                 byte_pos: glyph.text_bytes.end,
                             },
@@ -819,7 +806,6 @@ where
                     cache.line_break.borrow_mut().insert(
                         glyph.pos,
                         LineBreakCache {
-                            origin: 99,
                             start_pos: next_pos,
                             byte_pos: glyph.text_bytes.end,
                         },
@@ -859,7 +845,6 @@ where
             cache.line_break.borrow_mut().insert(
                 glyph.pos,
                 LineBreakCache {
-                    origin: 8,
                     start_pos: next_pos,
                     byte_pos: glyph.text_bytes.end,
                 },
@@ -867,7 +852,6 @@ where
             cache.full_line_break.borrow_mut().insert(
                 glyph.pos.y,
                 LineBreakCache {
-                    origin: 9,
                     start_pos: next_pos,
                     byte_pos: glyph.text_bytes.end,
                 },
@@ -1257,7 +1241,6 @@ mod test_glyph {
         assert_eq!(
             cc.line_break.borrow().get(&TextPosition::new(1, 0)),
             Some(LineBreakCache {
-                origin: 0,
                 start_pos: TextPosition::new(0, 1),
                 byte_pos: 1
             })
@@ -1316,7 +1299,6 @@ mod test_glyph {
         assert_eq!(
             cc.line_break.borrow().get(&TextPosition::new(1, 0)),
             Some(LineBreakCache {
-                origin: 0,
                 start_pos: TextPosition::new(0, 1),
                 byte_pos: 2
             })
@@ -1375,7 +1357,6 @@ mod test_glyph {
         assert_eq!(
             cc.line_break.borrow().get(&TextPosition::new(1, 0)),
             Some(LineBreakCache {
-                origin: 0,
                 start_pos: TextPosition::new(0, 1),
                 byte_pos: 2
             })
@@ -1384,7 +1365,6 @@ mod test_glyph {
         assert_eq!(
             cc.line_break.borrow().get(&TextPosition::new(1, 1)),
             Some(LineBreakCache {
-                origin: 0,
                 start_pos: TextPosition::new(0, 2),
                 byte_pos: 3
             })
@@ -1471,7 +1451,6 @@ mod test_glyph {
         assert_eq!(
             cc.line_break.borrow().get(&TextPosition::new(1, 0)),
             Some(LineBreakCache {
-                origin: 0,
                 start_pos: TextPosition::new(0, 1),
                 byte_pos: 2
             })
@@ -1480,7 +1459,6 @@ mod test_glyph {
         assert_eq!(
             cc.line_break.borrow().get(&TextPosition::new(1, 1)),
             Some(LineBreakCache {
-                origin: 0,
                 start_pos: TextPosition::new(0, 2),
                 byte_pos: 4
             })
@@ -1591,7 +1569,6 @@ mod test_glyph {
         assert_eq!(
             cc.line_break.borrow().get(&TextPosition::new(1, 0)),
             Some(LineBreakCache {
-                origin: 0,
                 start_pos: TextPosition::new(0, 1),
                 byte_pos: 1
             })
@@ -1650,7 +1627,6 @@ mod test_glyph {
         assert_eq!(
             cc.line_break.borrow().get(&TextPosition::new(1, 0)),
             Some(LineBreakCache {
-                origin: 0,
                 start_pos: TextPosition::new(0, 1),
                 byte_pos: 2
             })
@@ -1709,7 +1685,6 @@ mod test_glyph {
         assert_eq!(
             cc.line_break.borrow().get(&TextPosition::new(1, 0)),
             Some(LineBreakCache {
-                origin: 5,
                 start_pos: TextPosition::new(0, 1),
                 byte_pos: 2
             })
@@ -1718,7 +1693,6 @@ mod test_glyph {
         assert_eq!(
             cc.line_break.borrow().get(&TextPosition::new(1, 1)),
             Some(LineBreakCache {
-                origin: 5,
                 start_pos: TextPosition::new(0, 2),
                 byte_pos: 3
             })
@@ -1805,7 +1779,6 @@ mod test_glyph {
         assert_eq!(
             cc.line_break.borrow().get(&TextPosition::new(1, 0)),
             Some(LineBreakCache {
-                origin: 5,
                 start_pos: TextPosition::new(0, 1),
                 byte_pos: 2
             })
@@ -1814,7 +1787,6 @@ mod test_glyph {
         assert_eq!(
             cc.line_break.borrow().get(&TextPosition::new(1, 1)),
             Some(LineBreakCache {
-                origin: 5,
                 start_pos: TextPosition::new(0, 2),
                 byte_pos: 4
             })
@@ -1925,7 +1897,6 @@ mod test_glyph {
         assert_eq!(
             cc.line_break.borrow().get(&TextPosition::new(1, 0)),
             Some(LineBreakCache {
-                origin: 8,
                 start_pos: TextPosition::new(0, 1),
                 byte_pos: 1
             })
@@ -1984,7 +1955,6 @@ mod test_glyph {
         assert_eq!(
             cc.line_break.borrow().get(&TextPosition::new(1, 0)),
             Some(LineBreakCache {
-                origin: 8,
                 start_pos: TextPosition::new(0, 1),
                 byte_pos: 2
             })
@@ -2043,7 +2013,6 @@ mod test_glyph {
         assert_eq!(
             cc.line_break.borrow().get(&TextPosition::new(1, 0)),
             Some(LineBreakCache {
-                origin: 8,
                 start_pos: TextPosition::new(0, 1),
                 byte_pos: 2
             })
@@ -2052,7 +2021,6 @@ mod test_glyph {
         assert_eq!(
             cc.line_break.borrow().get(&TextPosition::new(1, 1)),
             Some(LineBreakCache {
-                origin: 8,
                 start_pos: TextPosition::new(0, 2),
                 byte_pos: 3
             })
@@ -2139,7 +2107,6 @@ mod test_glyph {
         assert_eq!(
             cc.line_break.borrow().get(&TextPosition::new(1, 0)),
             Some(LineBreakCache {
-                origin: 8,
                 start_pos: TextPosition::new(0, 1),
                 byte_pos: 2
             })
@@ -2148,7 +2115,6 @@ mod test_glyph {
         assert_eq!(
             cc.line_break.borrow().get(&TextPosition::new(1, 1)),
             Some(LineBreakCache {
-                origin: 8,
                 start_pos: TextPosition::new(0, 2),
                 byte_pos: 4
             })
