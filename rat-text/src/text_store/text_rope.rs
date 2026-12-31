@@ -39,21 +39,13 @@ impl TextRope {
     /// New empty.
     #[inline]
     pub fn new(newline: &str) -> Self {
-        Self {
-            text: Default::default(),
-            newline: newline.to_string(),
-            min_changed: Default::default(),
-        }
+        Self::new_rope(Rope::default(), newline)
     }
 
     /// New from string.
     #[inline]
     pub fn new_text(t: &str, newline: &str) -> Self {
-        Self {
-            text: Rope::from_str(t),
-            newline: newline.into(),
-            min_changed: Default::default(),
-        }
+        Self::new_rope(Rope::from_str(t), newline)
     }
 
     /// New from rope.
@@ -117,59 +109,12 @@ impl TextRope {
         }
     }
 
-    #[inline]
-    fn has_final_newline(&self) -> bool {
-        if cfg!(feature = "unicode_lines") {
-            let len = self.text.len_bytes();
-            if len >= 3 {
-                matches!(
-                    (
-                        self.text.get_byte(len - 3).expect("valid_pos"),
-                        self.text.get_byte(len - 2).expect("valid_pos"),
-                        self.text.get_byte(len - 1).expect("valid_pos"),
-                    ),
-                    (_, _, b'\n')
-                        | (_, _, b'\r')
-                        | (_, _, 0x0c)
-                        | (_, _, 0x0b)
-                        | (_, 0xC2, 0x85)
-                        | (0xE2, 0x80, 0xA8)
-                        | (0xE2, 0x80, 0xA9)
-                )
-            } else if len >= 2 {
-                matches!(
-                    (
-                        self.text.get_byte(len - 2).expect("valid_pos"),
-                        self.text.get_byte(len - 1).expect("valid_pos"),
-                    ),
-                    (_, b'\n') | (_, b'\r') | (_, 0x0c) | (_, 0x0b) | (0xC2, 0x85)
-                )
-            } else if len >= 1 {
-                matches!(
-                    self.text.get_byte(len - 1).expect("valid_pos"),
-                    b'\n' | b'\r' | 0x0c | 0x0b
-                )
-            } else {
-                false
-            }
-        } else if cfg!(feature = "cr_lines") {
-            let len = self.text.len_bytes();
-            if len >= 1 {
-                matches!(
-                    self.text.get_byte(len - 1).expect("valid_pos"),
-                    b'\n' | b'\r'
-                )
-            } else {
-                false
-            }
-        } else {
-            let len = self.text.len_bytes();
-            if len >= 1 {
-                matches!(self.text.get_byte(len - 1).expect("valid_pos"), b'\n')
-            } else {
-                false
-            }
-        }
+    /// Line width as grapheme count.
+    /// Excludes the terminating '\n'.
+    ///
+    /// * row must be <= len_lines
+    fn valid_line_width(&self, row: upos_type) -> upos_type {
+        self.line_width(row).expect("valid-row")
     }
 }
 
@@ -579,9 +524,7 @@ impl TextStore for TextRope {
 
         let mut zwj = false;
         let insert_range = if ch == '\n' {
-            self.text
-                .try_insert_char(char_pos, ch)
-                .expect("valid_chars");
+            self.text.insert_char(char_pos, ch);
 
             if let Some(prev_ch) = prev_ch {
                 if prev_ch == '\r' {
@@ -597,9 +540,7 @@ impl TextStore for TextRope {
                 TextRange::new(pos, (0, pos.y + 1))
             }
         } else if ch == '\r' {
-            self.text
-                .try_insert_char(char_pos, ch)
-                .expect("valid_chars");
+            self.text.insert_char(char_pos, ch);
 
             if let Some(next_ch) = next_ch {
                 if next_ch == '\n' {
@@ -625,20 +566,15 @@ impl TextStore for TextRope {
                 || ch == '\u{2028}'
                 || ch == '\u{2029}')
         {
-            self.text
-                .try_insert_char(char_pos, ch)
-                .expect("valid_chars");
-
+            self.text.insert_char(char_pos, ch);
             TextRange::new(pos, (0, pos.y + 1))
         } else {
             // no easy way to know if the insert text combines with a surrounding char.
             // the difference of the grapheme len seems safe though.
             // and one line is a sensible boundary.
-            let old_len = self.line_width(pos.y).expect("valid_line");
-            self.text
-                .try_insert_char(char_pos, ch)
-                .expect("valid_chars");
-            let new_len = self.line_width(pos.y).expect("valid_line");
+            let old_len = self.valid_line_width(pos.y);
+            self.text.insert_char(char_pos, ch);
+            let new_len = self.valid_line_width(pos.y);
 
             if new_len >= old_len {
                 TextRange::new(pos, (pos.x + (new_len - old_len), pos.y))
@@ -717,23 +653,16 @@ impl TextStore for TextRope {
         let mut zwj = false;
         let insert_range = if line_count > 0 {
             // text before the last line-break is not problematic.
-            self.text
-                .try_insert(char_pos, &txt[..last_linebreak_idx])
-                .expect("valid_pos");
-            let pos_char = self
-                .text
-                .try_byte_to_char(byte_pos + last_linebreak_idx)
-                .expect("valid_bytes");
+            self.text.insert(char_pos, &txt[..last_linebreak_idx]);
+            let pos_char = self.text.byte_to_char(byte_pos + last_linebreak_idx);
 
             let line_start_pos = self.byte_to_pos(byte_pos + last_linebreak_idx)?;
 
             // no easy way to know if the insert text combines with a surrounding char.
             // the difference of the grapheme len seems safe though.
-            let old_len = self.line_width(line_start_pos.y).expect("valid_line");
-            self.text
-                .try_insert(pos_char, &txt[last_linebreak_idx..])
-                .expect("valid_pos");
-            let new_len = self.line_width(line_start_pos.y).expect("valid_line");
+            let old_len = self.valid_line_width(line_start_pos.y);
+            self.text.insert(pos_char, &txt[last_linebreak_idx..]);
+            let new_len = self.valid_line_width(line_start_pos.y);
 
             if new_len >= old_len {
                 TextRange::new(pos, (new_len - old_len, line_start_pos.y))
@@ -746,9 +675,9 @@ impl TextStore for TextRope {
         } else {
             // no easy way to know if the insert text combines with a surrounding char.
             // the difference of the grapheme len seems safe though.
-            let old_len = self.line_width(pos.y).expect("valid_line");
-            self.text.try_insert(char_pos, txt).expect("valid_pos");
-            let new_len = self.line_width(pos.y).expect("valid_line");
+            let old_len = self.valid_line_width(pos.y);
+            self.text.insert(char_pos, txt);
+            let new_len = self.valid_line_width(pos.y);
 
             if new_len >= old_len {
                 TextRange::new(pos, (pos.x + (new_len - old_len), pos.y))
@@ -779,15 +708,10 @@ impl TextStore for TextRope {
 
         self.invalidate_cache(start_byte_pos);
 
-        let old_text = self
-            .text
-            .get_byte_slice(start_byte_pos..end_byte_pos)
-            .expect("valid_bytes");
+        let old_text = self.text.byte_slice(start_byte_pos..end_byte_pos);
         let old_text = old_text.to_string();
 
-        self.text
-            .try_remove(start_char_pos..end_char_pos)
-            .expect("valid_pos");
+        self.text.remove(start_char_pos..end_char_pos);
 
         Ok((old_text, (range, start_byte_pos..end_byte_pos)))
     }
@@ -798,9 +722,8 @@ impl TextStore for TextRope {
     /// byte_pos must be <= len bytes.
     fn insert_b(&mut self, byte_pos: usize, t: &str) -> Result<(), TextError> {
         let pos_char = self.text.try_byte_to_char(byte_pos)?;
-
         self.invalidate_cache(byte_pos);
-        self.text.try_insert(pos_char, t).expect("valid_pos");
+        self.text.insert(pos_char, t);
         Ok(())
     }
 
@@ -817,9 +740,7 @@ impl TextStore for TextRope {
         let end_char = self.text.try_byte_to_char(range.end)?;
 
         self.invalidate_cache(range.start);
-        self.text
-            .try_remove(start_char..end_char)
-            .expect("valid_range");
+        self.text.remove(start_char..end_char);
         Ok(())
     }
 }
@@ -846,36 +767,5 @@ impl From<ropey::Error> for TextError {
                 unreachable!("{:?}", err)
             }
         }
-    }
-}
-
-#[cfg(test)]
-mod test {
-    use super::TextRope;
-
-    fn newline() -> &'static str {
-        "\n"
-    }
-
-    #[test]
-    fn test_final_newline() {
-        let s = TextRope::new_text("", newline());
-        assert!(!s.has_final_newline());
-
-        let s = TextRope::new_text("abcd", newline());
-        assert!(!s.has_final_newline());
-
-        let s = TextRope::new_text("abcd\n", newline());
-        assert!(s.has_final_newline());
-        if cfg!(feature = "cr_lines") {
-            let s = TextRope::new_text("abcd\r", newline());
-            assert!(s.has_final_newline());
-        }
-        if cfg!(not(feature = "cr_lines")) {
-            let s = TextRope::new_text("abcd\r", newline());
-            assert!(!s.has_final_newline());
-        }
-        let s = TextRope::new_text("abcd\r\n", newline());
-        assert!(s.has_final_newline());
     }
 }
