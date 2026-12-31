@@ -759,7 +759,15 @@ impl<Store: TextStore + Default> TextCore<Store> {
     /// This is the (start,end) position of the single grapheme after pos.
     #[inline]
     pub fn byte_at(&self, pos: TextPosition) -> Result<Range<usize>, TextError> {
-        self.text.byte_range_at(pos)
+        let mut pos_to_bytes = self.cache.pos_to_bytes.borrow_mut();
+        let r = if let Some(cache) = pos_to_bytes.get(&pos) {
+            cache.clone()
+        } else {
+            let range_bytes = self.text.byte_range_at(pos)?;
+            pos_to_bytes.insert(pos, range_bytes.clone());
+            range_bytes
+        };
+        Ok(r)
     }
 
     /// Grapheme range to byte range.
@@ -780,7 +788,15 @@ impl<Store: TextStore + Default> TextCore<Store> {
     /// Returns the position that contains the given byte index.
     #[inline]
     pub fn byte_pos(&self, byte: usize) -> Result<TextPosition, TextError> {
-        self.text.byte_to_pos(byte)
+        let mut byte_to_pos = self.cache.byte_to_pos.borrow_mut();
+        let r = if let Some(cache) = byte_to_pos.get(&byte) {
+            cache.clone()
+        } else {
+            let pos = self.text.byte_to_pos(byte)?;
+            byte_to_pos.insert(byte, pos.clone());
+            pos
+        };
+        Ok(r)
     }
 
     /// Byte range to grapheme range.

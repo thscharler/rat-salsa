@@ -35,6 +35,9 @@ pub struct Cache {
     pub(crate) line_width: Rc<RefCell<Map<upos_type, LineWidthCache>>>,
     /// position to bytes, for glyphs2()
     pub(crate) pos_to_bytes: Rc<RefCell<Map<TextPosition, Range<usize>>>>,
+    /// byte to position.
+    pub(crate) byte_to_pos: Rc<RefCell<Map<usize, TextPosition>>>,
+    /// start-byte to position.
     /// range to bytes, for glyphs2()
     pub(crate) range_to_bytes: Rc<RefCell<Map<TextRange, Range<usize>>>>,
 
@@ -161,6 +164,7 @@ impl Cache {
         self.len_lines.set(None);
         self.line_width.borrow_mut().clear();
         self.pos_to_bytes.borrow_mut().clear();
+        self.byte_to_pos.borrow_mut().clear();
         self.range_to_bytes.borrow_mut().clear();
         self.shift_left.set(0);
         self.screen_width.set(0);
@@ -192,6 +196,10 @@ impl Cache {
         self.pos_to_bytes
             .borrow_mut()
             .retain(|_, cache| cache.end < byte_pos);
+        self.byte_to_pos
+            .borrow_mut()
+            .retain(|test_pos, _| *test_pos < byte_pos);
+
         self.range_to_bytes
             .borrow_mut()
             .retain(|_, cache| cache.end < byte_pos);
