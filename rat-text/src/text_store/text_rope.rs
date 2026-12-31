@@ -90,21 +90,9 @@ impl TextRope {
             Err(TextError::LineIndexOutOfBounds(pos.y, len))
         } else if pos.x > 0 && pos.y == len {
             Err(TextError::ColumnIndexOutOfBounds(pos.x, 0))
-        } else if pos.x > 0 && pos.y == len - 1 && !self.has_final_newline() {
-            Err(TextError::ColumnIndexOutOfBounds(pos.x, 0))
-        } else if pos.x == 0 && (pos.y == len || pos.y == len - 1) {
-            let pos_byte = self.byte_range_at(pos)?;
-            let char_pos = self
-                .text
-                .try_byte_to_char(pos_byte.start)
-                .expect("valid-pos");
-            Ok((char_pos, pos_byte.start))
         } else {
             let pos_byte = self.byte_range_at(pos)?;
-            let char_pos = self
-                .text
-                .try_byte_to_char(pos_byte.start)
-                .expect("valid-pos");
+            let char_pos = self.text.byte_to_char(pos_byte.start);
             Ok((char_pos, pos_byte.start))
         }
     }
