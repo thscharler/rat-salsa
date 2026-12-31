@@ -142,13 +142,7 @@ impl TextStore for TextRope {
 
     #[inline]
     fn len_lines(&self) -> upos_type {
-        let l = self.text.len_lines();
-        let t = if self.has_final_newline() || self.text.len_bytes() == 0 {
-            0
-        } else {
-            1
-        };
-        (l + t) as upos_type
+        self.text.len_lines() as upos_type
     }
 
     #[inline]
@@ -394,23 +388,14 @@ impl TextStore for TextRope {
         if range.start > range.end {
             return Err(TextError::ByteRangeInvalid(range.start, range.end));
         }
-
         if !range.contains(&pos) && range.end != pos {
             return Err(TextError::ByteIndexOutOfBounds(pos, range.end));
         }
-
         let Some(s) = self.text.get_byte_slice(range.clone()) else {
             return Err(TextError::ByteRangeInvalid(range.start, range.end));
         };
 
-        let test_pos = self.text.char_to_byte(self.text.byte_to_char(pos));
-        if pos != test_pos {
-            return Err(TextError::ByteIndexNotCharBoundary(pos));
-        }
-
-        let r = RopeGraphemes::new_offset(range.start, s, pos - range.start)?;
-
-        Ok(r)
+        RopeGraphemes::new_offset(range.start, s, pos - range.start)
     }
 
     /// Line as str.
