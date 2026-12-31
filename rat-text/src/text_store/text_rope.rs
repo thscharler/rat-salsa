@@ -3,6 +3,7 @@ use crate::grapheme::{RopeGraphemes, StrGraphemes};
 use crate::text_store::{Cursor, TextStore};
 use crate::{TextError, TextPosition, TextRange, upos_type};
 use ropey::{Rope, RopeSlice};
+use ropey::Rope;
 use std::borrow::Cow;
 use std::cell::Cell;
 use std::cmp::min;
@@ -71,16 +72,6 @@ impl TextRope {
             None => Some(byte_pos),
             Some(w) => Some(min(byte_pos, w)),
         });
-    }
-
-    #[inline]
-    fn validate_row(&self, pos_y: upos_type) -> Result<upos_type, TextError> {
-        let len = self.len_lines();
-        if pos_y > len {
-            Err(TextError::LineIndexOutOfBounds(pos_y, len))
-        } else {
-            Ok(pos_y)
-        }
     }
 
     #[inline]
@@ -390,16 +381,12 @@ impl TextStore for TextRope {
     ///
     /// * row must be <= len_lines
     fn line_at(&self, row: upos_type) -> Result<Cow<'_, str>, TextError> {
-        let len = self.len_lines() as upos_type;
-        if row < len {
-            if row < self.text.len_lines() as upos_type {
-                let v = self.text.get_line(row as usize).expect("valid_row");
-                match v.as_str() {
-                    Some(v) => Ok(Cow::Borrowed(v)),
-                    None => Ok(Cow::Owned(v.to_string())),
-                }
-            } else {
-                Ok(Cow::Borrowed(""))
+        let len = self.text.len_lines() as upos_type;
+        if row <= len {
+            let v = self.text.line(row as usize);
+            match v.as_str() {
+                Some(v) => Ok(Cow::Borrowed(v)),
+                None => Ok(Cow::Owned(v.to_string())),
             }
         } else {
             Err(TextError::LineIndexOutOfBounds(row, len))
@@ -411,8 +398,8 @@ impl TextStore for TextRope {
     /// * row must be <= len_lines
     fn lines_at(&self, row: upos_type) -> Result<impl Iterator<Item = Cow<'_, str>>, TextError> {
         let len = self.len_lines() as upos_type;
-        if row < len {
-            let it = self.text.get_lines_at(row as usize).expect("valid_row");
+        if row <= len {
+            let it = self.text.lines_at(row as usize);
             Ok(it.map(|v| match v.as_str() {
                 Some(v) => Cow::Borrowed(v),
                 None => Cow::Owned(v.to_string()),
@@ -427,14 +414,14 @@ impl TextStore for TextRope {
     ///
     /// * row must be <= len_lines
     fn line_graphemes(&self, row: upos_type) -> Result<Self::GraphemeIter<'_>, TextError> {
-        let row = self.validate_row(row)?;
-        if row < self.text.len_lines() as upos_type {
-            let line_byte = self.text.try_line_to_byte(row as usize)?;
-            let line = self.text.get_line(row as usize).expect("valid_row");
+        let len = self.text.len_lines() as upos_type;
+        if row < len {
+            let line_byte = self.text.line_to_byte(row as usize);
+            let line = self.text.line(row as usize);
             Ok(RopeGraphemes::new(line_byte, line))
-        } else if row <= self.len_lines() {
-            let line_byte = self.text.len_bytes();
-            let line = RopeSlice::from("");
+        } else if row == len {
+            let line_byte = self.text.line_to_byte(row as usize);
+            let line = self.text.byte_slice(line_byte..line_byte);
             Ok(RopeGraphemes::new(line_byte, line))
         } else {
             Err(TextError::LineIndexOutOfBounds(row, self.len_lines()))
@@ -446,16 +433,16 @@ impl TextStore for TextRope {
     ///
     /// * row must be <= len_lines
     fn line_width(&self, row: upos_type) -> Result<upos_type, TextError> {
-        let row = self.validate_row(row)?;
-
         if row < self.text.len_lines() as upos_type {
-            let r = self.text.get_line(row as usize).expect("valid_row");
+            let r = self.text.line(row as usize);
             let len = RopeGraphemes::new(0, r)
                 .filter(|g| !g.is_line_break())
                 .count() as upos_type;
             Ok(len)
-        } else {
+        } else if row == self.text.len_lines() as upos_type {
             Ok(0)
+        } else {
+            Err(TextError::LineIndexOutOfBounds(row, self.len_lines()))
         }
     }
 
@@ -474,13 +461,12 @@ impl TextStore for TextRope {
 
         // auto insert a newline
         let len = self.len_lines();
-        if pos.x == 0 && (pos.y == len || pos.y == len - 1) {
+        if pos.x == 0 && pos.y == len {
             let normal = self.byte_to_pos(byte_pos).expect("valid-byte");
             if pos != normal {
                 self.text
                     .try_insert(char_pos, &self.newline)
                     .expect("valid_chars");
-
                 byte_pos += self.newline.len();
                 char_pos = self.text.try_byte_to_char(byte_pos).expect("valid_bytes");
             }
@@ -585,7 +571,7 @@ impl TextStore for TextRope {
 
         // auto insert a newline
         let len = self.len_lines();
-        if pos.x == 0 && (pos.y == len || pos.y == len - 1) {
+        if pos.x == 0 && pos.y == len {
             let normal = self.byte_to_pos(byte_pos).expect("valid-byte");
             if pos != normal {
                 self.text
