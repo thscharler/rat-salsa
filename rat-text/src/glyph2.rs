@@ -30,9 +30,9 @@ pub(crate) struct Glyph2<'a> {
     /// Is the line-break a soft-break used for text-wrapping.
     soft_break: bool,
     /// Is this a Unicode character for a hidden word-break.
-    hidden_break: bool,
+    unicode_word_break: bool,
     /// The replacement glyph in case that a word-break happens.
-    hidden_glyph: Cow<'a, str>,
+    breaking_glyph: Cow<'a, str>,
 }
 
 impl<'a> Glyph2<'a> {
@@ -99,7 +99,7 @@ impl<'a> Glyph2<'a> {
 pub(crate) struct GlyphIter2<'a, Graphemes> {
     iter: Graphemes,
     /// Sometimes one grapheme creates two glyphs.
-    emit: Option<Glyph2<'static>>,
+    soft_break: Option<Glyph2<'static>>,
     /// Iteration is done.
     done: bool,
 
@@ -174,7 +174,7 @@ where
         Self {
             iter,
             done: Default::default(),
-            emit: Default::default(),
+            soft_break: Default::default(),
 
             next_pos: pos,
             next_screen_pos: (0, 0),
@@ -275,7 +275,7 @@ where
             return None;
         }
 
-        if let Some(emit) = self.emit.take() {
+        if let Some(emit) = self.soft_break.take() {
             // self.next_pos already correct at this point.
             // self.next_screen_pos already correct at this point.
             self.next_byte = emit.text_bytes.end;
@@ -334,8 +334,8 @@ fn synthetic(next_pos: TextPosition, next_byte: usize) -> Glyph2<'static> {
         pos: next_pos,
         line_break: true,
         soft_break: true,
-        hidden_break: false,
-        hidden_glyph: Default::default(),
+        unicode_word_break: false,
+        breaking_glyph: Default::default(),
     }
 }
 
@@ -478,7 +478,7 @@ where
 
             (space_pos, space_screen_x, space_byte) = (None, None, None);
         } else if glyph.screen_pos.0 > glyphs.word_margin
-            && (glyph.glyph == " " || glyph.glyph == "-" || glyph.hidden_break)
+            && (glyph.glyph == " " || glyph.glyph == "-" || glyph.unicode_word_break)
         {
             // break after space
 
@@ -547,7 +547,7 @@ where
             next_byte = glyph.text_bytes.end;
             was_lf = false;
 
-            if glyph.glyph == " " || glyph.glyph == "-" || glyph.hidden_break {
+            if glyph.glyph == " " || glyph.glyph == "-" || glyph.unicode_word_break {
                 space_pos = Some(glyph.pos);
                 space_screen_x = Some(glyph.screen_pos.0);
                 space_byte = Some(glyph.text_bytes.end);
@@ -569,7 +569,9 @@ where
 
     if glyph.line_break {
         // new-line
-        assert!(cache.line_break.borrow().contains_key(&glyph.pos));
+        if !cache.line_break.borrow().contains_key(&glyph.pos) {
+            panic!("glyph.pos for {:?} not in line_break cache.", glyph);
+        }
 
         glyphs.next_screen_pos.0 = 0;
         glyphs.next_screen_pos.1 += 1;
@@ -593,15 +595,15 @@ where
 
         if glyphs.wrap_ctrl {
             // show soft-break
-            glyphs.emit = Some(Glyph2 {
+            glyphs.soft_break = Some(Glyph2 {
                 glyph: Cow::Borrowed("\u{21B5}"),
                 text_bytes: glyph.text_bytes.end..glyph.text_bytes.end,
                 screen_pos: (glyph.screen_pos.0 + 1, glyph.screen_pos.1),
                 screen_width: 1,
                 line_break: true,
                 soft_break: true,
-                hidden_break: false,
-                hidden_glyph: Cow::Borrowed(""),
+                unicode_word_break: false,
+                breaking_glyph: Cow::Borrowed(""),
                 pos: glyph.pos,
             });
         } else {
@@ -609,9 +611,9 @@ where
             glyph.soft_break = true;
         }
 
-        if glyph.hidden_break {
+        if glyph.unicode_word_break {
             glyph.screen_width = 1;
-            glyph.glyph = glyph.hidden_glyph.clone();
+            glyph.glyph = glyph.breaking_glyph.clone();
         }
 
         glyph.validate();
@@ -1095,8 +1097,8 @@ fn create_glyph<'a, Graphemes>(
         screen_width: 0,
         line_break: false,
         soft_break: false,
-        hidden_break: false,
-        hidden_glyph: Cow::Borrowed(""),
+        unicode_word_break: false,
+        breaking_glyph: Cow::Borrowed(""),
         pos,
     };
 
@@ -1184,8 +1186,8 @@ fn remap_glyph(
         } else {
             ""
         });
-        glyph.hidden_break = true;
-        glyph.hidden_glyph = Cow::Borrowed("-");
+        glyph.unicode_word_break = true;
+        glyph.breaking_glyph = Cow::Borrowed("-");
         return;
     }
 
@@ -1197,8 +1199,8 @@ fn remap_glyph(
         } else {
             ""
         });
-        glyph.hidden_break = true;
-        glyph.hidden_glyph = Cow::Borrowed(" ");
+        glyph.unicode_word_break = true;
+        glyph.breaking_glyph = Cow::Borrowed(" ");
         return;
     }
 
@@ -1306,8 +1308,8 @@ mod test_glyph {
                 pos: TextPosition::new(0, 0),
                 line_break: false,
                 soft_break: false,
-                hidden_break: false,
-                hidden_glyph: Cow::Borrowed(""),
+                unicode_word_break: false,
+                breaking_glyph: Cow::Borrowed(""),
             })
         );
         assert_eq!(
@@ -1320,8 +1322,8 @@ mod test_glyph {
                 pos: TextPosition::new(1, 0),
                 line_break: true,
                 soft_break: false,
-                hidden_break: false,
-                hidden_glyph: Cow::Borrowed(""),
+                unicode_word_break: false,
+                breaking_glyph: Cow::Borrowed(""),
             })
         );
         assert_eq!(glyphs.next(), None);
@@ -1364,8 +1366,8 @@ mod test_glyph {
                 pos: TextPosition::new(0, 0),
                 line_break: false,
                 soft_break: false,
-                hidden_break: false,
-                hidden_glyph: Cow::Borrowed(""),
+                unicode_word_break: false,
+                breaking_glyph: Cow::Borrowed(""),
             })
         );
         assert_eq!(
@@ -1378,8 +1380,8 @@ mod test_glyph {
                 pos: TextPosition::new(1, 0),
                 line_break: true,
                 soft_break: false,
-                hidden_break: false,
-                hidden_glyph: Cow::Borrowed(""),
+                unicode_word_break: false,
+                breaking_glyph: Cow::Borrowed(""),
             })
         );
         assert_eq!(glyphs.next(), None);
@@ -1430,8 +1432,8 @@ mod test_glyph {
                 pos: TextPosition::new(0, 0),
                 line_break: false,
                 soft_break: false,
-                hidden_break: false,
-                hidden_glyph: Cow::Borrowed(""),
+                unicode_word_break: false,
+                breaking_glyph: Cow::Borrowed(""),
             })
         );
         assert_eq!(
@@ -1444,8 +1446,8 @@ mod test_glyph {
                 pos: TextPosition::new(1, 0),
                 line_break: true,
                 soft_break: false,
-                hidden_break: false,
-                hidden_glyph: Cow::Borrowed(""),
+                unicode_word_break: false,
+                breaking_glyph: Cow::Borrowed(""),
             })
         );
         assert_eq!(
@@ -1458,8 +1460,8 @@ mod test_glyph {
                 pos: TextPosition::new(0, 1),
                 line_break: false,
                 soft_break: false,
-                hidden_break: false,
-                hidden_glyph: Cow::Borrowed(""),
+                unicode_word_break: false,
+                breaking_glyph: Cow::Borrowed(""),
             })
         );
         assert_eq!(
@@ -1472,8 +1474,8 @@ mod test_glyph {
                 pos: TextPosition::new(1, 1),
                 line_break: true,
                 soft_break: false,
-                hidden_break: false,
-                hidden_glyph: Cow::Borrowed(""),
+                unicode_word_break: false,
+                breaking_glyph: Cow::Borrowed(""),
             })
         );
         assert_eq!(glyphs.next(), None);
@@ -1524,8 +1526,8 @@ mod test_glyph {
                 pos: TextPosition::new(0, 0),
                 line_break: false,
                 soft_break: false,
-                hidden_break: false,
-                hidden_glyph: Cow::Borrowed(""),
+                unicode_word_break: false,
+                breaking_glyph: Cow::Borrowed(""),
             })
         );
         assert_eq!(
@@ -1538,8 +1540,8 @@ mod test_glyph {
                 pos: TextPosition::new(1, 0),
                 line_break: true,
                 soft_break: false,
-                hidden_break: false,
-                hidden_glyph: Cow::Borrowed(""),
+                unicode_word_break: false,
+                breaking_glyph: Cow::Borrowed(""),
             })
         );
         assert_eq!(
@@ -1552,8 +1554,8 @@ mod test_glyph {
                 pos: TextPosition::new(0, 1),
                 line_break: false,
                 soft_break: false,
-                hidden_break: false,
-                hidden_glyph: Cow::Borrowed(""),
+                unicode_word_break: false,
+                breaking_glyph: Cow::Borrowed(""),
             })
         );
         assert_eq!(
@@ -1566,8 +1568,8 @@ mod test_glyph {
                 pos: TextPosition::new(1, 1),
                 line_break: true,
                 soft_break: false,
-                hidden_break: false,
-                hidden_glyph: Cow::Borrowed(""),
+                unicode_word_break: false,
+                breaking_glyph: Cow::Borrowed(""),
             })
         );
         assert_eq!(glyphs.next(), None);
@@ -1634,8 +1636,8 @@ mod test_glyph {
                 pos: TextPosition::new(0, 0),
                 line_break: false,
                 soft_break: false,
-                hidden_break: false,
-                hidden_glyph: Cow::Borrowed(""),
+                unicode_word_break: false,
+                breaking_glyph: Cow::Borrowed(""),
             })
         );
         assert_eq!(
@@ -1648,8 +1650,8 @@ mod test_glyph {
                 pos: TextPosition::new(1, 0),
                 line_break: true,
                 soft_break: false,
-                hidden_break: false,
-                hidden_glyph: Cow::Borrowed(""),
+                unicode_word_break: false,
+                breaking_glyph: Cow::Borrowed(""),
             })
         );
         assert_eq!(glyphs.next(), None);
@@ -1692,8 +1694,8 @@ mod test_glyph {
                 pos: TextPosition::new(0, 0),
                 line_break: false,
                 soft_break: false,
-                hidden_break: false,
-                hidden_glyph: Cow::Borrowed(""),
+                unicode_word_break: false,
+                breaking_glyph: Cow::Borrowed(""),
             })
         );
         assert_eq!(
@@ -1706,8 +1708,8 @@ mod test_glyph {
                 pos: TextPosition::new(1, 0),
                 line_break: true,
                 soft_break: false,
-                hidden_break: false,
-                hidden_glyph: Cow::Borrowed(""),
+                unicode_word_break: false,
+                breaking_glyph: Cow::Borrowed(""),
             })
         );
         assert_eq!(glyphs.next(), None);
@@ -1758,8 +1760,8 @@ mod test_glyph {
                 pos: TextPosition::new(0, 0),
                 line_break: false,
                 soft_break: false,
-                hidden_break: false,
-                hidden_glyph: Cow::Borrowed(""),
+                unicode_word_break: false,
+                breaking_glyph: Cow::Borrowed(""),
             })
         );
         assert_eq!(
@@ -1772,8 +1774,8 @@ mod test_glyph {
                 pos: TextPosition::new(1, 0),
                 line_break: true,
                 soft_break: false,
-                hidden_break: false,
-                hidden_glyph: Cow::Borrowed(""),
+                unicode_word_break: false,
+                breaking_glyph: Cow::Borrowed(""),
             })
         );
         assert_eq!(
@@ -1786,8 +1788,8 @@ mod test_glyph {
                 pos: TextPosition::new(0, 1),
                 line_break: false,
                 soft_break: false,
-                hidden_break: false,
-                hidden_glyph: Cow::Borrowed(""),
+                unicode_word_break: false,
+                breaking_glyph: Cow::Borrowed(""),
             })
         );
         assert_eq!(
@@ -1800,8 +1802,8 @@ mod test_glyph {
                 pos: TextPosition::new(1, 1),
                 line_break: true,
                 soft_break: false,
-                hidden_break: false,
-                hidden_glyph: Cow::Borrowed(""),
+                unicode_word_break: false,
+                breaking_glyph: Cow::Borrowed(""),
             })
         );
         assert_eq!(glyphs.next(), None);
@@ -1852,8 +1854,8 @@ mod test_glyph {
                 pos: TextPosition::new(0, 0),
                 line_break: false,
                 soft_break: false,
-                hidden_break: false,
-                hidden_glyph: Cow::Borrowed(""),
+                unicode_word_break: false,
+                breaking_glyph: Cow::Borrowed(""),
             })
         );
         assert_eq!(
@@ -1866,8 +1868,8 @@ mod test_glyph {
                 pos: TextPosition::new(1, 0),
                 line_break: true,
                 soft_break: false,
-                hidden_break: false,
-                hidden_glyph: Cow::Borrowed(""),
+                unicode_word_break: false,
+                breaking_glyph: Cow::Borrowed(""),
             })
         );
         assert_eq!(
@@ -1880,8 +1882,8 @@ mod test_glyph {
                 pos: TextPosition::new(0, 1),
                 line_break: false,
                 soft_break: false,
-                hidden_break: false,
-                hidden_glyph: Cow::Borrowed(""),
+                unicode_word_break: false,
+                breaking_glyph: Cow::Borrowed(""),
             })
         );
         assert_eq!(
@@ -1894,8 +1896,8 @@ mod test_glyph {
                 pos: TextPosition::new(1, 1),
                 line_break: true,
                 soft_break: false,
-                hidden_break: false,
-                hidden_glyph: Cow::Borrowed(""),
+                unicode_word_break: false,
+                breaking_glyph: Cow::Borrowed(""),
             })
         );
         assert_eq!(glyphs.next(), None);
@@ -1962,8 +1964,8 @@ mod test_glyph {
                 pos: TextPosition::new(0, 0),
                 line_break: false,
                 soft_break: false,
-                hidden_break: false,
-                hidden_glyph: Cow::Borrowed(""),
+                unicode_word_break: false,
+                breaking_glyph: Cow::Borrowed(""),
             })
         );
         assert_eq!(
@@ -1976,8 +1978,8 @@ mod test_glyph {
                 pos: TextPosition::new(1, 0),
                 line_break: true,
                 soft_break: false,
-                hidden_break: false,
-                hidden_glyph: Cow::Borrowed(""),
+                unicode_word_break: false,
+                breaking_glyph: Cow::Borrowed(""),
             })
         );
         assert_eq!(glyphs.next(), None);
@@ -2020,8 +2022,8 @@ mod test_glyph {
                 pos: TextPosition::new(0, 0),
                 line_break: false,
                 soft_break: false,
-                hidden_break: false,
-                hidden_glyph: Cow::Borrowed(""),
+                unicode_word_break: false,
+                breaking_glyph: Cow::Borrowed(""),
             })
         );
         assert_eq!(
@@ -2034,8 +2036,8 @@ mod test_glyph {
                 pos: TextPosition::new(1, 0),
                 line_break: true,
                 soft_break: false,
-                hidden_break: false,
-                hidden_glyph: Cow::Borrowed(""),
+                unicode_word_break: false,
+                breaking_glyph: Cow::Borrowed(""),
             })
         );
         assert_eq!(glyphs.next(), None);
@@ -2086,8 +2088,8 @@ mod test_glyph {
                 pos: TextPosition::new(0, 0),
                 line_break: false,
                 soft_break: false,
-                hidden_break: false,
-                hidden_glyph: Cow::Borrowed(""),
+                unicode_word_break: false,
+                breaking_glyph: Cow::Borrowed(""),
             })
         );
         assert_eq!(
@@ -2100,8 +2102,8 @@ mod test_glyph {
                 pos: TextPosition::new(1, 0),
                 line_break: true,
                 soft_break: false,
-                hidden_break: false,
-                hidden_glyph: Cow::Borrowed(""),
+                unicode_word_break: false,
+                breaking_glyph: Cow::Borrowed(""),
             })
         );
         assert_eq!(
@@ -2114,8 +2116,8 @@ mod test_glyph {
                 pos: TextPosition::new(0, 1),
                 line_break: false,
                 soft_break: false,
-                hidden_break: false,
-                hidden_glyph: Cow::Borrowed(""),
+                unicode_word_break: false,
+                breaking_glyph: Cow::Borrowed(""),
             })
         );
         assert_eq!(
@@ -2128,8 +2130,8 @@ mod test_glyph {
                 pos: TextPosition::new(1, 1),
                 line_break: true,
                 soft_break: false,
-                hidden_break: false,
-                hidden_glyph: Cow::Borrowed(""),
+                unicode_word_break: false,
+                breaking_glyph: Cow::Borrowed(""),
             })
         );
         assert_eq!(glyphs.next(), None);
@@ -2180,8 +2182,8 @@ mod test_glyph {
                 pos: TextPosition::new(0, 0),
                 line_break: false,
                 soft_break: false,
-                hidden_break: false,
-                hidden_glyph: Cow::Borrowed(""),
+                unicode_word_break: false,
+                breaking_glyph: Cow::Borrowed(""),
             })
         );
         assert_eq!(
@@ -2194,8 +2196,8 @@ mod test_glyph {
                 pos: TextPosition::new(1, 0),
                 line_break: true,
                 soft_break: false,
-                hidden_break: false,
-                hidden_glyph: Cow::Borrowed(""),
+                unicode_word_break: false,
+                breaking_glyph: Cow::Borrowed(""),
             })
         );
         assert_eq!(
@@ -2208,8 +2210,8 @@ mod test_glyph {
                 pos: TextPosition::new(0, 1),
                 line_break: false,
                 soft_break: false,
-                hidden_break: false,
-                hidden_glyph: Cow::Borrowed(""),
+                unicode_word_break: false,
+                breaking_glyph: Cow::Borrowed(""),
             })
         );
         assert_eq!(
@@ -2222,8 +2224,8 @@ mod test_glyph {
                 pos: TextPosition::new(1, 1),
                 line_break: true,
                 soft_break: false,
-                hidden_break: false,
-                hidden_glyph: Cow::Borrowed(""),
+                unicode_word_break: false,
+                breaking_glyph: Cow::Borrowed(""),
             })
         );
         assert_eq!(glyphs.next(), None);
