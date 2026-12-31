@@ -112,9 +112,6 @@ pub(crate) struct GlyphIter2<'a, Graphemes> {
     /// End
     end_pos: TextPosition,
 
-    /// Last glyph was a line-break.
-    was_lf: bool,
-
     /// Glyph cache
     cache: Cache,
 
@@ -142,11 +139,10 @@ impl<'a, Graphemes> Debug for GlyphIter2<'a, Graphemes> {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("GlyphIter2")
             .field("done", &self.done)
-            .field("next_glyph", &self.emit)
+            .field("next_glyph", &self.soft_break)
             .field("next_pos", &self.next_pos)
             .field("next_screen_pos", &self.next_screen_pos)
             .field("next_byte", &self.next_byte)
-            .field("was_lf", &self.was_lf)
             .field("tabs", &self.tabs)
             .field("show_ctrl", &self.show_ctrl)
             .field("wrap_ctrl", &self.wrap_ctrl)
@@ -179,7 +175,6 @@ where
             next_pos: pos,
             next_screen_pos: (0, 0),
             next_byte: byte,
-            was_lf: true,
             end_pos: end,
 
             cache,
@@ -279,7 +274,6 @@ where
             // self.next_pos already correct at this point.
             // self.next_screen_pos already correct at this point.
             self.next_byte = emit.text_bytes.end;
-            self.was_lf = emit.line_break;
             emit.validate();
             return Some(emit);
         }
@@ -291,15 +285,7 @@ where
                 grapheme
             } else {
                 self.done = true;
-                if self.lf_breaks {
-                    if self.was_lf {
-                        return None;
-                    } else {
-                        Grapheme::new(Cow::Borrowed("\n"), self.next_byte..self.next_byte)
-                    }
-                } else {
-                    return None;
-                }
+                return None;
             };
 
             let glyph = create_glyph(
@@ -350,7 +336,6 @@ where
     let mut next_pos = glyphs.next_pos;
     let mut next_screen_x = glyphs.next_screen_pos.0;
     let mut next_byte = glyphs.next_byte;
-    let mut was_lf = true;
     let end_pos = glyphs.end_pos;
 
     // Last space seen.
@@ -366,46 +351,19 @@ where
         let grapheme = if let Some(grapheme) = grapheme {
             grapheme
         } else {
-            // It happens that we run out of glyphs, before reaching the
-            // end position. This is due to the peculiarities of the last
-            // line. Which may or may not end with a newline, but we still
-            // want to navigate as if it dit.
-            if glyphs.lf_breaks {
-                if was_lf {
-                    // fill in synthetic line-breaks up to end_pos
-                    while next_pos <= end_pos {
-                        let glyph = synthetic(next_pos, next_byte);
-                        cache.line_break.borrow_mut().insert(
-                            glyph.pos,
-                            LineBreakCache {
-                                start_pos: next_pos,
-                                byte_pos: glyph.text_bytes.end,
-                            },
-                        );
-                        cache.full_line_break.borrow_mut().insert(
-                            glyph.pos.y,
-                            LineBreakCache {
-                                start_pos: next_pos,
-                                byte_pos: glyph.text_bytes.end,
-                            },
-                        );
-                        next_pos.y += 1;
-                    }
-                    break;
-                } else {
-                    Grapheme::new(Cow::Borrowed("\n"), next_byte..next_byte)
-                }
-            } else {
-                // fill in synthetic line-breaks up to end_pos
-                while next_pos <= end_pos {
-                    let glyph = synthetic(next_pos, next_byte);
-                    cache.line_break.borrow_mut().insert(
-                        glyph.pos,
-                        LineBreakCache {
-                            start_pos: next_pos,
-                            byte_pos: glyph.text_bytes.end,
-                        },
-                    );
+            // It can happen that we run out of glyphs before the endpoint, if
+            // the display extends beyond the text-end. Fill in line-breaks to
+            // help screen_to_pos.
+            while next_pos <= end_pos {
+                let glyph = synthetic(next_pos, next_byte);
+                cache.line_break.borrow_mut().insert(
+                    glyph.pos,
+                    LineBreakCache {
+                        start_pos: next_pos,
+                        byte_pos: glyph.text_bytes.end,
+                    },
+                );
+                if next_pos < end_pos {
                     cache.full_line_break.borrow_mut().insert(
                         glyph.pos.y,
                         LineBreakCache {
@@ -413,10 +371,10 @@ where
                             byte_pos: glyph.text_bytes.end,
                         },
                     );
-                    next_pos.y += 1;
                 }
-                break;
+                next_pos.y += 1;
             }
+            break;
         };
 
         let glyph = create_glyph(
@@ -441,7 +399,6 @@ where
                 next_pos.x = 0;
                 next_pos.y += 1;
                 next_byte = lb.byte_pos;
-                was_lf = true;
                 (space_pos, space_screen_x, space_byte) = (None, None, None);
                 see_zero_col = None;
 
@@ -454,7 +411,6 @@ where
             next_pos.x = 0;
             next_pos.y += 1;
             next_byte = glyph.text_bytes.end;
-            was_lf = true;
 
             // caching
             cache.line_break.borrow_mut().insert(
@@ -486,7 +442,6 @@ where
             next_pos.x += 1;
             // next_pos.y doesn't change
             next_byte = glyph.text_bytes.end;
-            was_lf = false;
 
             // caching
             cache.line_break.borrow_mut().insert(
@@ -508,7 +463,6 @@ where
                 next_pos.x += 1;
                 // next_pos.y doesn't change
                 next_byte = glyph.text_bytes.end;
-                was_lf = false;
 
                 // caching
                 cache.line_break.borrow_mut().insert(
@@ -526,7 +480,6 @@ where
                 next_pos.x += 1;
                 // next_pos.y doesn't change
                 next_byte = glyph.text_bytes.end;
-                was_lf = false;
 
                 // caching
                 cache.line_break.borrow_mut().insert(
@@ -545,7 +498,6 @@ where
             next_pos.x += 1;
             // next_pos.1 doesn't change
             next_byte = glyph.text_bytes.end;
-            was_lf = false;
 
             if glyph.glyph == " " || glyph.glyph == "-" || glyph.unicode_word_break {
                 space_pos = Some(glyph.pos);
@@ -578,7 +530,6 @@ where
         glyphs.next_pos.x = 0;
         glyphs.next_pos.y += 1;
         glyphs.next_byte = glyph.text_bytes.end;
-        glyphs.was_lf = glyph.line_break;
 
         glyph.validate();
 
@@ -591,7 +542,6 @@ where
         glyphs.next_pos.x += 1;
         // next_pos.y doesn't change
         glyphs.next_byte = glyph.text_bytes.end;
-        glyphs.was_lf = glyph.line_break;
 
         if glyphs.wrap_ctrl {
             // show soft-break
@@ -625,7 +575,6 @@ where
         glyphs.next_pos.x += 1;
         // next_pos.1 doesn't change
         glyphs.next_byte = glyph.text_bytes.end;
-        glyphs.was_lf = glyph.line_break;
 
         glyph.validate();
 
@@ -644,7 +593,6 @@ where
     let mut next_pos = glyphs.next_pos;
     let mut next_screen_x = glyphs.next_screen_pos.0;
     let mut next_byte = glyphs.next_byte;
-    let mut was_lf = true;
     let end_pos = glyphs.end_pos;
 
     // Col 0 has been seen.
@@ -655,46 +603,19 @@ where
         let grapheme = if let Some(grapheme) = grapheme {
             grapheme
         } else {
-            // It happens that we run out of glyphs, before reaching the
-            // end position. This is due to the peculiarities of the last
-            // line. Which may or may not end with a newline, but we still
-            // want to navigate as if it dit.
-            if glyphs.lf_breaks {
-                if was_lf {
-                    // fill in synthetic line-breaks up to end_pos
-                    while next_pos <= end_pos {
-                        let glyph = synthetic(next_pos, next_byte);
-                        cache.line_break.borrow_mut().insert(
-                            glyph.pos,
-                            LineBreakCache {
-                                start_pos: next_pos,
-                                byte_pos: glyph.text_bytes.end,
-                            },
-                        );
-                        cache.full_line_break.borrow_mut().insert(
-                            glyph.pos.y,
-                            LineBreakCache {
-                                start_pos: next_pos,
-                                byte_pos: glyph.text_bytes.end,
-                            },
-                        );
-                        next_pos.y += 1;
-                    }
-                    break;
-                } else {
-                    Grapheme::new(Cow::Borrowed("\n"), next_byte..next_byte)
-                }
-            } else {
-                // fill in synthetic line-breaks up to end_pos
-                while next_pos <= end_pos {
-                    let glyph = synthetic(next_pos, next_byte);
-                    cache.line_break.borrow_mut().insert(
-                        glyph.pos,
-                        LineBreakCache {
-                            start_pos: next_pos,
-                            byte_pos: glyph.text_bytes.end,
-                        },
-                    );
+            // It can happen that we run out of glyphs before the endpoint, if
+            // the display extends beyond the text-end. Fill in line-breaks to
+            // help screen_to_pos.
+            while next_pos <= end_pos {
+                let glyph = synthetic(next_pos, next_byte);
+                cache.line_break.borrow_mut().insert(
+                    glyph.pos,
+                    LineBreakCache {
+                        start_pos: next_pos,
+                        byte_pos: glyph.text_bytes.end,
+                    },
+                );
+                if next_pos < end_pos {
                     cache.full_line_break.borrow_mut().insert(
                         glyph.pos.y,
                         LineBreakCache {
@@ -702,10 +623,10 @@ where
                             byte_pos: glyph.text_bytes.end,
                         },
                     );
-                    next_pos.y += 1;
                 }
-                break;
+                next_pos.y += 1;
             }
+            break;
         };
 
         let glyph = create_glyph(
@@ -730,7 +651,6 @@ where
                 next_pos.x = 0;
                 next_pos.y += 1;
                 next_byte = lb.byte_pos;
-                was_lf = true;
                 see_zero_col = None;
 
                 continue;
@@ -742,7 +662,6 @@ where
             next_pos.x = 0;
             next_pos.y += 1;
             next_byte = glyph.text_bytes.end;
-            was_lf = true;
 
             // caching
             cache.line_break.borrow_mut().insert(
@@ -771,7 +690,6 @@ where
             next_pos.x += 1;
             // next_pos.y doesn't change
             next_byte = glyph.text_bytes.end;
-            was_lf = false;
 
             // caching
             cache.line_break.borrow_mut().insert(
@@ -787,7 +705,6 @@ where
             next_pos.x += 1;
             // next_pos.1 doesn't change
             next_byte = glyph.text_bytes.end;
-            was_lf = false;
         }
     }
 
@@ -813,48 +730,21 @@ where
         let grapheme = if let Some(grapheme) = grapheme {
             grapheme
         } else {
-            // It happens that we run out of glyphs, before reaching the
-            // end position. This is due to the peculiarities of the last
-            // line. Which may or may not end with a newline, but we still
-            // want to navigate as if it dit.
-            if glyphs.lf_breaks {
-                // line-breaks. TextArea
-                if was_lf {
-                    // fill in synthetic line-breaks up to end_pos
-                    while next_pos <= end_pos {
-                        let glyph = synthetic(next_pos, next_byte);
-                        cache.line_break.borrow_mut().insert(
-                            glyph.pos,
-                            LineBreakCache {
-                                start_pos: next_pos,
-                                byte_pos: glyph.text_bytes.end,
-                            },
-                        );
-                        cache.full_line_break.borrow_mut().insert(
-                            glyph.pos.y,
-                            LineBreakCache {
-                                start_pos: next_pos,
-                                byte_pos: glyph.text_bytes.end,
-                            },
-                        );
-                        next_pos.y += 1;
-                    }
-                    break;
-                } else {
-                    Grapheme::new(Cow::Borrowed("\n"), next_byte..next_byte)
-                }
-            } else {
-                // no line-breaks, TextInput.
-                // fill in synthetic line-breaks up to end_pos
-                while next_pos <= end_pos {
-                    let glyph = synthetic(next_pos, next_byte);
-                    cache.line_break.borrow_mut().insert(
-                        glyph.pos,
-                        LineBreakCache {
-                            start_pos: next_pos,
-                            byte_pos: glyph.text_bytes.end,
-                        },
-                    );
+            // It can happen that we run out of glyphs before the endpoint, if
+            // the display extends beyond the text-end. Fill in line-breaks to
+            // help screen_to_pos.
+
+            // fill in synthetic line-breaks up to end_pos
+            while next_pos <= end_pos {
+                let glyph = synthetic(next_pos, next_byte);
+                cache.line_break.borrow_mut().insert(
+                    glyph.pos,
+                    LineBreakCache {
+                        start_pos: next_pos,
+                        byte_pos: glyph.text_bytes.end,
+                    },
+                );
+                if next_pos < end_pos {
                     cache.full_line_break.borrow_mut().insert(
                         glyph.pos.y,
                         LineBreakCache {
@@ -862,10 +752,10 @@ where
                             byte_pos: glyph.text_bytes.end,
                         },
                     );
-                    next_pos.y += 1;
                 }
-                break;
+                next_pos.y += 1;
             }
+            break;
         };
 
         let glyph = create_glyph(
@@ -936,7 +826,6 @@ where
         glyphs.next_pos.x = 0;
         glyphs.next_pos.y += 1;
         glyphs.next_byte = glyph.text_bytes.end;
-        glyphs.was_lf = glyph.line_break;
 
         // a line-break just beyond the right margin will end up here.
         // every other line-break will be skipped instead.
@@ -974,7 +863,6 @@ where
         glyphs.next_pos.x += 1;
         // next_pos.y doesn't change
         glyphs.next_byte = glyph.text_bytes.end;
-        glyphs.was_lf = glyph.line_break;
 
         glyph.validate();
 
@@ -987,7 +875,6 @@ where
         glyphs.next_pos.x += 1;
         // next_pos.y doesn't change
         glyphs.next_byte = glyph.text_bytes.end;
-        glyphs.was_lf = glyph.line_break;
 
         if let Some(cached) = cache.line_start.borrow().get(&glyph.pos.y) {
             glyphs.iter.skip_to(cached.byte_pos).expect("valid-pos");
@@ -1013,7 +900,6 @@ where
         glyphs.next_pos.x += 1;
         // next_pos.y doesn't change
         glyphs.next_byte = glyph.text_bytes.end;
-        glyphs.was_lf = glyph.line_break;
 
         glyph.validate();
 
@@ -1034,7 +920,6 @@ where
         glyphs.next_pos.x += 1;
         // next_pos.y doesn't change
         glyphs.next_byte = glyph.text_bytes.end;
-        glyphs.was_lf = glyph.line_break;
 
         glyph.validate();
 
@@ -1051,7 +936,6 @@ where
         glyphs.next_pos.x = 0;
         glyphs.next_pos.y += 1;
         glyphs.next_byte = glyph.text_bytes.end;
-        glyphs.was_lf = glyph.line_break;
 
         Continue(())
     } else {
@@ -1073,7 +957,6 @@ where
         glyphs.next_pos.x += 1;
         // next_pos.y doesn't change
         glyphs.next_byte = glyph.text_bytes.end;
-        glyphs.was_lf = glyph.line_break;
 
         glyph.validate();
 
