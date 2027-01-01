@@ -1152,6 +1152,7 @@ mod test_glyph {
             TextPosition::new(0, 0),
             TextPosition::new(0, 0),
             0,
+            s.len_bytes(),
             r,
             cc.clone(),
         );
@@ -1176,6 +1177,7 @@ mod test_glyph {
             TextPosition::new(0, 0),
             TextPosition::new(0, 0),
             0,
+            s.len_bytes(),
             r,
             cc.clone(),
         );
@@ -1189,7 +1191,8 @@ mod test_glyph {
             cc.line_break.borrow().get(&TextPosition::new(1, 0)),
             Some(LineBreakCache {
                 start_pos: TextPosition::new(0, 1),
-                byte_pos: 1
+                byte_pos: 1,
+                synthetic: false,
             })
             .as_ref()
         );
@@ -1234,6 +1237,7 @@ mod test_glyph {
             TextPosition::new(0, 0),
             TextPosition::new(0, 0),
             0,
+            s.len_bytes(),
             r,
             cc.clone(),
         );
@@ -1247,7 +1251,8 @@ mod test_glyph {
             cc.line_break.borrow().get(&TextPosition::new(1, 0)),
             Some(LineBreakCache {
                 start_pos: TextPosition::new(0, 1),
-                byte_pos: 2
+                byte_pos: 2,
+                synthetic: false,
             })
             .as_ref()
         );
@@ -1292,6 +1297,7 @@ mod test_glyph {
             TextPosition::new(0, 0),
             TextPosition::new(0, 0),
             0,
+            s.len_bytes(),
             r,
             cc.clone(),
         );
@@ -1305,7 +1311,8 @@ mod test_glyph {
             cc.line_break.borrow().get(&TextPosition::new(1, 0)),
             Some(LineBreakCache {
                 start_pos: TextPosition::new(0, 1),
-                byte_pos: 2
+                byte_pos: 2,
+                synthetic: false,
             })
             .as_ref()
         );
@@ -1313,7 +1320,8 @@ mod test_glyph {
             cc.line_break.borrow().get(&TextPosition::new(1, 1)),
             Some(LineBreakCache {
                 start_pos: TextPosition::new(0, 2),
-                byte_pos: 3
+                byte_pos: 3,
+                synthetic: false,
             })
             .as_ref()
         );
@@ -1386,6 +1394,7 @@ mod test_glyph {
             TextPosition::new(0, 0),
             TextPosition::new(0, 0),
             0,
+            s.len_bytes(),
             r,
             cc.clone(),
         );
@@ -1399,7 +1408,8 @@ mod test_glyph {
             cc.line_break.borrow().get(&TextPosition::new(1, 0)),
             Some(LineBreakCache {
                 start_pos: TextPosition::new(0, 1),
-                byte_pos: 2
+                byte_pos: 2,
+                synthetic: false,
             })
             .as_ref()
         );
@@ -1407,7 +1417,8 @@ mod test_glyph {
             cc.line_break.borrow().get(&TextPosition::new(1, 1)),
             Some(LineBreakCache {
                 start_pos: TextPosition::new(0, 2),
-                byte_pos: 4
+                byte_pos: 4,
+                synthetic: false,
             })
             .as_ref()
         );
@@ -1480,6 +1491,7 @@ mod test_glyph {
             TextPosition::new(0, 0),
             TextPosition::new(0, 0),
             0,
+            s.len_bytes(),
             r,
             cc.clone(),
         );
@@ -1504,6 +1516,7 @@ mod test_glyph {
             TextPosition::new(0, 0),
             TextPosition::new(0, 0),
             0,
+            s.len_bytes(),
             r,
             cc.clone(),
         );
@@ -1517,7 +1530,8 @@ mod test_glyph {
             cc.line_break.borrow().get(&TextPosition::new(1, 0)),
             Some(LineBreakCache {
                 start_pos: TextPosition::new(0, 1),
-                byte_pos: 1
+                byte_pos: 1,
+                synthetic: false,
             })
             .as_ref()
         );
@@ -1562,6 +1576,7 @@ mod test_glyph {
             TextPosition::new(0, 0),
             TextPosition::new(0, 0),
             0,
+            s.len_bytes(),
             r,
             cc.clone(),
         );
@@ -1575,7 +1590,8 @@ mod test_glyph {
             cc.line_break.borrow().get(&TextPosition::new(1, 0)),
             Some(LineBreakCache {
                 start_pos: TextPosition::new(0, 1),
-                byte_pos: 2
+                byte_pos: 2,
+                synthetic: false,
             })
             .as_ref()
         );
@@ -1620,6 +1636,7 @@ mod test_glyph {
             TextPosition::new(0, 0),
             TextPosition::new(0, 0),
             0,
+            s.len_bytes(),
             r,
             cc.clone(),
         );
@@ -1633,7 +1650,8 @@ mod test_glyph {
             cc.line_break.borrow().get(&TextPosition::new(1, 0)),
             Some(LineBreakCache {
                 start_pos: TextPosition::new(0, 1),
-                byte_pos: 2
+                byte_pos: 2,
+                synthetic: false,
             })
             .as_ref()
         );
@@ -1641,7 +1659,8 @@ mod test_glyph {
             cc.line_break.borrow().get(&TextPosition::new(1, 1)),
             Some(LineBreakCache {
                 start_pos: TextPosition::new(0, 2),
-                byte_pos: 3
+                byte_pos: 3,
+                synthetic: false,
             })
             .as_ref()
         );
@@ -1714,6 +1733,7 @@ mod test_glyph {
             TextPosition::new(0, 0),
             TextPosition::new(0, 0),
             0,
+            s.len_bytes(),
             r,
             cc.clone(),
         );
@@ -1727,7 +1747,8 @@ mod test_glyph {
             cc.line_break.borrow().get(&TextPosition::new(1, 0)),
             Some(LineBreakCache {
                 start_pos: TextPosition::new(0, 1),
-                byte_pos: 2
+                byte_pos: 2,
+                synthetic: false,
             })
             .as_ref()
         );
@@ -1735,7 +1756,8 @@ mod test_glyph {
             cc.line_break.borrow().get(&TextPosition::new(1, 1)),
             Some(LineBreakCache {
                 start_pos: TextPosition::new(0, 2),
-                byte_pos: 4
+                byte_pos: 4,
+                synthetic: false,
             })
             .as_ref()
         );
@@ -1808,6 +1830,7 @@ mod test_glyph {
             TextPosition::new(0, 0),
             TextPosition::new(0, 0),
             0,
+            s.len_bytes(),
             r,
             cc.clone(),
         );
@@ -1832,6 +1855,7 @@ mod test_glyph {
             TextPosition::new(0, 0),
             TextPosition::new(0, 0),
             0,
+            s.len_bytes(),
             r,
             cc.clone(),
         );
@@ -1845,7 +1869,8 @@ mod test_glyph {
             cc.line_break.borrow().get(&TextPosition::new(1, 0)),
             Some(LineBreakCache {
                 start_pos: TextPosition::new(0, 1),
-                byte_pos: 1
+                byte_pos: 1,
+                synthetic: false,
             })
             .as_ref()
         );
@@ -1890,6 +1915,7 @@ mod test_glyph {
             TextPosition::new(0, 0),
             TextPosition::new(0, 0),
             0,
+            s.len_bytes(),
             r,
             cc.clone(),
         );
@@ -1903,7 +1929,8 @@ mod test_glyph {
             cc.line_break.borrow().get(&TextPosition::new(1, 0)),
             Some(LineBreakCache {
                 start_pos: TextPosition::new(0, 1),
-                byte_pos: 2
+                byte_pos: 2,
+                synthetic: false,
             })
             .as_ref()
         );
@@ -1948,6 +1975,7 @@ mod test_glyph {
             TextPosition::new(0, 0),
             TextPosition::new(0, 0),
             0,
+            s.len_bytes(),
             r,
             cc.clone(),
         );
@@ -1961,7 +1989,8 @@ mod test_glyph {
             cc.line_break.borrow().get(&TextPosition::new(1, 0)),
             Some(LineBreakCache {
                 start_pos: TextPosition::new(0, 1),
-                byte_pos: 2
+                byte_pos: 2,
+                synthetic: false,
             })
             .as_ref()
         );
@@ -1969,7 +1998,8 @@ mod test_glyph {
             cc.line_break.borrow().get(&TextPosition::new(1, 1)),
             Some(LineBreakCache {
                 start_pos: TextPosition::new(0, 2),
-                byte_pos: 3
+                byte_pos: 3,
+                synthetic: false,
             })
             .as_ref()
         );
@@ -2042,6 +2072,7 @@ mod test_glyph {
             TextPosition::new(0, 0),
             TextPosition::new(0, 0),
             0,
+            s.len_bytes(),
             r,
             cc.clone(),
         );
@@ -2055,7 +2086,8 @@ mod test_glyph {
             cc.line_break.borrow().get(&TextPosition::new(1, 0)),
             Some(LineBreakCache {
                 start_pos: TextPosition::new(0, 1),
-                byte_pos: 2
+                byte_pos: 2,
+                synthetic: false,
             })
             .as_ref()
         );
@@ -2063,7 +2095,8 @@ mod test_glyph {
             cc.line_break.borrow().get(&TextPosition::new(1, 1)),
             Some(LineBreakCache {
                 start_pos: TextPosition::new(0, 2),
-                byte_pos: 4
+                byte_pos: 4,
+                synthetic: false,
             })
             .as_ref()
         );
