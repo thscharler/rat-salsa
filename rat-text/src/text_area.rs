@@ -2232,6 +2232,8 @@ impl TextAreaState {
                 let screen_y = (pos.y - offset.y) as u16;
 
                 let screen_x = 'f: {
+                    let mut next_pos_x = offset.x;
+                    let mut next_screen_x = 0;
                     for g in self
                         .glyphs2(offset.x, 0, pos.y..min(pos.y + 1, self.len_lines()))
                         .expect("valid-row")
@@ -2241,9 +2243,15 @@ impl TextAreaState {
                         } else if g.line_break() {
                             break 'f g.screen_pos().0;
                         }
+                        next_pos_x = g.pos().x + 1;
+                        next_screen_x = g.screen_pos().0 + g.screen_width();
                     }
-                    // last row
-                    0
+                    // catch the very last line without line-break.
+                    if next_pos_x == pos.x {
+                        next_screen_x
+                    } else {
+                        0
+                    }
                 };
                 assert!(screen_x <= self.rendered.width);
 
@@ -2287,6 +2295,8 @@ impl TextAreaState {
                 };
 
                 let screen_x = 'f: {
+                    let mut next_pos_x = start_pos.0;
+                    let mut next_screen_x = 0;
                     for g in self
                         .glyphs2(
                             0,
@@ -2300,9 +2310,15 @@ impl TextAreaState {
                         } else if g.line_break() {
                             break 'f g.screen_pos().0;
                         }
+                        next_pos_x = g.pos().x + 1;
+                        next_screen_x = g.screen_pos().0 + g.screen_width();
                     }
-                    // no glyphs on this line
-                    0
+                    // catch the very last line without line-break.
+                    if next_pos_x == pos.x {
+                        next_screen_x
+                    } else {
+                        0
+                    }
                 };
                 assert!(screen_x <= self.rendered.width);
 
