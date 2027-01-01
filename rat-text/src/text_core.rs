@@ -802,7 +802,15 @@ impl<Store: TextStore + Default> TextCore<Store> {
     /// Byte range to grapheme range.
     #[inline]
     pub fn byte_range(&self, bytes: Range<usize>) -> Result<TextRange, TextError> {
-        self.text.bytes_to_range(bytes)
+        let mut bytes_to_range = self.cache.bytes_to_range.borrow_mut();
+        let r = if let Some(cache) = bytes_to_range.get(&(bytes.start, bytes.end)) {
+            cache.clone()
+        } else {
+            let range = self.text.bytes_to_range(bytes.clone())?;
+            bytes_to_range.insert((bytes.start, bytes.end), range.clone());
+            range
+        };
+        Ok(r)
     }
 
     /// A range of the text as `Cow<str>`
