@@ -37,32 +37,38 @@ pub(crate) struct Glyph2<'a> {
 
 impl<'a> Glyph2<'a> {
     /// Get the glyph.
+    #[inline]
     pub fn glyph(&'a self) -> &'a str {
         self.glyph.as_ref()
     }
 
     /// Get the byte-range as absolute range into the complete text.
+    #[inline]
     pub fn text_bytes(&self) -> Range<usize> {
         self.text_bytes.clone()
     }
 
     /// Get the position of the glyph
+    #[inline]
     pub fn pos(&self) -> TextPosition {
         self.pos
     }
 
     /// Get the screen position of the glyph. Starts at (0,0) in
     /// the top/left of the widget.
+    #[inline]
     pub fn screen_pos(&self) -> (u16, u16) {
         (self.screen_pos.0 as u16, self.screen_pos.1 as u16)
     }
 
     /// Display width of the glyph.
+    #[inline]
     pub fn screen_width(&self) -> u16 {
         self.screen_width as u16
     }
 
     /// Last item in this screen line
+    #[inline]
     pub fn line_break(&self) -> bool {
         self.line_break
     }
@@ -75,6 +81,7 @@ impl<'a> Glyph2<'a> {
 
     /// Does the glyph cover the given x-position.
     /// Doesn't check for the y-position.
+    #[inline]
     pub fn contains_screen_x(&self, screen_x: u16) -> bool {
         if screen_x as upos_type >= self.screen_pos.0 {
             if (screen_x as upos_type) < self.screen_pos.0 + self.screen_width as upos_type {
@@ -89,6 +96,7 @@ impl<'a> Glyph2<'a> {
     }
 
     /// Validite bounds.
+    #[inline]
     fn validate(&self) {
         assert!(self.screen_pos.0 <= u16::MAX as upos_type);
         assert!(self.screen_pos.1 <= u16::MAX as upos_type);
