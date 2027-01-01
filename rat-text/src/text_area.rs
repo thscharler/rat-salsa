@@ -3385,3 +3385,49 @@ pub fn handle_readonly_events(
 pub fn handle_mouse_events(state: &mut TextAreaState, event: &Event) -> TextOutcome {
     state.handle(event, MouseOnly)
 }
+
+mod test {
+    use crate::text_area::{TextAreaState, TextWrap};
+    use crate::{TextPosition, upos_type};
+    use ratatui_core::layout::Size;
+    use std::cmp::min;
+
+    #[test]
+    fn test_glyph1() {
+        let mut s = TextAreaState::new();
+        s.rendered = Size::new(40, 10);
+        s.text_wrap = TextWrap::Shift;
+
+        let offset = s.clean_offset();
+        let page_rows = offset.y
+            ..min(
+                offset.y + s.rendered.height as upos_type,
+                s.value.len_lines(),
+            );
+
+        let mut it = s.glyphs2(offset.x, offset.sub_x, page_rows).expect("valid");
+        assert_eq!(it.next(), None);
+    }
+
+    #[test]
+    fn test_glyph2() {
+        let mut s = TextAreaState::new();
+        s.set_text(" ");
+        s.rendered = Size::new(40, 10);
+        s.text_wrap = TextWrap::Shift;
+
+        let offset = s.clean_offset();
+        let page_rows = offset.y
+            ..min(
+                offset.y + s.rendered.height as upos_type,
+                s.value.len_lines(),
+            );
+
+        assert_eq!(s.len_lines(), 1);
+
+        let mut it = s.glyphs2(offset.x, offset.sub_x, page_rows).expect("valid");
+        assert_eq!(it.next().expect("glyph").pos(), TextPosition::new(0, 0));
+        assert_eq!(it.next().expect("glyph").pos(), TextPosition::new(1, 0));
+        assert_eq!(it.next(), None);
+    }
+}
