@@ -18,6 +18,7 @@
 //! # use ratatui_widgets::borders::{Borders};
 //! use rat_text::line_number2::LineNumbers2;
 //! # use rat_text::text_area::TextAreaState;
+//! # use rat_text::text_area::TextArea;
 //!
 //! # struct State {textarea: TextAreaState}
 //! # let mut state = State {textarea: Default::default()};
@@ -25,10 +26,9 @@
 //! # let buf = &mut buf;
 //! # let area = Rect::default();
 //!
-//! let ln = LineNumbers2::new();
+//! let mut ln = LineNumbers2::new();
 //!
 //! let (ln_area, txt_area) = ln.layout(area, &state.textarea);
-//!
 //! TextArea::new().render(txt_area, buf, &mut state.textarea);
 //! ln.render(ln_area, buf, &mut state.textarea);
 //!
