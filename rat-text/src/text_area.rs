@@ -2091,7 +2091,7 @@ impl TextAreaState {
                         pos_y,
                     ))
                 } else {
-                    self.scan_line(offset.x, 0, offset.x, pos_y, scr_pos.0 as u16)
+                    self.screen_x_to_pos(offset.x, 0, pos_y, offset.x, scr_pos.0 as u16)
                 }
             }
             TextWrap::Hard | TextWrap::Word(_) => {
@@ -2133,11 +2133,11 @@ impl TextAreaState {
                         return Some(n_start_pos);
                     }
 
-                    self.scan_line(
+                    self.screen_x_to_pos(
                         0,
                         n_start_pos.x,
-                        n_start_pos.x,
                         n_start_pos.y,
+                        n_start_pos.x,
                         scr_pos.0 as u16,
                     )
                 } else {
@@ -2147,7 +2147,7 @@ impl TextAreaState {
                         // start at the offset and find the screen-position.
                         self.fill_cache(
                             offset.sub_x,
-                            offset.y..min(offset.y + scr_pos.1, self.len_lines()),
+                            offset.y..min(offset.y + max(1, scr_pos.1), self.len_lines()),
                         );
 
                         let line_break = self.value.cache().line_break.borrow();
@@ -2166,11 +2166,11 @@ impl TextAreaState {
                         start_pos
                     };
 
-                    self.scan_line(
+                    self.screen_x_to_pos(
                         0,
                         n_start_pos.x,
-                        n_start_pos.x,
                         n_start_pos.y,
+                        n_start_pos.x,
                         scr_pos.0 as u16,
                     )
                 }
@@ -2178,16 +2178,17 @@ impl TextAreaState {
         }
     }
 
-    /// Find the glyph position for the scr_pos_x.
-    /// Start at n_start_pos, which may be in the middle of a row.
-    /// Only for text-wrapping mode.
-    ///
-    fn scan_line(
+    // Find the text position for the screen x.
+    //
+    // - shift_left, sub_row_offset, pos_y are parameters for glyph2()
+    // - start_pos_x is a fallback, either start of the wrapped row or offset.x
+    // - scr_pos_x is the target x
+    fn screen_x_to_pos(
         &self,
         shift_left: upos_type,
         sub_row_offset: upos_type,
-        start_pos_x: upos_type,
         pos_y: upos_type,
+        start_pos_x: upos_type,
         scr_pos_x: u16,
     ) -> Option<TextPosition> {
         let min_row = pos_y;
@@ -2246,29 +2247,8 @@ impl TextAreaState {
                 }
 
                 let screen_y = (pos.y - offset.y) as u16;
+                let screen_x = self.pos_to_screen_x(offset.x, 0, pos.y, offset.x, pos.x);
 
-                let screen_x = 'f: {
-                    let mut next_pos_x = offset.x;
-                    let mut next_screen_x = 0;
-                    for g in self
-                        .glyphs2(offset.x, 0, pos.y..min(pos.y + 1, self.len_lines()))
-                        .expect("valid-row")
-                    {
-                        if g.pos().x == pos.x {
-                            break 'f g.screen_pos().0;
-                        } else if g.line_break() {
-                            break 'f g.screen_pos().0;
-                        }
-                        next_pos_x = g.pos().x + 1;
-                        next_screen_x = g.screen_pos().0 + g.screen_width();
-                    }
-                    // catch the very last line without line-break.
-                    if next_pos_x == pos.x {
-                        next_screen_x
-                    } else {
-                        0
-                    }
-                };
                 assert!(screen_x <= self.rendered.width);
 
                 Some((
@@ -2310,32 +2290,9 @@ impl TextAreaState {
                     return None;
                 };
 
-                let screen_x = 'f: {
-                    let mut next_pos_x = start_pos.0;
-                    let mut next_screen_x = 0;
-                    for g in self
-                        .glyphs2(
-                            0,
-                            start_pos.0,
-                            start_pos.1..min(start_pos.1 + 1, self.len_lines()),
-                        )
-                        .expect("valid-row")
-                    {
-                        if g.pos().x == pos.x {
-                            break 'f g.screen_pos().0;
-                        } else if g.line_break() {
-                            break 'f g.screen_pos().0;
-                        }
-                        next_pos_x = g.pos().x + 1;
-                        next_screen_x = g.screen_pos().0 + g.screen_width();
-                    }
-                    // catch the very last line without line-break.
-                    if next_pos_x == pos.x {
-                        next_screen_x
-                    } else {
-                        0
-                    }
-                };
+                let screen_x =
+                    self.pos_to_screen_x(0, start_pos.0, start_pos.1, start_pos.0, pos.x);
+
                 assert!(screen_x <= self.rendered.width);
 
                 let scr = (
@@ -2344,6 +2301,46 @@ impl TextAreaState {
                 );
                 Some(scr)
             }
+        }
+    }
+
+    // Scan all glyphs in one row to find a text-position
+    // and return the associated screen-position.
+    //
+    // - shift_left, sub_row_offset, pos_y are glyphs2() parameters.
+    // - start_pos_x is a fallback x-pos. either start of a wrapped row or x-offset.
+    // - pos_x target x
+    fn pos_to_screen_x(
+        &self,
+        shift_left: upos_type,
+        sub_row_offset: upos_type,
+        pos_y: upos_type,
+        start_pos_x: upos_type,
+        pos_x: upos_type,
+    ) -> u16 {
+        let mut next_pos_x = start_pos_x;
+        let mut next_screen_x = 0;
+        for g in self
+            .glyphs2(
+                shift_left,
+                sub_row_offset,
+                pos_y..min(pos_y + 1, self.len_lines()),
+            )
+            .expect("valid-row")
+        {
+            if g.pos().x == pos_x {
+                return g.screen_pos().0;
+            } else if g.line_break() {
+                return g.screen_pos().0;
+            }
+            next_pos_x = g.pos().x + 1;
+            next_screen_x = g.screen_pos().0 + g.screen_width();
+        }
+        // catch the very last line without line-break.
+        if next_pos_x == pos_x {
+            next_screen_x
+        } else {
+            0
         }
     }
 
