@@ -725,7 +725,6 @@ where
     // Next glyph position.
     let mut next_pos = glyphs.next_pos;
     let mut next_byte = glyphs.next_byte;
-    let mut was_lf = true;
     let end_pos = glyphs.end_pos;
 
     // fill in missing line-break data.
@@ -776,7 +775,6 @@ where
                 next_pos.x = 0;
                 next_pos.y += 1;
                 next_byte = lb.byte_pos;
-                was_lf = true;
 
                 continue;
             }
@@ -786,7 +784,6 @@ where
             next_pos.x = 0;
             next_pos.y += 1;
             next_byte = glyph.text_bytes.end;
-            was_lf = true;
 
             cache.line_break.borrow_mut().insert(
                 glyph.pos,
@@ -806,7 +803,6 @@ where
             next_pos.x += 1;
             // iter.next_pos.y doesn't change.
             next_byte = glyph.text_bytes.end;
-            was_lf = false;
         }
     }
 
