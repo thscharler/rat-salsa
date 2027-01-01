@@ -2091,7 +2091,7 @@ impl TextAreaState {
                         pos_y,
                     ))
                 } else {
-                    let mut start_pos = TextPosition::new(0, pos_y);
+                    let mut next_pos_x = offset.x;
                     for g in self
                         .glyphs2(offset.x, 0, pos_y..min(pos_y + 1, self.len_lines()))
                         .expect("valid-position")
@@ -2099,9 +2099,12 @@ impl TextAreaState {
                         if g.contains_screen_x(scr_pos.0 as u16) {
                             return Some(TextPosition::new(g.pos().x, pos_y));
                         }
-                        start_pos = g.pos();
+                        next_pos_x = g.pos().x + 1;
                     }
-                    Some(start_pos)
+                    Some(TextPosition::new(
+                        min(next_pos_x, self.line_width(pos_y)),
+                        pos_y,
+                    ))
                 }
             }
             TextWrap::Hard | TextWrap::Word(_) => {
@@ -2111,7 +2114,7 @@ impl TextAreaState {
                     return None;
                 }
 
-                if scr_pos.1 < 0 {
+                let n_start_pos = if scr_pos.1 < 0 {
                     // Guess a starting position for an alternate screen that
                     // would contain the given screen-position.
                     // By locating our actual offset within that screen we can
@@ -2123,7 +2126,7 @@ impl TextAreaState {
                     let ry = offset.y.saturating_add_signed(scr_pos.1 as ipos_type - 1);
                     self.fill_cache(0, ry..offset.y);
 
-                    let n_start_pos = 'f: {
+                    'f: {
                         let line_break = self.value.cache().line_break.borrow();
                         let start_range = TextPosition::new(0, ry);
                         let end_range = TextPosition::new(offset.sub_x, offset.y);
@@ -2136,71 +2139,55 @@ impl TextAreaState {
                             nrows -= 1;
                         }
                         TextPosition::new(0, ry)
-                    };
-
-                    // find the exact col
-                    if scr_pos.0 < 0 {
-                        return Some(n_start_pos);
                     }
-
-                    let min_row = n_start_pos.y;
-                    let max_row = min(n_start_pos.y + 1, self.len_lines());
-                    for g in self
-                        .glyphs2(0, n_start_pos.x, min_row..max_row)
-                        .expect("valid-rows")
-                    {
-                        if g.contains_screen_x(scr_pos.0 as u16) {
-                            return Some(g.pos());
-                        }
-                    }
-
-                    // beyond the last line
-                    Some(n_start_pos)
                 } else {
                     let scr_pos = (max(0, scr_pos.0) as upos_type, scr_pos.1 as upos_type);
 
-                    // row-0 equals the current offset. done.
-                    let n_start_pos = if scr_pos.1 == 0 {
-                        TextPosition::new(offset.sub_x, offset.y)
-                    } else {
+                    'f: {
                         // start at the offset and find the screen-position.
                         self.fill_cache(
                             offset.sub_x,
                             offset.y..min(offset.y + scr_pos.1, self.len_lines()),
                         );
 
-                        'f: {
-                            let text_range = self.value.cache().line_break.borrow();
-                            let start_range = TextPosition::new(offset.sub_x, offset.y);
-                            let end_range = TextPosition::new(0, self.len_lines());
+                        let line_break = self.value.cache().line_break.borrow();
+                        let start_range = TextPosition::new(offset.sub_x, offset.y);
+                        let end_range = TextPosition::new(0, self.len_lines());
 
-                            let mut nrows = scr_pos.1 - 1;
-                            let mut start_pos = TextPosition::new(offset.sub_x, offset.y);
-                            for (_break_pos, cache) in text_range.range(start_range..end_range) {
-                                if nrows == 0 {
-                                    break 'f cache.start_pos;
-                                }
-                                start_pos = cache.start_pos;
-                                nrows -= 1;
+                        let mut nrows = scr_pos.1;
+                        let mut start_pos = TextPosition::new(offset.sub_x, offset.y);
+                        for (_break_pos, cache) in line_break.range(start_range..=end_range) {
+                            if nrows == 0 {
+                                break 'f start_pos;
                             }
-                            start_pos
+                            start_pos = cache.start_pos;
+                            nrows -= 1;
                         }
-                    };
-
-                    let min_row = n_start_pos.y;
-                    let max_row = min(n_start_pos.y + 1, self.len_lines());
-                    for g in self
-                        .glyphs2(0, n_start_pos.x, min_row..max_row)
-                        .expect("valid-rows")
-                    {
-                        if g.contains_screen_x(scr_pos.0 as u16) {
-                            return Some(g.pos());
-                        }
+                        start_pos
                     }
+                };
 
-                    // beyond the last line
-                    Some(n_start_pos)
+                // left oob
+                if scr_pos.0 < 0 {
+                    return Some(n_start_pos);
                 }
+
+                let min_row = n_start_pos.y;
+                let max_row = min(n_start_pos.y + 1, self.len_lines());
+                let mut next_pos_x = n_start_pos.x;
+                for g in self
+                    .glyphs2(0, n_start_pos.x, min_row..max_row)
+                    .expect("valid-rows")
+                {
+                    if g.contains_screen_x(scr_pos.0 as u16) {
+                        return Some(g.pos());
+                    }
+                    next_pos_x = g.pos().x + 1;
+                }
+                Some(TextPosition::new(
+                    min(next_pos_x, self.line_width(n_start_pos.y)),
+                    n_start_pos.y,
+                ))
             }
         }
     }
