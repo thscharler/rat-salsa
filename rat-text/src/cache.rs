@@ -108,6 +108,69 @@ impl Cache {
         self.line_break.borrow_mut().clear();
     }
 
+    /// Estimated size of the cache.
+    ///
+    /// __perma-unstable__
+    ///
+    /// Only for debugging purposes.
+    pub fn cache_size(&self) -> Vec<(&'static str, usize, usize)> {
+        let mut map = Vec::new();
+        let mut size = 0usize;
+        size += size_of::<Option<upos_type>>();
+        size += self.line_width.borrow().len() * size_of::<(upos_type, LineWidthCache)>();
+        size += self.pos_to_bytes.borrow().len() * size_of::<(TextPosition, Range<usize>)>();
+        size += self.byte_to_pos.borrow().len() * size_of::<(usize, TextPosition)>();
+        size += self.range_to_bytes.borrow().len() * size_of::<(TextRange, Range<usize>)>();
+        size += self.bytes_to_range.borrow().len() * size_of::<((usize, usize), TextRange)>();
+        size += self.line_start.borrow().len() * size_of::<(upos_type, LineOffsetCache)>();
+        size += self.skip_lines.borrow().len() * size_of::<(upos_type, SkipLineCache)>();
+        size += self.line_break.borrow().len() * size_of::<(upos_type, LineBreakCache)>();
+        map.push(("total", 0, size));
+
+        map.push(("len_lines", 0, size_of::<Option<upos_type>>()));
+        map.push((
+            "line_width",
+            self.line_width.borrow().len(),
+            self.line_width.borrow().len() * size_of::<(upos_type, LineWidthCache)>(),
+        ));
+        map.push((
+            "pos_to_bytes",
+            self.pos_to_bytes.borrow().len(),
+            self.pos_to_bytes.borrow().len() * size_of::<(TextPosition, Range<usize>)>(),
+        ));
+        map.push((
+            "byte_to_pos",
+            self.byte_to_pos.borrow().len(),
+            self.byte_to_pos.borrow().len() * size_of::<(usize, TextPosition)>(),
+        ));
+        map.push((
+            "range_to_bytes",
+            self.range_to_bytes.borrow().len(),
+            self.range_to_bytes.borrow().len() * size_of::<(TextRange, Range<usize>)>(),
+        ));
+        map.push((
+            "bytes_to_range",
+            self.bytes_to_range.borrow().len(),
+            self.bytes_to_range.borrow().len() * size_of::<((usize, usize), TextRange)>(),
+        ));
+        map.push((
+            "line_start",
+            self.line_start.borrow().len(),
+            self.line_start.borrow().len() * size_of::<(upos_type, LineOffsetCache)>(),
+        ));
+        map.push((
+            "skip_lines",
+            self.skip_lines.borrow().len(),
+            self.skip_lines.borrow().len() * size_of::<(upos_type, SkipLineCache)>(),
+        ));
+        map.push((
+            "line_break",
+            self.line_break.borrow().len(),
+            self.line_break.borrow().len() * size_of::<(upos_type, LineBreakCache)>(),
+        ));
+        map
+    }
+
     /// Clear out parts of the cache that correspond to
     /// text-changes after the given byte-position.
     #[inline]
