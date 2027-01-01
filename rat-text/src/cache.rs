@@ -47,7 +47,7 @@ pub struct Cache {
 
     /// Has the specific line been fully wrapped from column 0 to width?
     /// If yes, contains the line-break caused by `\n`.
-    pub(crate) full_line_break: Rc<RefCell<Map<upos_type, LineBreakCache>>>,
+    pub(crate) skip_lines: Rc<RefCell<Map<upos_type, LineBreakCache>>>,
 
     /// All known line-breaks for wrapped text.
     /// Has the text-position of the glyph which is marked as 'line-break'.
@@ -93,7 +93,7 @@ impl Cache {
         self.screen_height.set(0);
         self.screen_ctrl.set(false);
         self.line_start.borrow_mut().clear();
-        self.full_line_break.borrow_mut().clear();
+        self.skip_lines.borrow_mut().clear();
         self.line_break.borrow_mut().clear();
     }
 
@@ -130,7 +130,7 @@ impl Cache {
             if cache.byte_pos < byte_pos {
                 true
             } else {
-                self.full_line_break.borrow_mut().remove(&pos.y);
+                self.skip_lines.borrow_mut().remove(&pos.y);
                 false
             }
         });
@@ -147,7 +147,7 @@ impl Cache {
         byte_pos: Option<usize>,
     ) {
         if text_wrap != self.text_wrap.get() {
-            self.full_line_break.borrow_mut().clear();
+            self.skip_lines.borrow_mut().clear();
             self.line_break.borrow_mut().clear();
             self.line_start.borrow_mut().clear();
         }
@@ -165,7 +165,7 @@ impl Cache {
                     || self.screen_ctrl.get() != screen_ctrl
                 {
                     self.line_break.borrow_mut().clear();
-                    self.full_line_break.borrow_mut().clear();
+                    self.skip_lines.borrow_mut().clear();
                 }
             }
         }

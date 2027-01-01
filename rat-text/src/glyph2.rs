@@ -246,9 +246,9 @@ where
     pub(crate) fn prepare(&mut self) -> Result<(), TextError> {
         let mut r = false;
         {
-            let full_line_break = self.cache.full_line_break.borrow_mut();
+            let skip_lines = self.cache.skip_lines.borrow_mut();
             for y in self.next_pos.y..self.end_pos.y {
-                r |= !full_line_break.contains_key(&y);
+                r |= !skip_lines.contains_key(&y);
             }
         }
         if r {
@@ -396,7 +396,7 @@ where
         // Is the current row already cached?
         // Guard: Do nothing for empty rows.
         if !glyph.line_break {
-            if let Some(lb) = cache.full_line_break.borrow().get(&glyph.pos.y) {
+            if let Some(lb) = cache.skip_lines.borrow().get(&glyph.pos.y) {
                 iter.skip_line()?;
 
                 next_screen_x = 0;
@@ -424,8 +424,8 @@ where
                     byte_pos: glyph.text_bytes.end,
                 },
             );
-                cache.full_line_break.borrow_mut().insert(
             if Some(glyph.pos.y) == full_line_scan_of {
+                cache.skip_lines.borrow_mut().insert(
                     glyph.pos.y,
                     LineBreakCache {
                         start_pos: next_pos,
@@ -433,7 +433,7 @@ where
                     },
                 );
             } else {
-                cache.full_line_break.borrow_mut().remove(&glyph.pos.y);
+                cache.skip_lines.borrow_mut().remove(&glyph.pos.y);
             }
 
             (space_pos, space_screen_x, space_byte) = (None, None, None);
@@ -648,7 +648,7 @@ where
         // Is the current row already cached?
         // Guard: Do nothing for empty rows.
         if !glyph.line_break {
-            if let Some(lb) = cache.full_line_break.borrow().get(&glyph.pos.y) {
+            if let Some(lb) = cache.skip_lines.borrow().get(&glyph.pos.y) {
                 iter.skip_line()?;
 
                 next_screen_x = 0;
@@ -675,8 +675,8 @@ where
                     byte_pos: glyph.text_bytes.end,
                 },
             );
-                cache.full_line_break.borrow_mut().insert(
             if Some(glyph.pos.y) == full_line_scan_of {
+                cache.skip_lines.borrow_mut().insert(
                     glyph.pos.y,
                     LineBreakCache {
                         start_pos: next_pos,
@@ -684,7 +684,7 @@ where
                     },
                 );
             } else {
-                cache.full_line_break.borrow_mut().remove(&glyph.pos.y);
+                cache.skip_lines.borrow_mut().remove(&glyph.pos.y);
             }
         } else if glyph.screen_pos.0 + glyph.screen_width >= glyphs.true_right_margin() {
             // break before glyph
@@ -770,7 +770,7 @@ where
         );
 
         if !glyph.line_break {
-            if let Some(lb) = cache.full_line_break.borrow().get(&next_pos.y) {
+            if let Some(lb) = cache.skip_lines.borrow().get(&next_pos.y) {
                 iter.skip_line()?;
 
                 next_pos.x = 0;
@@ -795,7 +795,7 @@ where
                     byte_pos: glyph.text_bytes.end,
                 },
             );
-            cache.full_line_break.borrow_mut().insert(
+            cache.skip_lines.borrow_mut().insert(
                 glyph.pos.y,
                 LineBreakCache {
                     start_pos: next_pos,
