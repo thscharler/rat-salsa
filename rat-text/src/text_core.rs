@@ -894,10 +894,8 @@ impl<Store: TextStore + Default> TextCore<Store> {
     /// Get a cursor over all the text with the current position set at pos.
     #[inline]
     pub fn text_graphemes(&self, pos: TextPosition) -> Result<Store::GraphemeIter<'_>, TextError> {
-        let rows = self.len_lines() - 1;
-        let cols = self.line_width(rows).expect("valid_row");
-
-        let range_bytes = self.bytes_at_range(TextRange::new((0, 0), (cols, rows)))?;
+        let len = self.len_lines();
+        let range_bytes = self.bytes_at_range(TextRange::new((0, 0), (0, len)))?;
         let pos_byte = self.byte_at(pos)?.start;
 
         self.text.graphemes_byte(range_bytes, pos_byte)
