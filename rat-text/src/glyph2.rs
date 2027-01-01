@@ -349,6 +349,7 @@ where
 
     // Col 0 has been seen.
     let mut full_line_scan_of = None;
+    let mut last_was_nl = false;
 
     loop {
         let grapheme = iter.next();
@@ -360,15 +361,20 @@ where
             // help screen_to_pos.
             if next_byte == glyphs.terminal_byte {
                 while next_pos <= end_pos {
-                    let glyph = synthetic(next_pos, next_byte);
-                    cache.line_break.borrow_mut().insert(
-                        glyph.pos,
-                        LineBreakCache {
-                            start_pos: next_pos,
-                            byte_pos: glyph.text_bytes.end,
-                            synthetic: true,
-                        },
-                    );
+                    if !last_was_nl {
+                        let glyph = synthetic(next_pos, next_byte);
+                        next_pos.x = 0;
+                        next_pos.y += 1;
+                        cache.line_break.borrow_mut().insert(
+                            glyph.pos,
+                            LineBreakCache {
+                                start_pos: next_pos,
+                                byte_pos: glyph.text_bytes.end,
+                                synthetic: true,
+                            },
+                        );
+                    }
+                    last_was_nl = false;
                     next_pos.y += 1;
                 }
             }
@@ -386,6 +392,8 @@ where
         if glyph.pos.x == 0 {
             full_line_scan_of = Some(glyph.pos.y);
         }
+
+        last_was_nl = glyph.line_break;
 
         // Is the current row already cached?
         // Guard: Do nothing for empty rows.
@@ -598,6 +606,7 @@ where
 
     // Col 0 has been seen.
     let mut full_line_scan_of = None;
+    let mut last_was_nl = false;
 
     loop {
         let grapheme = iter.next();
@@ -609,15 +618,20 @@ where
             // help screen_to_pos.
             if next_byte == glyphs.terminal_byte {
                 while next_pos <= end_pos {
-                    let glyph = synthetic(next_pos, next_byte);
-                    cache.line_break.borrow_mut().insert(
-                        glyph.pos,
-                        LineBreakCache {
-                            start_pos: next_pos,
-                            byte_pos: glyph.text_bytes.end,
-                            synthetic: true,
-                        },
-                    );
+                    if !last_was_nl {
+                        let glyph = synthetic(next_pos, next_byte);
+                        next_pos.x = 0;
+                        next_pos.y += 1;
+                        cache.line_break.borrow_mut().insert(
+                            glyph.pos,
+                            LineBreakCache {
+                                start_pos: next_pos,
+                                byte_pos: glyph.text_bytes.end,
+                                synthetic: true,
+                            },
+                        );
+                    }
+                    last_was_nl = false;
                     next_pos.y += 1;
                 }
             }
@@ -635,6 +649,8 @@ where
         if glyph.pos.x == 0 {
             full_line_scan_of = Some(glyph.pos.y);
         }
+
+        last_was_nl = glyph.line_break;
 
         // Is the current row already cached?
         // Guard: Do nothing for empty rows.
@@ -718,6 +734,7 @@ where
     let mut next_pos = glyphs.next_pos;
     let mut next_byte = glyphs.next_byte;
     let end_pos = glyphs.end_pos;
+    let mut last_was_nl = false;
 
     // fill in missing line-break data.
     loop {
@@ -732,15 +749,20 @@ where
             // fill in synthetic line-breaks up to end_pos
             if next_byte == glyphs.terminal_byte {
                 while next_pos <= end_pos {
-                    let glyph = synthetic(next_pos, next_byte);
-                    cache.line_break.borrow_mut().insert(
-                        glyph.pos,
-                        LineBreakCache {
-                            start_pos: next_pos,
-                            byte_pos: glyph.text_bytes.end,
-                            synthetic: true,
-                        },
-                    );
+                    if !last_was_nl {
+                        let glyph = synthetic(next_pos, next_byte);
+                        next_pos.x = 0;
+                        next_pos.y += 1;
+                        cache.line_break.borrow_mut().insert(
+                            glyph.pos,
+                            LineBreakCache {
+                                start_pos: next_pos,
+                                byte_pos: glyph.text_bytes.end,
+                                synthetic: true,
+                            },
+                        );
+                    }
+                    last_was_nl = false;
                     next_pos.y += 1;
                 }
             }
@@ -753,6 +775,8 @@ where
             next_pos,
             (0, 0),
         );
+
+        last_was_nl = glyph.line_break;
 
         if !glyph.line_break {
             if let Some(lb) = cache.skip_lines.borrow().get(&next_pos.y) {
