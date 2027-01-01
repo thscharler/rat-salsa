@@ -4,6 +4,7 @@
 //!
 
 use crate::_private::NonExhaustive;
+use crate::cache::ScreenPos;
 use crate::clipboard::{Clipboard, global_clipboard};
 use crate::cursor::{CursorType, cursor_type};
 use crate::event::{ReadOnly, TextOutcome};
@@ -544,10 +545,14 @@ fn render_text_area(
     let mut styles = Vec::new();
 
     let mut screen_pos = (0, 0);
-    for g in state
+    let glyphs = state
         .glyphs2(offset.x, offset.sub_x, page_rows)
-        .expect("valid_offset")
-    {
+        .expect("valid_offset");
+    let cache = state.value.cache().clone();
+    let mut cache = cache.screen.borrow_mut();
+    cache.screen.clear();
+    cache.start = glyphs.next_pos();
+    for g in glyphs {
         // relative screen-pos of the glyph
         screen_pos = g.screen_pos();
 
@@ -584,6 +589,15 @@ fn render_text_area(
             {
                 cell.set_symbol(g.glyph());
                 cell.set_style(style);
+
+                cache.screen.push((
+                    ScreenPos {
+                        y: screen_pos.1,
+                        x: screen_pos.0,
+                    },
+                    g.pos(),
+                ));
+                cache.end = g.pos();
             }
             // clear the reset of the cells to avoid interferences.
             for d in 1..g.screen_width() {
@@ -596,6 +610,16 @@ fn render_text_area(
                 }
             }
         } else {
+            // line-breaks and some other.
+            cache.screen.push((
+                ScreenPos {
+                    y: screen_pos.1,
+                    x: screen_pos.0,
+                },
+                g.pos(),
+            ));
+            cache.end = g.pos();
+
             if cursor_type == CursorType::RenderedCursor {
                 if focused && selection.is_empty() && g.line_break() && g.pos() == cursor {
                     if let Some(cell) =
@@ -608,6 +632,8 @@ fn render_text_area(
             }
         }
     }
+    // End needs to be exclusive.
+    cache.end.x += 1;
 
     if cursor_type == CursorType::RenderedCursor {
         if focused
