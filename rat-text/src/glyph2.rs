@@ -365,6 +365,7 @@ where
                     LineBreakCache {
                         start_pos: next_pos,
                         byte_pos: glyph.text_bytes.end,
+                        synthetic: true,
                     },
                 );
                 if next_pos < end_pos {
@@ -422,6 +423,7 @@ where
                 LineBreakCache {
                     start_pos: next_pos,
                     byte_pos: glyph.text_bytes.end,
+                    synthetic: false,
                 },
             );
             if Some(glyph.pos.y) == full_line_scan_of {
@@ -430,6 +432,7 @@ where
                     LineBreakCache {
                         start_pos: next_pos,
                         byte_pos: glyph.text_bytes.end,
+                        synthetic: false,
                     },
                 );
             } else {
@@ -453,6 +456,7 @@ where
                 LineBreakCache {
                     start_pos: next_pos,
                     byte_pos: glyph.text_bytes.end,
+                    synthetic: false,
                 },
             );
 
@@ -474,6 +478,7 @@ where
                     LineBreakCache {
                         start_pos: TextPosition::new(space_pos.x + 1, space_pos.y),
                         byte_pos: space_byte,
+                        synthetic: false,
                     },
                 );
             } else {
@@ -491,6 +496,7 @@ where
                     LineBreakCache {
                         start_pos: next_pos,
                         byte_pos: glyph.text_bytes.start,
+                        synthetic: false,
                     },
                 );
             }
@@ -673,6 +679,7 @@ where
                 LineBreakCache {
                     start_pos: next_pos,
                     byte_pos: glyph.text_bytes.end,
+                    synthetic: false,
                 },
             );
             if Some(glyph.pos.y) == full_line_scan_of {
@@ -681,6 +688,7 @@ where
                     LineBreakCache {
                         start_pos: next_pos,
                         byte_pos: glyph.text_bytes.end,
+                        synthetic: false,
                     },
                 );
             } else {
@@ -701,6 +709,7 @@ where
                 LineBreakCache {
                     start_pos: next_pos,
                     byte_pos: glyph.text_bytes.start,
+                    synthetic: false,
                 },
             );
         } else {
@@ -745,6 +754,7 @@ where
                     LineBreakCache {
                         start_pos: next_pos,
                         byte_pos: glyph.text_bytes.end,
+                        synthetic: true,
                     },
                 );
                 if next_pos < end_pos {
@@ -790,6 +800,7 @@ where
                 LineBreakCache {
                     start_pos: next_pos,
                     byte_pos: glyph.text_bytes.end,
+                    synthetic: false,
                 },
             );
             cache.skip_lines.borrow_mut().insert(
@@ -797,6 +808,7 @@ where
                 LineBreakCache {
                     start_pos: next_pos,
                     byte_pos: glyph.text_bytes.end,
+                    synthetic: false,
                 },
             );
         } else {

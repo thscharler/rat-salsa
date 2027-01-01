@@ -71,6 +71,8 @@ pub(crate) struct LineBreakCache {
     pub start_pos: TextPosition,
     // byte pos of the break
     pub byte_pos: usize,
+    // synthetic
+    pub synthetic: bool,
 }
 
 #[derive(Debug, Clone, Copy, Default)]
