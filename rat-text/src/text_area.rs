@@ -2033,12 +2033,12 @@ impl TextAreaState {
         scr: ScreenBounds,
         mut scr_row: upos_type,
     ) -> (upos_type, upos_type) {
-        let line_breaks = self.value.cache().line_break.borrow();
-        let range_start = scr.start_pos();
-        let range_end = scr.end_pos();
+        let line_break = self.value.cache().line_break.borrow();
+        let start_range = scr.start_pos();
+        let end_range = scr.end_pos();
 
         let mut start_pos = (scr.sub_x, scr.y);
-        for (_key, cache) in line_breaks.range(range_start..range_end) {
+        for (_key, cache) in line_break.range(start_range..end_range) {
             if scr_row == 0 {
                 return start_pos;
             }
@@ -2073,9 +2073,9 @@ impl TextAreaState {
                         0,
                         offset.y.saturating_add_signed(scr_pos.1 as ipos_type),
                     ));
-                } else if (offset.y + scr_pos.1 as upos_type) >= self.len_lines() {
+                } else if (offset.y + scr_pos.1 as upos_type) > self.len_lines() {
                     // after the last visible line. fall back to col 0.
-                    return Some(TextPosition::new(0, self.len_lines().saturating_sub(1)));
+                    return Some(TextPosition::new(0, self.len_lines()));
                 }
 
                 let pos_y = offset.y + scr_pos.1 as upos_type;
