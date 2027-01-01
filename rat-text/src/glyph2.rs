@@ -109,8 +109,10 @@ pub(crate) struct GlyphIter2<'a, Graphemes> {
     next_screen_pos: (upos_type, upos_type),
     /// Next glyph start byte position.
     next_byte: usize,
-    /// End
+    /// End position for this iterator.
     end_pos: TextPosition,
+    /// End byte of the full buffer
+    terminal_byte: usize,
 
     /// Glyph cache
     cache: Cache,
@@ -163,7 +165,8 @@ where
     pub(crate) fn new(
         pos: TextPosition,
         end: TextPosition,
-        byte: usize,
+        pos_byte: usize,
+        term_byte: usize,
         iter: Graphemes,
         cache: Cache,
     ) -> Self {
@@ -174,8 +177,9 @@ where
 
             next_pos: pos,
             next_screen_pos: (0, 0),
-            next_byte: byte,
+            next_byte: pos_byte,
             end_pos: end,
+            terminal_byte: term_byte,
 
             cache,
 
