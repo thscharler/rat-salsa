@@ -2000,13 +2000,13 @@ impl TextAreaState {
             return None;
         }
 
-        let line_breaks = self.value.cache().line_break.borrow();
-        let range_start = scr.start_pos();
-        let range_end = scr.end_pos();
+        let line_break = self.value.cache().line_break.borrow();
+        let start_range = scr.start_pos();
+        let end_range = scr.end_pos();
 
         let mut start_pos = TextPosition::new(scr.sub_x, scr.y);
         let mut scr_row = 0;
-        for (_key, cache) in line_breaks.range(range_start..range_end) {
+        for (_key, cache) in line_break.range(start_range..end_range) {
             if pos < cache.start_pos {
                 return Some(scr_row);
             }
