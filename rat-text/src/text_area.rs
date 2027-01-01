@@ -2091,20 +2091,7 @@ impl TextAreaState {
                         pos_y,
                     ))
                 } else {
-                    let mut next_pos_x = offset.x;
-                    for g in self
-                        .glyphs2(offset.x, 0, pos_y..min(pos_y + 1, self.len_lines()))
-                        .expect("valid-position")
-                    {
-                        if g.contains_screen_x(scr_pos.0 as u16) {
-                            return Some(TextPosition::new(g.pos().x, pos_y));
-                        }
-                        next_pos_x = g.pos().x + 1;
-                    }
-                    Some(TextPosition::new(
-                        min(next_pos_x, self.line_width(pos_y)),
-                        pos_y,
-                    ))
+                    self.scan_line(offset.x, 0, offset.x, pos_y, scr_pos.0 as u16)
                 }
             }
             TextWrap::Hard | TextWrap::Word(_) => {
@@ -2114,7 +2101,7 @@ impl TextAreaState {
                     return None;
                 }
 
-                let n_start_pos = if scr_pos.1 < 0 {
+                if scr_pos.1 < 0 {
                     // Guess a starting position for an alternate screen that
                     // would contain the given screen-position.
                     // By locating our actual offset within that screen we can
@@ -2126,7 +2113,7 @@ impl TextAreaState {
                     let ry = offset.y.saturating_add_signed(scr_pos.1 as ipos_type - 1);
                     self.fill_cache(0, ry..offset.y);
 
-                    'f: {
+                    let n_start_pos = 'f: {
                         let line_break = self.value.cache().line_break.borrow();
                         let start_range = TextPosition::new(0, ry);
                         let end_range = TextPosition::new(offset.sub_x, offset.y);
@@ -2139,11 +2126,24 @@ impl TextAreaState {
                             nrows -= 1;
                         }
                         TextPosition::new(0, ry)
+                    };
+
+                    // left oob
+                    if scr_pos.0 < 0 {
+                        return Some(n_start_pos);
                     }
+
+                    self.scan_line(
+                        0,
+                        n_start_pos.x,
+                        n_start_pos.x,
+                        n_start_pos.y,
+                        scr_pos.0 as u16,
+                    )
                 } else {
                     let scr_pos = (max(0, scr_pos.0) as upos_type, scr_pos.1 as upos_type);
 
-                    'f: {
+                    let n_start_pos = 'f: {
                         // start at the offset and find the screen-position.
                         self.fill_cache(
                             offset.sub_x,
@@ -2164,32 +2164,48 @@ impl TextAreaState {
                             nrows -= 1;
                         }
                         start_pos
-                    }
-                };
+                    };
 
-                // left oob
-                if scr_pos.0 < 0 {
-                    return Some(n_start_pos);
+                    self.scan_line(
+                        0,
+                        n_start_pos.x,
+                        n_start_pos.x,
+                        n_start_pos.y,
+                        scr_pos.0 as u16,
+                    )
                 }
-
-                let min_row = n_start_pos.y;
-                let max_row = min(n_start_pos.y + 1, self.len_lines());
-                let mut next_pos_x = n_start_pos.x;
-                for g in self
-                    .glyphs2(0, n_start_pos.x, min_row..max_row)
-                    .expect("valid-rows")
-                {
-                    if g.contains_screen_x(scr_pos.0 as u16) {
-                        return Some(g.pos());
-                    }
-                    next_pos_x = g.pos().x + 1;
-                }
-                Some(TextPosition::new(
-                    min(next_pos_x, self.line_width(n_start_pos.y)),
-                    n_start_pos.y,
-                ))
             }
         }
+    }
+
+    /// Find the glyph position for the scr_pos_x.
+    /// Start at n_start_pos, which may be in the middle of a row.
+    /// Only for text-wrapping mode.
+    ///
+    fn scan_line(
+        &self,
+        shift_left: upos_type,
+        sub_row_offset: upos_type,
+        start_pos_x: upos_type,
+        pos_y: upos_type,
+        scr_pos_x: u16,
+    ) -> Option<TextPosition> {
+        let min_row = pos_y;
+        let max_row = min(pos_y + 1, self.len_lines());
+        let mut next_pos_x = start_pos_x;
+        for g in self
+            .glyphs2(shift_left, sub_row_offset, min_row..max_row)
+            .expect("valid-rows")
+        {
+            if g.contains_screen_x(scr_pos_x) {
+                return Some(g.pos());
+            }
+            next_pos_x = g.pos().x + 1;
+        }
+        Some(TextPosition::new(
+            min(next_pos_x, self.line_width(pos_y)),
+            pos_y,
+        ))
     }
 
     /// Find the text-position for an absolute screen-position.
