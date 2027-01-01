@@ -348,7 +348,7 @@ where
     let mut space_byte = None;
 
     // Col 0 has been seen.
-    let mut see_zero_col = None;
+    let mut full_line_scan_of = None;
 
     loop {
         let grapheme = iter.next();
@@ -390,7 +390,7 @@ where
 
         // row-start seen
         if glyph.pos.x == 0 {
-            see_zero_col = Some(glyph.pos.y);
+            full_line_scan_of = Some(glyph.pos.y);
         }
 
         // Is the current row already cached?
@@ -404,7 +404,7 @@ where
                 next_pos.y += 1;
                 next_byte = lb.byte_pos;
                 (space_pos, space_screen_x, space_byte) = (None, None, None);
-                see_zero_col = None;
+                full_line_scan_of = None;
 
                 continue;
             }
@@ -424,8 +424,8 @@ where
                     byte_pos: glyph.text_bytes.end,
                 },
             );
-            if Some(glyph.pos.y) == see_zero_col {
                 cache.full_line_break.borrow_mut().insert(
+            if Some(glyph.pos.y) == full_line_scan_of {
                     glyph.pos.y,
                     LineBreakCache {
                         start_pos: next_pos,
@@ -600,7 +600,7 @@ where
     let end_pos = glyphs.end_pos;
 
     // Col 0 has been seen.
-    let mut see_zero_col = None;
+    let mut full_line_scan_of = None;
 
     loop {
         let grapheme = iter.next();
@@ -642,7 +642,7 @@ where
 
         // row-start seen
         if glyph.pos.x == 0 {
-            see_zero_col = Some(glyph.pos.y);
+            full_line_scan_of = Some(glyph.pos.y);
         }
 
         // Is the current row already cached?
@@ -655,7 +655,7 @@ where
                 next_pos.x = 0;
                 next_pos.y += 1;
                 next_byte = lb.byte_pos;
-                see_zero_col = None;
+                full_line_scan_of = None;
 
                 continue;
             }
@@ -675,8 +675,8 @@ where
                     byte_pos: glyph.text_bytes.end,
                 },
             );
-            if Some(glyph.pos.y) == see_zero_col {
                 cache.full_line_break.borrow_mut().insert(
+            if Some(glyph.pos.y) == full_line_scan_of {
                     glyph.pos.y,
                     LineBreakCache {
                         start_pos: next_pos,
