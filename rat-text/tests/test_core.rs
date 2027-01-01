@@ -260,7 +260,7 @@ fn test_cursor() {
     assert_eq!(s.cursor(), TextPosition::new(4, 1));
 
     assert_eq!(s.set_cursor(TextPosition::new(192912, 299291), false), true);
-    assert_eq!(s.cursor(), TextPosition::new(0, 3));
+    assert_eq!(s.cursor(), TextPosition::new(0, 2));
 }
 
 #[test]
@@ -905,35 +905,49 @@ fn test_len_lines() {
         Some(Box::new(UndoVec::new(40))),
         Some(Box::new(LocalClipboard::new())),
     );
+
+    assert_eq!(s0.len_lines(), 1);
+    assert!(s0.byte_at(TextPosition::new(0, 1)).is_ok());
+
+    s0.insert_str(TextPosition::new(0, 0), " ").expect("fine");
+    assert_eq!(s0.len_lines(), 1);
+    assert!(s0.byte_at(TextPosition::new(0, 1)).is_ok());
+    s0.clear();
+
+    s0.insert_str(TextPosition::new(0, 0), "\n").expect("fine");
+    assert_eq!(s0.len_lines(), 1);
+    s0.clear();
+
+    s0.insert_str(TextPosition::new(0, 0), " \n").expect("fine");
+    assert_eq!(s0.len_lines(), 1);
+    s0.clear();
+
+    s0.insert_str(TextPosition::new(0, 0), "\n\n")
+        .expect("fine");
+    assert_eq!(s0.len_lines(), 1);
+    s0.clear();
+}
+
+#[test]
+fn test_len_lines2() {
     let mut s1 = TextCore::<TextRope>::new(
         Some(Box::new(UndoVec::new(40))),
         Some(Box::new(LocalClipboard::new())),
     );
 
-    assert_eq!(s0.len_lines(), 1);
-    assert!(s0.byte_at(TextPosition::new(0, 1)).is_ok());
     assert_eq!(s1.len_lines(), 1);
     assert!(s1.byte_at(TextPosition::new(0, 1)).is_ok());
 
-    s0.insert_str(TextPosition::new(0, 0), " ").expect("fine");
-    assert_eq!(s1.len_lines(), 1);
-    assert!(s1.byte_at(TextPosition::new(0, 1)).is_ok());
     s1.insert_str(TextPosition::new(0, 0), " ").expect("fine");
-    assert_eq!(s1.len_lines(), 2);
-    assert!(s1.byte_at(TextPosition::new(0, 2)).is_ok());
+    assert_eq!(s1.len_lines(), 1);
+    assert!(s1.byte_at(TextPosition::new(0, 2)).is_err());
     s1.clear();
 
-    s0.insert_str(TextPosition::new(0, 0), "\n").expect("fine");
-    assert_eq!(s0.len_lines(), 1);
-    s0.clear();
     s1.insert_str(TextPosition::new(0, 0), "\n").expect("fine");
     assert_eq!(s1.len_lines(), 2);
     assert!(s1.byte_at(TextPosition::new(0, 2)).is_ok());
     s1.clear();
 
-    s0.insert_str(TextPosition::new(0, 0), " \n").expect("fine");
-    assert_eq!(s0.len_lines(), 1);
-    s0.clear();
     s1.insert_str(TextPosition::new(0, 0), " \n").expect("fine");
     assert_eq!(s1.len_lines(), 2);
     assert!(s1.byte_at(TextPosition::new(0, 2)).is_ok());
@@ -946,14 +960,10 @@ fn test_len_lines() {
 
     s1.insert_str(TextPosition::new(0, 0), " \n ")
         .expect("fine");
-    assert_eq!(s1.len_lines(), 3);
-    assert!(s1.byte_at(TextPosition::new(0, 3)).is_ok());
+    assert_eq!(s1.len_lines(), 2);
+    assert!(s1.byte_at(TextPosition::new(0, 3)).is_err());
     s1.clear();
 
-    s0.insert_str(TextPosition::new(0, 0), "\n\n")
-        .expect("fine");
-    assert_eq!(s0.len_lines(), 1);
-    s0.clear();
     s1.insert_str(TextPosition::new(0, 0), "\n\n")
         .expect("fine");
     assert_eq!(s1.len_lines(), 3);
