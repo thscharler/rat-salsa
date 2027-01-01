@@ -1000,11 +1000,11 @@ fn create_glyph<'a, Graphemes>(
         text_bytes: grapheme_bytes,
         screen_pos,
         screen_width: 0,
+        pos,
         line_break: false,
         soft_break: false,
         unicode_word_break: false,
-        breaking_glyph: Cow::Borrowed(""),
-        pos,
+        breaking_glyph: Default::default(),
     };
 
     remap_glyph(
