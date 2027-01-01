@@ -48,8 +48,7 @@ rat-scrolled = { workspace = true }
 [dev-dependencies]
 anyhow = "1.0"
 fern = "0.7"
-lipsum = "0.9.1"
-lorem-rustum = "0.0.5"
+rand = { version = "0.10", features = ["thread_rng"] }
 rat-theme4 = { workspace = true }
 
 [[example]]
