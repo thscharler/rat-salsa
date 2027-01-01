@@ -477,21 +477,13 @@ pub fn move_to_line_end(state: &mut TextAreaState, extend_selection: bool) -> bo
 /// Move the cursor to the document start.
 pub fn move_to_start(state: &mut TextAreaState, extend_selection: bool) -> bool {
     let cursor = TextPosition::new(0, 0);
-
-    state.set_move_col(Some(0));
     state.set_cursor(cursor, extend_selection)
 }
 
 /// Move the cursor to the document end.
 pub fn move_to_end(state: &mut TextAreaState, extend_selection: bool) -> bool {
-    let cursor = TextPosition::new(
-        state.line_width(state.len_lines().saturating_sub(1)),
-        state.len_lines().saturating_sub(1),
-    );
-
-    let line_start = state.pos_to_line_start(cursor);
-    state.set_move_col(Some(0));
-    state.set_cursor(line_start, extend_selection)
+    let cursor = TextPosition::new(0, state.len_lines());
+    state.set_cursor(cursor, extend_selection)
 }
 
 /// Move the cursor to the start of the visible area.
