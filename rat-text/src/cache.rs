@@ -55,22 +55,6 @@ pub struct Cache {
     /// Has the text-position of the glyph which is marked as 'line-break'.
     /// That means the line-break occurs *after* this position.
     pub(crate) line_break: Rc<RefCell<BTreeMap<TextPosition, LineBreakCache>>>,
-
-    /// screen-coords and text-coords for every glyph.
-    pub(crate) screen: Rc<RefCell<ScreenCache>>,
-}
-
-#[derive(Debug, Clone, Default)]
-pub(crate) struct ScreenCache {
-    pub(crate) start: TextPosition,
-    pub(crate) end: TextPosition,
-    pub(crate) screen: Vec<(ScreenPos, TextPosition)>,
-}
-
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) struct ScreenPos {
-    pub y: u16,
-    pub x: u16,
 }
 
 #[derive(Debug, Clone, Copy, Default)]
