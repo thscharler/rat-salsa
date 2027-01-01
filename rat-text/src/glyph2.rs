@@ -358,26 +358,19 @@ where
             // It can happen that we run out of glyphs before the endpoint, if
             // the display extends beyond the text-end. Fill in line-breaks to
             // help screen_to_pos.
-            while next_pos <= end_pos {
-                let glyph = synthetic(next_pos, next_byte);
-                cache.line_break.borrow_mut().insert(
-                    glyph.pos,
-                    LineBreakCache {
-                        start_pos: next_pos,
-                        byte_pos: glyph.text_bytes.end,
-                        synthetic: true,
-                    },
-                );
-                if next_pos < end_pos {
-                    cache.full_line_break.borrow_mut().insert(
-                        glyph.pos.y,
+            if next_byte == glyphs.terminal_byte {
+                while next_pos <= end_pos {
+                    let glyph = synthetic(next_pos, next_byte);
+                    cache.line_break.borrow_mut().insert(
+                        glyph.pos,
                         LineBreakCache {
                             start_pos: next_pos,
                             byte_pos: glyph.text_bytes.end,
+                            synthetic: true,
                         },
                     );
+                    next_pos.y += 1;
                 }
-                next_pos.y += 1;
             }
             break;
         };
@@ -616,25 +609,19 @@ where
             // It can happen that we run out of glyphs before the endpoint, if
             // the display extends beyond the text-end. Fill in line-breaks to
             // help screen_to_pos.
-            while next_pos <= end_pos {
-                let glyph = synthetic(next_pos, next_byte);
-                cache.line_break.borrow_mut().insert(
-                    glyph.pos,
-                    LineBreakCache {
-                        start_pos: next_pos,
-                        byte_pos: glyph.text_bytes.end,
-                    },
-                );
-                if next_pos < end_pos {
-                    cache.full_line_break.borrow_mut().insert(
-                        glyph.pos.y,
+            if next_byte == glyphs.terminal_byte {
+                while next_pos <= end_pos {
+                    let glyph = synthetic(next_pos, next_byte);
+                    cache.line_break.borrow_mut().insert(
+                        glyph.pos,
                         LineBreakCache {
                             start_pos: next_pos,
                             byte_pos: glyph.text_bytes.end,
+                            synthetic: true,
                         },
                     );
+                    next_pos.y += 1;
                 }
-                next_pos.y += 1;
             }
             break;
         };
@@ -747,26 +734,19 @@ where
             // help screen_to_pos.
 
             // fill in synthetic line-breaks up to end_pos
-            while next_pos <= end_pos {
-                let glyph = synthetic(next_pos, next_byte);
-                cache.line_break.borrow_mut().insert(
-                    glyph.pos,
-                    LineBreakCache {
-                        start_pos: next_pos,
-                        byte_pos: glyph.text_bytes.end,
-                        synthetic: true,
-                    },
-                );
-                if next_pos < end_pos {
-                    cache.full_line_break.borrow_mut().insert(
-                        glyph.pos.y,
+            if next_byte == glyphs.terminal_byte {
+                while next_pos <= end_pos {
+                    let glyph = synthetic(next_pos, next_byte);
+                    cache.line_break.borrow_mut().insert(
+                        glyph.pos,
                         LineBreakCache {
                             start_pos: next_pos,
                             byte_pos: glyph.text_bytes.end,
+                            synthetic: true,
                         },
                     );
+                    next_pos.y += 1;
                 }
-                next_pos.y += 1;
             }
             break;
         };
