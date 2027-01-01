@@ -1,4 +1,5 @@
-use lipsum::lipsum;
+use rand::RngExt;
+use rand::rngs::SmallRng;
 use rat_text::TextRange;
 use rat_text::text_area::TextAreaState;
 use ropey::{Rope, RopeBuilder};
@@ -388,49 +389,99 @@ pub fn sample_tabs() -> (Rope, Vec<(TextRange, usize)>) {
 }
 
 #[allow(unused)]
-pub fn sample_lorem_ipsum() -> (Rope, Vec<(TextRange, usize)>) {
-    let styles = Vec::new();
-    let mut buf = RopeBuilder::new();
-
-    let words = lipsum(2500);
-    buf.append(words.as_str());
-
-    let rope = buf.finish();
-
-    (rope, styles)
-}
-
-#[allow(unused)]
-pub fn sample_lorem_rustum() -> (Rope, Vec<(Range<usize>, usize)>) {
-    let l = lorem_rustum::LoremRustum::new(1_000_000);
-
+pub fn sample_lorem_ipsum(len: i32, nl: bool) -> (Rope, Vec<(TextRange, usize)>) {
     let mut styles = Vec::new();
 
     let mut buf = RopeBuilder::new();
     let mut pos = 0;
     let mut width = 0;
-    for p in l.body {
-        buf.append(p);
-        buf.append(" ");
-        width += p.len() + 1;
+    for _ in 0..len {
+        let p = lorem_ipsum_word(nl);
+        buf.append(p.as_str());
+    }
+    let rope = buf.finish();
 
-        if p == "macro" {
+    (rope, styles)
+}
+
+#[rustfmt::skip]
+const LOREM_IPSUM: [&str; 318] = [
+    "Lorem", "ipsum", "dolor", "sit", "amet,", "consectetur", "adipiscing", "elit,",
+    "sed", "do", "eiusmod", "tempor", "incididunt", "ut", "labore", "et", "dolore",
+    "magna", "aliqua.", "Ut", "enim", "ad", "minim", "veniam,", "quis", "nostrud",
+    "exercitation", "ullamco", "laboris", "nisi", "ut", "aliquip", "ex", "ea", "commodo",
+    "consequat.", "Duis", "aute", "irure", "dolor", "in", "reprehenderit", "in", "voluptate",
+    "velit", "esse", "cillum", "dolore", "eu", "fugiat", "nulla", "pariatur.",
+    "Excepteur", "sint", "occaecat", "cupidatat", "non", "proident,", "sunt", "in", "culpa",
+    "qui", "officia", "deserunt", "mollit", "anim", "id", "est", "laborum.", "Sed", "ut",
+    "perspiciatis", "unde", "omnis", "iste", "natus", "error", "sit", "voluptatem",
+    "accusantium", "doloremque", "laudantium,", "totam", "rem", "aperiam,", "eaque", "ipsa",
+    "quae", "ab", "illo", "inventore", "veritatis", "et", "quasi", "architecto", "beatae",
+    "vitae", "dicta", "sunt", "explicabo.", "Nemo", "enim", "ipsam", "voluptatem",
+    "quia", "voluptas", "sit", "aspernatur", "aut", "odit", "aut", "fugit,", "sed",
+    "quia", "consequuntur", "magni", "dolores", "eos", "qui", "ratione", "voluptatem",
+    "sequi", "nesciunt.", "Neque", "porro", "quisquam", "est,", "qui", "dolorem", "ipsum",
+    "quia", "dolor", "sit", "amet,", "consectetur,", "adipisci", "velit,", "sed", "quia",
+    "non", "numquam", "eius", "modi", "tempora", "incidunt", "ut", "labore", "et", "dolore",
+    "magnam", "aliquam", "quaerat", "voluptatem.", "Ut", "enim", "ad", "minim", "veniam,",
+    "quis", "nostrum", "exercitationem", "ullam", "corporis", "suscipit", "laboriosam,",
+    "nisi", "ut", "aliquid", "ex", "ea", "commodi", "consequatur?", "Quis", "autem",
+    "vel", "eum", "iure", "reprehenderit", "qui", "in", "ea", "voluptate", "velit",
+    "esse", "quam", "nihil", "molestiae", "consequatur,", "vel", "illum", "qui", "dolorem",
+    "eum", "fugiat", "quo", "voluptas", "nulla", "pariatur?", "At", "vero", "eos", "et",
+    "accusamus", "et", "iusto", "odio", "dignissimos", "ducimus", "qui", "blanditiis",
+    "praesentium", "voluptatum", "deleniti", "atque", "corrupti", "quos", "dolores",
+    "et", "quas", "molestias", "excepturi", "sint", "occaecati", "cupiditate", "non",
+    "provident,", "similique", "sunt", "in", "culpa", "qui", "officia", "deserunt",
+    "mollitia", "animi,", "id", "est", "laborum", "et", "dolorum", "fuga.", "Et", "harum",
+    "quidem", "rerum", "facilis", "est", "et", "expedita", "distinctio.", "Nam", "libero",
+    "tempore,", "cum", "soluta", "nobis", "est", "eligendi", "optio", "cumque", "nihil",
+    "impedit", "quo", "minus", "id", "quod", "maxime", "placeat", "facere", "possimus,",
+    "omnis", "voluptas", "assumenda", "est,", "omnis", "dolor", "repellendus.", "Temporibus",
+    "autem", "quibusdam", "et", "aut", "officiis", "debitis", "aut", "rerum", "necessitatibus",
+    "saepe", "eveniet", "ut", "et", "voluptates", "repudiandae", "sint", "et", "molestiae",
+    "non", "recusandae.", "Itaque", "earum", "rerum", "hic", "tenetur", "a", "sapiente",
+    "delectus,", "ut", "aut", "reiciendis", "voluptatibus", "maiores", "alias", "consequatur",
+    "aut", "perferendis", "doloribus", "asperiores", "repellat."
+];
+
+fn lorem_ipsum_word(nl: bool) -> String {
+    let mut rng = rand::make_rng::<SmallRng>();
+    let idx = rng.random_range(0..LOREM_IPSUM.len());
+    let mut r = String::from(LOREM_IPSUM[idx]);
+    if nl && r.ends_with('.') {
+        r.push(' ');
+        if rng.random_bool(0.08f64) {
+            r.push_str("\n\n");
+        }
+    } else {
+        r.push(' ');
+    }
+    r
+}
+
+#[allow(unused)]
+pub fn sample_lorem_ipsum_styles(len: i32, nl: bool) -> (Rope, Vec<(Range<usize>, usize)>) {
+    let mut styles = Vec::new();
+
+    let mut buf = RopeBuilder::new();
+    let mut pos = 0;
+    let mut width = 0;
+    for _ in 0..len {
+        let p = lorem_ipsum_word(nl);
+        buf.append(p.as_str());
+
+        if p == "Lorem" {
             styles.push((pos..pos + p.len(), 0));
-        } else if p == "assert!" {
+        } else if p == "ipsum" {
             styles.push((pos..pos + p.len(), 1));
-        } else if p == "<'a>" {
+        } else if p == "dolor" {
             styles.push((pos..pos + p.len(), 2));
-        } else if p == "await" {
+        } else if p == "consectetur" {
             styles.push((pos..pos + p.len(), 3));
         }
 
         pos += p.len() + 1;
-
-        if width > 66 {
-            buf.append("\n");
-            width = 0;
-            pos += 1;
-        }
     }
     let buf = buf.finish();
 
