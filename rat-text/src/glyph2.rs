@@ -1,4 +1,4 @@
-use crate::cache::{Cache, LineBreakCache, LineOffsetCache};
+use crate::cache::{Cache, LineBreakCache, LineOffsetCache, SkipLineCache};
 use crate::text_area::TextWrap;
 use crate::text_store::SkipLine;
 use crate::{Grapheme, TextError, TextPosition, upos_type};
@@ -422,10 +422,8 @@ where
             if Some(glyph.pos.y) == full_line_scan_of {
                 cache.skip_lines.borrow_mut().insert(
                     glyph.pos.y,
-                    LineBreakCache {
-                        start_pos: next_pos,
+                    SkipLineCache {
                         byte_pos: glyph.text_bytes.end,
-                        synthetic: false,
                     },
                 );
             } else {
@@ -672,10 +670,8 @@ where
             if Some(glyph.pos.y) == full_line_scan_of {
                 cache.skip_lines.borrow_mut().insert(
                     glyph.pos.y,
-                    LineBreakCache {
-                        start_pos: next_pos,
+                    SkipLineCache {
                         byte_pos: glyph.text_bytes.end,
-                        synthetic: false,
                     },
                 );
             } else {
@@ -785,10 +781,8 @@ where
             );
             cache.skip_lines.borrow_mut().insert(
                 glyph.pos.y,
-                LineBreakCache {
-                    start_pos: next_pos,
+                SkipLineCache {
                     byte_pos: glyph.text_bytes.end,
-                    synthetic: false,
                 },
             );
         } else {

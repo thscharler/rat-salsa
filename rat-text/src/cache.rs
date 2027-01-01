@@ -47,7 +47,7 @@ pub struct Cache {
 
     /// Has the specific line been fully wrapped from column 0 to width?
     /// If yes, contains the line-break caused by `\n`.
-    pub(crate) skip_lines: Rc<RefCell<Map<upos_type, LineBreakCache>>>,
+    pub(crate) skip_lines: Rc<RefCell<Map<upos_type, SkipLineCache>>>,
 
     /// All known line-breaks for wrapped text.
     /// Has the text-position of the glyph which is marked as 'line-break'.
@@ -73,6 +73,12 @@ pub(crate) struct LineBreakCache {
     pub byte_pos: usize,
     // synthetic
     pub synthetic: bool,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) struct SkipLineCache {
+    // byte pos of the break
+    pub byte_pos: usize,
 }
 
 #[derive(Debug, Clone, Copy, Default)]
