@@ -1,4 +1,5 @@
 use crate::mini_salsa::{MiniSalsaState, mock_init, run_ui, setup_logging};
+use crate::text_samples::{sample_emoji, sample_lorem_ipsum, sample_lorem_ipsum_styles};
 use rat_event::{Outcome, ct_event, try_flow};
 use rat_text::text_input::{TextInput, TextInputState};
 use rat_text::{HasScreenCursor, text_input};
@@ -13,6 +14,7 @@ use ratatui_widgets::paragraph::Paragraph;
 use std::fmt;
 
 mod mini_salsa;
+mod text_samples;
 
 fn main() -> Result<(), anyhow::Error> {
     setup_logging()?;
@@ -21,7 +23,6 @@ fn main() -> Result<(), anyhow::Error> {
         info: true,
         textinput: Default::default(),
     };
-    insert_text_1(&mut state);
 
     run_ui("textinput1", mock_init, event, render, &mut state)
 }
@@ -128,73 +129,28 @@ fn event(
             state.info = !state.info;
             Outcome::Changed
         }
-        ct_event!(key press ALT-'1') => insert_text_0(state),
-        ct_event!(key press ALT-'2') => insert_text_1(state),
-        ct_event!(key press ALT-'3') => insert_text_2(state),
-        ct_event!(key press ALT-'4') => insert_text_3(state),
+        ct_event!(key press ALT-'1') => {
+            state.textinput.set_text("");
+            Outcome::Changed
+        }
+        ct_event!(key press ALT-'2') => {
+            let (buf, _) = sample_emoji();
+            state.textinput.set_text(buf);
+            Outcome::Changed
+        }
+        ct_event!(key press ALT-'3') => {
+            let (buf, _) = sample_lorem_ipsum(25, false);
+            state.textinput.set_text(buf);
+            Outcome::Changed
+        }
+        ct_event!(key press ALT-'4') => {
+            let (buf, style) = sample_lorem_ipsum_styles(200, false);
+            state.textinput.set_text(buf);
+            state.textinput.set_styles(style);
+            Outcome::Changed
+        }
         _ => Outcome::Continue,
     });
 
     Ok(Outcome::Continue)
-}
-
-pub(crate) fn insert_text_3(state: &mut State) -> Outcome {
-    let l = lorem_rustum::LoremRustum::new(1_000);
-
-    let mut style = Vec::new();
-
-    let mut buf = String::new();
-    let mut pos = 0;
-    let mut width = 0;
-    for p in l.body {
-        buf.push_str(p);
-        buf.push_str(" ");
-        width += p.len() + 1;
-
-        if p == "macro" {
-            style.push((pos..pos + p.len(), 0));
-        } else if p == "assert!" {
-            style.push((pos..pos + p.len(), 1));
-        } else if p == "<'a>" {
-            style.push((pos..pos + p.len(), 2));
-        } else if p == "await" {
-            style.push((pos..pos + p.len(), 3));
-        }
-
-        pos += p.len() + 1;
-
-        if width > 66 {
-            buf.push_str("\n");
-            width = 0;
-            pos += 1;
-        }
-    }
-
-    state.textinput.set_text(buf);
-    state.textinput.set_styles(style);
-
-    Outcome::Changed
-}
-
-pub(crate) fn insert_text_2(state: &mut State) -> Outcome {
-    state.textinput.set_text("");
-    Outcome::Changed
-}
-
-pub(crate) fn insert_text_1(state: &mut State) -> Outcome {
-    // let str = "w🤷‍♂️x w🤷‍♀️x w🤦‍♂️x w❤️x w🤦‍♀️x w💕x w🙍🏿‍♀️x";
-    let str = "word word word word word word word";
-    state.textinput.set_text(str);
-    Outcome::Changed
-}
-
-pub(crate) fn insert_text_0(state: &mut State) -> Outcome {
-    state.textinput.set_text(
-        "Sir Ridley Scott GBE[1] (* 30. November 1937 in South Shields, England) ist ein
-britischer Filmregisseur und Filmproduzent. Er gilt heute als einer der",
-    );
-
-    state.textinput.add_range_style(4..16, 0).unwrap();
-
-    Outcome::Changed
 }

@@ -1,10 +1,10 @@
 use crate::mini_salsa::{MiniSalsaState, mock_init, run_ui, setup_logging};
 use crate::text_samples::{
-    add_range_styles, sample_emoji, sample_lorem_rustum, sample_scott_0, sample_tabs,
+    add_range_styles, sample_bosworth_1, sample_emoji, sample_lorem_ipsum_styles, sample_scott_0,
+    sample_scott_1, sample_tabs,
 };
 use rat_event::{Outcome, ct_event, try_flow};
 use rat_scrolled::Scroll;
-use rat_text::cursor::{CursorType, set_cursor_type};
 use rat_text::text_area::{TextArea, TextAreaState, TextWrap};
 use rat_text::{HasScreenCursor, text_area};
 use rat_theme4::StyleName;
@@ -23,15 +23,15 @@ mod text_samples;
 fn main() -> Result<(), anyhow::Error> {
     setup_logging()?;
 
-    set_cursor_type(CursorType::RenderedCursor);
+    // set_cursor_type(CursorType::RenderedCursor);
 
     let mut state = State {
         info: true,
         textarea: Default::default(),
     };
     state.textarea.set_auto_indent(false);
-    state.textarea.set_wrap_ctrl(true);
-    state.textarea.set_text_wrap(TextWrap::Word(8));
+    // state.textarea.set_wrap_ctrl(true);
+    // state.textarea.set_text_wrap(TextWrap::Word(8));
 
     run_ui("textarea1", mock_init, event, render, &mut state)
 }
@@ -126,8 +126,16 @@ fn event(
     try_flow!(text_area::handle_events(&mut state.textarea, true, event));
 
     try_flow!(match event {
-        ct_event!(key press ALT-'0') => {
-            state.info = !state.info;
+        ct_event!(key press ALT-'q') => {
+            state.textarea.set_text_wrap(TextWrap::Shift);
+            Outcome::Changed
+        }
+        ct_event!(key press ALT-'w') => {
+            state.textarea.set_text_wrap(TextWrap::Word(8));
+            Outcome::Changed
+        }
+        ct_event!(key press ALT-'e') => {
+            state.textarea.set_text_wrap(TextWrap::Hard);
             Outcome::Changed
         }
         ct_event!(key press ALT-'1') => {
@@ -141,31 +149,37 @@ fn event(
             Outcome::Changed
         }
         ct_event!(key press ALT-'3') => {
-            let (text, styles) = sample_emoji();
+            let (text, styles) = sample_scott_1();
             state.textarea.set_rope(text);
             add_range_styles(&mut state.textarea, styles);
             Outcome::Changed
         }
         ct_event!(key press ALT-'4') => {
-            let (text, styles) = sample_tabs();
+            let (text, styles) = sample_bosworth_1();
             state.textarea.set_rope(text);
             add_range_styles(&mut state.textarea, styles);
             Outcome::Changed
         }
         ct_event!(key press ALT-'5') => {
-            let (text, styles) = sample_lorem_rustum();
+            let (text, styles) = sample_emoji();
+            state.textarea.set_rope(text);
+            add_range_styles(&mut state.textarea, styles);
+            Outcome::Changed
+        }
+        ct_event!(key press ALT-'6') => {
+            let (text, styles) = sample_tabs();
+            state.textarea.set_rope(text);
+            add_range_styles(&mut state.textarea, styles);
+            Outcome::Changed
+        }
+        ct_event!(key press ALT-'7') => {
+            let (text, styles) = sample_lorem_ipsum_styles(100_000, true);
             state.textarea.set_rope(text);
             state.textarea.set_styles(styles);
             Outcome::Changed
         }
         ct_event!(keycode press F(1)) => {
-            let w = match state.textarea.text_wrap() {
-                TextWrap::Shift => TextWrap::Hard,
-                TextWrap::Hard => TextWrap::Word(8),
-                TextWrap::Word(_) => TextWrap::Shift,
-                _ => TextWrap::Shift,
-            };
-            state.textarea.set_text_wrap(w);
+            state.info = !state.info;
             Outcome::Changed
         }
         _ => Outcome::Continue,
