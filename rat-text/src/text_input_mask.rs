@@ -1956,6 +1956,7 @@ impl MaskedInputState {
             TextPosition::new(0, 0),
             TextPosition::new(0, 1),
             0,
+            self.len_bytes(),
             iter,
             Default::default(),
         );

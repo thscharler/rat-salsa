@@ -848,6 +848,7 @@ impl<Store: TextStore + Default> TextCore<Store> {
 
         let range = TextRange::new((sub_row_offset, rows.start), (0, rows.end));
         let range_bytes = self.bytes_at_range(range)?;
+        let term_byte = self.len_bytes();
 
         let iter = self.graphemes_byte(range_bytes.clone(), range_bytes.start)?;
 
@@ -855,6 +856,7 @@ impl<Store: TextStore + Default> TextCore<Store> {
             range.start, //
             range.end,
             range_bytes.start,
+            term_byte,
             iter,
             self.cache.clone(),
         );
