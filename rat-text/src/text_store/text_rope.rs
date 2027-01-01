@@ -381,8 +381,15 @@ impl TextStore for TextRope {
     /// * row must be <= len_lines
     fn line_at(&self, row: upos_type) -> Result<Cow<'_, str>, TextError> {
         let len = self.text.len_lines() as upos_type;
-        if row <= len {
+        if row < len {
             let v = self.text.line(row as usize);
+            match v.as_str() {
+                Some(v) => Ok(Cow::Borrowed(v)),
+                None => Ok(Cow::Owned(v.to_string())),
+            }
+        } else if row == len {
+            let line_byte = self.text.line_to_byte(row as usize);
+            let v = self.text.byte_slice(line_byte..line_byte);
             match v.as_str() {
                 Some(v) => Ok(Cow::Borrowed(v)),
                 None => Ok(Cow::Owned(v.to_string())),
@@ -397,15 +404,19 @@ impl TextStore for TextRope {
     /// * row must be <= len_lines
     fn lines_at(&self, row: upos_type) -> Result<impl Iterator<Item = Cow<'_, str>>, TextError> {
         let len = self.len_lines() as upos_type;
-        if row <= len {
-            let it = self.text.lines_at(row as usize);
-            Ok(it.map(|v| match v.as_str() {
-                Some(v) => Cow::Borrowed(v),
-                None => Cow::Owned(v.to_string()),
-            }))
+        let it = if row < len {
+            self.text.lines_at(row as usize)
+        } else if row == len {
+            let mut it = self.text.lines_at(row.saturating_sub(1) as usize);
+            it.next();
+            it
         } else {
-            Err(TextError::LineIndexOutOfBounds(row, len))
-        }
+            Err(TextError::LineIndexOutOfBounds(row, len))?
+        };
+        Ok(it.map(|v| match v.as_str() {
+            Some(v) => Cow::Borrowed(v),
+            None => Cow::Owned(v.to_string()),
+        }))
     }
 
     /// Return a line as an iterator over the graphemes.
