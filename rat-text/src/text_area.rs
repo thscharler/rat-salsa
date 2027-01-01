@@ -3386,6 +3386,7 @@ pub fn handle_mouse_events(state: &mut TextAreaState, event: &Event) -> TextOutc
     state.handle(event, MouseOnly)
 }
 
+#[cfg(test)]
 mod test {
     use crate::text_area::{TextAreaState, TextWrap};
     use crate::{TextPosition, upos_type};
