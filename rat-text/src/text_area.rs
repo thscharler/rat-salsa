@@ -2564,9 +2564,13 @@ impl TextAreaState {
                         offset.y
                     };
 
-                    let nox = if goto_pos.x < offset.x {
+                    let nox = if goto_pos.x < offset.x.saturating_sub(width / 10) {
+                        goto_pos.x.saturating_sub(width * 2 / 10)
+                    } else if goto_pos.x < offset.x {
                         goto_pos.x
-                    } else if goto_pos.x >= offset.x + width {
+                    } else if goto_pos.x >= offset.x.saturating_add((width * 11) / 10) {
+                        goto_pos.x.saturating_sub(width * 8 / 10)
+                    } else if goto_pos.x >= offset.x.saturating_add(width) {
                         goto_pos.x.saturating_sub(width) + 1
                     } else {
                         offset.x
