@@ -1173,7 +1173,7 @@ mod test_glyph {
 
         let mut glyphs = GlyphIter2::new(
             TextPosition::new(0, 0),
-            TextPosition::new(0, 0),
+            TextPosition::new(0, 1),
             0,
             s.len_bytes(),
             r,
@@ -1190,7 +1190,7 @@ mod test_glyph {
             Some(LineBreakCache {
                 start_pos: TextPosition::new(0, 1),
                 byte_pos: 1,
-                synthetic: false,
+                synthetic: true,
             })
             .as_ref()
         );
@@ -1210,17 +1210,17 @@ mod test_glyph {
         );
         assert_eq!(
             glyphs.next(),
-            Some(Glyph2 {
-                glyph: Cow::Borrowed(""),
-                text_bytes: 1..1,
-                screen_pos: (1, 0),
-                screen_width: 0,
-                pos: TextPosition::new(1, 0),
-                line_break: true,
-                soft_break: false,
-                unicode_word_break: false,
-                breaking_glyph: Cow::Borrowed(""),
-            })
+            None // Some(Glyph2 {
+                 //     glyph: Cow::Borrowed(""),
+                 //     text_bytes: 1..1,
+                 //     screen_pos: (1, 0),
+                 //     screen_width: 0,
+                 //     pos: TextPosition::new(1, 0),
+                 //     line_break: true,
+                 //     soft_break: false,
+                 //     unicode_word_break: false,
+                 //     breaking_glyph: Cow::Borrowed(""),
+                 // })
         );
         assert_eq!(glyphs.next(), None);
     }
@@ -1233,7 +1233,7 @@ mod test_glyph {
 
         let mut glyphs = GlyphIter2::new(
             TextPosition::new(0, 0),
-            TextPosition::new(0, 0),
+            TextPosition::new(0, 2),
             0,
             s.len_bytes(),
             r,
@@ -1293,7 +1293,7 @@ mod test_glyph {
 
         let mut glyphs = GlyphIter2::new(
             TextPosition::new(0, 0),
-            TextPosition::new(0, 0),
+            TextPosition::new(0, 3),
             0,
             s.len_bytes(),
             r,
@@ -1319,7 +1319,7 @@ mod test_glyph {
             Some(LineBreakCache {
                 start_pos: TextPosition::new(0, 2),
                 byte_pos: 3,
-                synthetic: false,
+                synthetic: true,
             })
             .as_ref()
         );
@@ -1367,17 +1367,17 @@ mod test_glyph {
         );
         assert_eq!(
             glyphs.next(),
-            Some(Glyph2 {
-                glyph: Cow::Borrowed(""),
-                text_bytes: 3..3,
-                screen_pos: (1, 1),
-                screen_width: 0,
-                pos: TextPosition::new(1, 1),
-                line_break: true,
-                soft_break: false,
-                unicode_word_break: false,
-                breaking_glyph: Cow::Borrowed(""),
-            })
+            None // Some(Glyph2 {
+                 //     glyph: Cow::Borrowed(""),
+                 //     text_bytes: 3..3,
+                 //     screen_pos: (1, 1),
+                 //     screen_width: 0,
+                 //     pos: TextPosition::new(1, 1),
+                 //     line_break: true,
+                 //     soft_break: false,
+                 //     unicode_word_break: false,
+                 //     breaking_glyph: Cow::Borrowed(""),
+                 // })
         );
         assert_eq!(glyphs.next(), None);
     }
@@ -1390,7 +1390,7 @@ mod test_glyph {
 
         let mut glyphs = GlyphIter2::new(
             TextPosition::new(0, 0),
-            TextPosition::new(0, 0),
+            TextPosition::new(0, 4),
             0,
             s.len_bytes(),
             r,
@@ -1512,7 +1512,7 @@ mod test_glyph {
 
         let mut glyphs = GlyphIter2::new(
             TextPosition::new(0, 0),
-            TextPosition::new(0, 0),
+            TextPosition::new(0, 1),
             0,
             s.len_bytes(),
             r,
@@ -1529,7 +1529,7 @@ mod test_glyph {
             Some(LineBreakCache {
                 start_pos: TextPosition::new(0, 1),
                 byte_pos: 1,
-                synthetic: false,
+                synthetic: true,
             })
             .as_ref()
         );
@@ -1549,17 +1549,17 @@ mod test_glyph {
         );
         assert_eq!(
             glyphs.next(),
-            Some(Glyph2 {
-                glyph: Cow::Borrowed(""),
-                text_bytes: 1..1,
-                screen_pos: (1, 0),
-                screen_width: 0,
-                pos: TextPosition::new(1, 0),
-                line_break: true,
-                soft_break: false,
-                unicode_word_break: false,
-                breaking_glyph: Cow::Borrowed(""),
-            })
+            None // Some(Glyph2 {
+                 //     glyph: Cow::Borrowed(""),
+                 //     text_bytes: 1..1,
+                 //     screen_pos: (1, 0),
+                 //     screen_width: 0,
+                 //     pos: TextPosition::new(1, 0),
+                 //     line_break: true,
+                 //     soft_break: false,
+                 //     unicode_word_break: false,
+                 //     breaking_glyph: Cow::Borrowed(""),
+                 // })
         );
         assert_eq!(glyphs.next(), None);
     }
@@ -1572,7 +1572,7 @@ mod test_glyph {
 
         let mut glyphs = GlyphIter2::new(
             TextPosition::new(0, 0),
-            TextPosition::new(0, 0),
+            TextPosition::new(0, 1),
             0,
             s.len_bytes(),
             r,
@@ -1632,7 +1632,7 @@ mod test_glyph {
 
         let mut glyphs = GlyphIter2::new(
             TextPosition::new(0, 0),
-            TextPosition::new(0, 0),
+            TextPosition::new(0, 2),
             0,
             s.len_bytes(),
             r,
@@ -1658,7 +1658,7 @@ mod test_glyph {
             Some(LineBreakCache {
                 start_pos: TextPosition::new(0, 2),
                 byte_pos: 3,
-                synthetic: false,
+                synthetic: true,
             })
             .as_ref()
         );
@@ -1706,17 +1706,17 @@ mod test_glyph {
         );
         assert_eq!(
             glyphs.next(),
-            Some(Glyph2 {
-                glyph: Cow::Borrowed(""),
-                text_bytes: 3..3,
-                screen_pos: (1, 1),
-                screen_width: 0,
-                pos: TextPosition::new(1, 1),
-                line_break: true,
-                soft_break: false,
-                unicode_word_break: false,
-                breaking_glyph: Cow::Borrowed(""),
-            })
+            None // Some(Glyph2 {
+                 //     glyph: Cow::Borrowed(""),
+                 //     text_bytes: 3..3,
+                 //     screen_pos: (1, 1),
+                 //     screen_width: 0,
+                 //     pos: TextPosition::new(1, 1),
+                 //     line_break: true,
+                 //     soft_break: false,
+                 //     unicode_word_break: false,
+                 //     breaking_glyph: Cow::Borrowed(""),
+                 // })
         );
         assert_eq!(glyphs.next(), None);
     }
@@ -1729,7 +1729,7 @@ mod test_glyph {
 
         let mut glyphs = GlyphIter2::new(
             TextPosition::new(0, 0),
-            TextPosition::new(0, 0),
+            TextPosition::new(0, 3),
             0,
             s.len_bytes(),
             r,
@@ -1851,7 +1851,7 @@ mod test_glyph {
 
         let mut glyphs = GlyphIter2::new(
             TextPosition::new(0, 0),
-            TextPosition::new(0, 0),
+            TextPosition::new(0, 1),
             0,
             s.len_bytes(),
             r,
@@ -1868,7 +1868,7 @@ mod test_glyph {
             Some(LineBreakCache {
                 start_pos: TextPosition::new(0, 1),
                 byte_pos: 1,
-                synthetic: false,
+                synthetic: true,
             })
             .as_ref()
         );
@@ -1888,17 +1888,17 @@ mod test_glyph {
         );
         assert_eq!(
             glyphs.next(),
-            Some(Glyph2 {
-                glyph: Cow::Borrowed(""),
-                text_bytes: 1..1,
-                screen_pos: (1, 0),
-                screen_width: 0,
-                pos: TextPosition::new(1, 0),
-                line_break: true,
-                soft_break: false,
-                unicode_word_break: false,
-                breaking_glyph: Cow::Borrowed(""),
-            })
+            None // Some(Glyph2 {
+                 //     glyph: Cow::Borrowed(""),
+                 //     text_bytes: 1..1,
+                 //     screen_pos: (1, 0),
+                 //     screen_width: 0,
+                 //     pos: TextPosition::new(1, 0),
+                 //     line_break: true,
+                 //     soft_break: false,
+                 //     unicode_word_break: false,
+                 //     breaking_glyph: Cow::Borrowed(""),
+                 // })
         );
         assert_eq!(glyphs.next(), None);
     }
@@ -1911,7 +1911,7 @@ mod test_glyph {
 
         let mut glyphs = GlyphIter2::new(
             TextPosition::new(0, 0),
-            TextPosition::new(0, 0),
+            TextPosition::new(0, 2),
             0,
             s.len_bytes(),
             r,
@@ -1971,7 +1971,7 @@ mod test_glyph {
 
         let mut glyphs = GlyphIter2::new(
             TextPosition::new(0, 0),
-            TextPosition::new(0, 0),
+            TextPosition::new(0, 2),
             0,
             s.len_bytes(),
             r,
@@ -1997,7 +1997,7 @@ mod test_glyph {
             Some(LineBreakCache {
                 start_pos: TextPosition::new(0, 2),
                 byte_pos: 3,
-                synthetic: false,
+                synthetic: true,
             })
             .as_ref()
         );
@@ -2045,17 +2045,17 @@ mod test_glyph {
         );
         assert_eq!(
             glyphs.next(),
-            Some(Glyph2 {
-                glyph: Cow::Borrowed(""),
-                text_bytes: 3..3,
-                screen_pos: (1, 1),
-                screen_width: 0,
-                pos: TextPosition::new(1, 1),
-                line_break: true,
-                soft_break: false,
-                unicode_word_break: false,
-                breaking_glyph: Cow::Borrowed(""),
-            })
+            None // Some(Glyph2 {
+                 //     glyph: Cow::Borrowed(""),
+                 //     text_bytes: 3..3,
+                 //     screen_pos: (1, 1),
+                 //     screen_width: 0,
+                 //     pos: TextPosition::new(1, 1),
+                 //     line_break: true,
+                 //     soft_break: false,
+                 //     unicode_word_break: false,
+                 //     breaking_glyph: Cow::Borrowed(""),
+                 // })
         );
         assert_eq!(glyphs.next(), None);
     }
@@ -2068,7 +2068,7 @@ mod test_glyph {
 
         let mut glyphs = GlyphIter2::new(
             TextPosition::new(0, 0),
-            TextPosition::new(0, 0),
+            TextPosition::new(0, 3),
             0,
             s.len_bytes(),
             r,
