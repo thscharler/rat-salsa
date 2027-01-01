@@ -2358,17 +2358,17 @@ impl TextAreaState {
             TextWrap::Hard | TextWrap::Word(_) => {
                 self.fill_cache(0, pos.y..min(pos.y + 1, self.len_lines()));
 
+                let line_break = self.value.cache().line_break.borrow();
+                let start_range = TextPosition::new(0, pos.y);
+                let end_range = TextPosition::new(0, min(pos.y + 1, self.len_lines()));
+
                 let mut start_pos = TextPosition::new(0, pos.y);
-                for (break_pos, _) in self.value.cache().line_break.borrow().range(
-                    TextPosition::new(0, pos.y)
-                        ..TextPosition::new(0, min(pos.y + 1, self.len_lines())),
-                ) {
-                    if pos >= start_pos && &pos <= break_pos {
+                for (break_pos, cache) in line_break.range(start_range..=end_range) {
+                    if pos >= start_pos && pos <= *break_pos {
                         break;
                     }
-                    start_pos = TextPosition::new(break_pos.x + 1, break_pos.y);
+                    start_pos = cache.start_pos;
                 }
-
                 start_pos
             }
         }
@@ -2380,19 +2380,17 @@ impl TextAreaState {
 
         self.fill_cache(0, pos.y..min(pos.y + 1, self.len_lines()));
 
+        let line_break = self.value.cache().line_break.borrow();
+        let start_range = TextPosition::new(0, pos.y);
+        let end_range = TextPosition::new(0, pos.y + 1);
+
         let mut end_pos = TextPosition::new(0, pos.y);
-        for (break_pos, _) in self
-            .value
-            .cache()
-            .line_break
-            .borrow()
-            .range(TextPosition::new(0, pos.y)..TextPosition::new(0, pos.y + 1))
-        {
-            if pos >= end_pos && &pos <= break_pos {
+        for (break_pos, cache) in line_break.range(start_range..=end_range) {
+            if pos >= end_pos && pos <= *break_pos {
                 end_pos = *break_pos;
                 break;
             }
-            end_pos = TextPosition::new(break_pos.x + 1, break_pos.y);
+            end_pos = cache.start_pos;
         }
 
         end_pos
