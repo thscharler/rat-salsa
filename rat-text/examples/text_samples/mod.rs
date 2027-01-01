@@ -5,6 +5,7 @@ use rat_text::text_area::TextAreaState;
 use ropey::{Rope, RopeBuilder};
 use std::ops::Range;
 
+#[allow(unused)]
 pub fn add_range_styles(state: &mut TextAreaState, styles: Vec<(TextRange, usize)>) {
     for (range, style) in styles {
         _ = state.add_range_style(range, style);
