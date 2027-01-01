@@ -40,6 +40,8 @@ pub struct Cache {
     /// start-byte to position.
     /// range to bytes, for glyphs2()
     pub(crate) range_to_bytes: Rc<RefCell<Map<TextRange, Range<usize>>>>,
+    /// byte to range
+    pub(crate) bytes_to_range: Rc<RefCell<Map<(usize, usize), TextRange>>>,
 
     /// Marks the byte-positions of each line-start.
     /// Used when text-wrap is ShiftText.
@@ -96,6 +98,7 @@ impl Cache {
         self.pos_to_bytes.borrow_mut().clear();
         self.byte_to_pos.borrow_mut().clear();
         self.range_to_bytes.borrow_mut().clear();
+        self.bytes_to_range.borrow_mut().clear();
         self.shift_left.set(0);
         self.screen_width.set(0);
         self.screen_height.set(0);
@@ -134,10 +137,15 @@ impl Cache {
             .borrow_mut()
             .retain(|_, cache| cache.end < byte_pos);
 
+        self.bytes_to_range
+            .borrow_mut()
+            .retain(|test, _| test.1 < byte_pos);
+
         self.line_break.borrow_mut().retain(|pos, cache| {
             if cache.byte_pos < byte_pos {
                 true
             } else {
+                // skip-line marker is affected too.
                 self.skip_lines.borrow_mut().remove(&pos.y);
                 false
             }
