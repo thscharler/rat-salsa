@@ -2,7 +2,6 @@ use crate::_private::Sealed;
 use crate::grapheme::{RopeGraphemes, StrGraphemes};
 use crate::text_store::{Cursor, TextStore};
 use crate::{TextError, TextPosition, TextRange, upos_type};
-use ropey::{Rope, RopeSlice};
 use ropey::Rope;
 use std::borrow::Cow;
 use std::cell::Cell;
