@@ -26,8 +26,9 @@ pub fn handle_normal(
     state: &mut TextAreaState,
     vi: &mut VI,
 ) -> Result<VimOutcome, VimError> {
-    vi.timers.clear();
-    vi.meta_change = 0;
+    if event.is_key_press() || event.is_key_repeat() {
+        vi.meta_change = 0;
+    }
 
     match event {
         ct_event!(keycode press Esc) | ct_event!(key press CONTROL-'c') => event_flow!({

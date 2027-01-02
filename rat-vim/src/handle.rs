@@ -43,6 +43,9 @@ impl HandleEvent<Event, &mut VI, Result<VimOutcome, VimError>> for TextAreaState
         }
 
         if self.is_focused() {
+            if event.is_key_press() || event.is_key_repeat() {
+                vi.timers.clear();
+            }
             match vi.mode {
                 Mode::Normal => event_flow!(handle_normal(event, self, vi)?),
                 Mode::Insert => event_flow!(handle_insert(event, self, vi)?),

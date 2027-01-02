@@ -21,6 +21,10 @@ pub fn handle_insert(
     state: &mut TextAreaState,
     vi: &mut VI,
 ) -> Result<VimOutcome, VimError> {
+    if event.is_key_press() || event.is_key_repeat() {
+        vi.meta_change = 0;
+    }
+
     let r = match event {
         ct_event!(keycode press Esc) | ct_event!(key press CONTROL-'c') => {
             vi.cmd_text_change = false;

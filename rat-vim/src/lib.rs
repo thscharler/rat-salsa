@@ -35,14 +35,14 @@ pub const STYLE_MARK_A: usize = 0x1_0000_0200;
 pub const STYLE_MARK_Z: usize = 0x1_0000_021A;
 
 /// Any of the cmd_xxx values changed.
-pub const META_CMD: u32 = 0x0000_0001;
-pub const META_MODE: u32 = 0x0000_0002;
-pub const META_MATCHES: u32 = 0x0000_0004;
-pub const META_FINDS: u32 = 0x0000_0008;
-pub const META_MARKS: u32 = 0x0000_0010;
-pub const META_VISUAL: u32 = 0x0000_0020;
-pub const META_INSERT: u32 = 0x0000_0040;
-pub const META_YANK: u32 = 0x0000_0080;
+pub const META_MODE: u32 = 0x0000_0001;
+pub const META_CMD: u32 = 0x0000_0002;
+pub const META_MATCHES: u32 = 0x0000_0010;
+pub const META_FINDS: u32 = 0x0000_0020;
+pub const META_MARKS: u32 = 0x0000_0040;
+pub const META_VISUAL: u32 = 0x0000_0080;
+pub const META_INSERT: u32 = 0x0000_0100;
+pub const META_YANK: u32 = 0x0000_0200;
 
 /// State for the VI editing mode.
 #[derive(Debug, Default)]
