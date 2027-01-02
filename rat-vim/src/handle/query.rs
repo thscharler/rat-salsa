@@ -6,7 +6,7 @@ use crate::{TextPosition, upos_type};
 use rat_widget::text::clipboard::Clipboard;
 use rat_widget::text::core::{TextRope, TextStore};
 use rat_widget::text::{Cursor, Grapheme, TextRange};
-use rat_widget::textarea::TextAreaState;
+use rat_widget::textarea::{TextAreaState, TextWrap};
 use std::borrow::Cow;
 use std::cmp::min;
 
@@ -92,6 +92,32 @@ pub fn q_half_page_down(mul: u32, state: &TextAreaState) -> TextPosition {
         mul
     };
     q_move_down(mul, state)
+}
+
+#[inline]
+pub fn q_top_of_screen(state: &TextAreaState) -> TextPosition {
+    let off = state.clean_offset();
+    match state.text_wrap {
+        TextWrap::Shift => TextPosition::new(off.shift_left, off.y),
+        TextWrap::Hard | TextWrap::Word(_) => TextPosition::new(off.sub_row_offset, off.y),
+        _ => TextPosition::new(0, off.y),
+    }
+}
+
+#[inline]
+pub fn q_middle_of_screen(state: &TextAreaState) -> TextPosition {
+    let height = state.rendered.height;
+    state
+        .screen_to_pos((0, height / 2))
+        .unwrap_or(state.offset().into())
+}
+
+#[inline]
+pub fn q_bottom_of_screen(state: &TextAreaState) -> TextPosition {
+    let height = state.rendered.height;
+    state
+        .screen_to_pos((0, height.saturating_sub(1)))
+        .unwrap_or(state.offset().into())
 }
 
 /// Get the position of the given column.
@@ -671,7 +697,9 @@ pub fn q_end_of_line(mul: u32, state: &TextAreaState) -> TextPosition {
 #[inline]
 pub fn q_start_of_text(state: &TextAreaState) -> TextPosition {
     let mut it = q_line_graphemes(q_cursor(state).y, state);
+    let mut bytes;
     loop {
+        bytes = it.text_offset();
         let Some(c) = it.next() else {
             break;
         };
@@ -679,7 +707,7 @@ pub fn q_start_of_text(state: &TextAreaState) -> TextPosition {
             break;
         }
     }
-    q_byte_pos(it.text_offset(), state)
+    q_byte_pos(bytes, state)
 }
 
 /// End of text position of the current line.
