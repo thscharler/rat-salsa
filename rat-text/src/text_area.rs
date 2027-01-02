@@ -535,7 +535,7 @@ fn render_text_area(
         );
     let page_bytes = state
         .try_bytes_at_range(TextRange::new(
-            (offset.sub_x, page_rows.start),
+            (offset.sub_row_offset, page_rows.start),
             (0, page_rows.end),
         ))
         .expect("valid_rows");
@@ -545,7 +545,7 @@ fn render_text_area(
 
     let mut screen_pos = (0, 0);
     let glyphs = state
-        .glyphs2(offset.x, offset.sub_x, page_rows)
+        .glyphs2(offset.shift_left, offset.sub_row_offset, page_rows)
         .expect("valid_offset");
     for g in glyphs {
         // relative screen-pos of the glyph
@@ -1056,12 +1056,13 @@ impl TextAreaState {
     }
 }
 
+// vmark
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct TextOffset {
     /// x offset from scroll
-    x: upos_type,
+    shift_left: upos_type,
     /// start x for wrap
-    sub_x: upos_type,
+    sub_row_offset: upos_type,
     /// y offset from scroll
     y: upos_type,
 }
@@ -1128,12 +1129,12 @@ impl TextAreaState {
     /// an offset if there is *no* text-wrapping active.
     fn clean_offset(&self) -> TextOffset {
         let mut offset = TextOffset {
-            x: 0,
-            sub_x: 0,
+            shift_left: 0,
+            sub_row_offset: 0,
             y: 0,
         };
 
-        offset.x = self.hscroll.offset as upos_type;
+        offset.shift_left = self.hscroll.offset as upos_type;
         offset.y = self.vscroll.offset as upos_type;
 
         // reset invalid offset
@@ -1143,23 +1144,23 @@ impl TextAreaState {
 
         match self.text_wrap {
             TextWrap::Shift => TextOffset {
-                x: offset.x,
-                sub_x: 0,
+                shift_left: offset.shift_left,
+                sub_row_offset: 0,
                 y: offset.y,
             },
             TextWrap::Hard | TextWrap::Word(_) => {
                 // sub_row_offset can be any value. limit somewhat.
                 if let Ok(max_col) = self.try_line_width(offset.y) {
                     TextOffset {
-                        x: 0,
+                        shift_left: 0,
                         y: offset.y,
-                        sub_x: min(self.sub_row_offset, max_col),
+                        sub_row_offset: min(self.sub_row_offset, max_col),
                     }
                 } else {
                     TextOffset {
-                        x: 0,
+                        shift_left: 0,
                         y: offset.y,
-                        sub_x: 0,
+                        sub_row_offset: 0,
                     }
                 }
             }
@@ -2065,16 +2066,27 @@ impl TextAreaState {
 
                 if scr_pos.0 < 0 {
                     Some(TextPosition::new(
-                        offset.x.saturating_add_signed(scr_pos.0 as ipos_type),
+                        offset
+                            .shift_left
+                            .saturating_add_signed(scr_pos.0 as ipos_type),
                         pos_y,
                     ))
                 } else if scr_pos.0 as u16 >= self.rendered.width {
                     Some(TextPosition::new(
-                        min(offset.x + scr_pos.0 as upos_type, self.line_width(pos_y)),
+                        min(
+                            offset.shift_left + scr_pos.0 as upos_type,
+                            self.line_width(pos_y),
+                        ),
                         pos_y,
                     ))
                 } else {
-                    self.screen_x_to_pos(offset.x, 0, pos_y, offset.x, scr_pos.0 as u16)
+                    self.screen_x_to_pos(
+                        offset.shift_left,
+                        0,
+                        pos_y,
+                        offset.shift_left,
+                        scr_pos.0 as u16,
+                    )
                 }
             }
             TextWrap::Hard | TextWrap::Word(_) => {
@@ -2099,7 +2111,7 @@ impl TextAreaState {
                     let n_start_pos = 'f: {
                         let line_break = self.value.cache().line_break.borrow();
                         let start_range = TextPosition::new(0, ry);
-                        let end_range = TextPosition::new(offset.sub_x, offset.y);
+                        let end_range = TextPosition::new(offset.sub_row_offset, offset.y);
 
                         let mut nrows = scr_pos.1.unsigned_abs();
                         for (_break_pos, cache) in line_break.range(start_range..end_range).rev() {
@@ -2129,16 +2141,16 @@ impl TextAreaState {
                     let n_start_pos = 'f: {
                         // start at the offset and find the screen-position.
                         self.fill_cache(
-                            offset.sub_x,
+                            offset.sub_row_offset,
                             offset.y..min(offset.y + max(1, scr_pos.1), self.len_lines()),
                         );
 
                         let line_break = self.value.cache().line_break.borrow();
-                        let start_range = TextPosition::new(offset.sub_x, offset.y);
+                        let start_range = TextPosition::new(offset.sub_row_offset, offset.y);
                         let end_range = TextPosition::new(0, self.len_lines());
 
                         let mut nrows = scr_pos.1;
-                        let mut start_pos = TextPosition::new(offset.sub_x, offset.y);
+                        let mut start_pos = TextPosition::new(offset.sub_row_offset, offset.y);
                         for (_break_pos, cache) in line_break.range(start_range..=end_range) {
                             if nrows == 0 {
                                 break 'f start_pos;
@@ -2230,7 +2242,8 @@ impl TextAreaState {
                 }
 
                 let screen_y = (pos.y - offset.y) as u16;
-                let screen_x = self.pos_to_screen_x(offset.x, 0, pos.y, offset.x, pos.x);
+                let screen_x =
+                    self.pos_to_screen_x(offset.shift_left, 0, pos.y, offset.shift_left, pos.x);
 
                 assert!(screen_x <= self.rendered.width);
 
@@ -2260,19 +2273,23 @@ impl TextAreaState {
                 // };
 
                 self.fill_cache(
-                    offset.sub_x,
+                    offset.sub_row_offset,
                     offset.y..min(offset.y + page_height, self.len_lines()),
                 );
 
                 let (screen_y, start_pos) = if let Some(pos_row) =
-                    self.stc_screen_row(offset.sub_x, offset.y, page_height, pos)
+                    self.stc_screen_row(offset.sub_row_offset, offset.y, page_height, pos)
                 {
                     if pos_row >= page_height {
                         // beyond page
                         return None;
                     }
-                    let start_pos =
-                        self.stc_sub_row_offset(offset.sub_x, offset.y, page_height, pos_row);
+                    let start_pos = self.stc_sub_row_offset(
+                        offset.sub_row_offset,
+                        offset.y,
+                        page_height,
+                        pos_row,
+                    );
                     (pos_row, start_pos)
                 } else {
                     // out of bounds
@@ -2566,16 +2583,16 @@ impl TextAreaState {
                         offset.y
                     };
 
-                    let nox = if goto_pos.x < offset.x.saturating_sub(width / 10) {
+                    let nox = if goto_pos.x < offset.shift_left.saturating_sub(width / 10) {
                         goto_pos.x.saturating_sub(width * 2 / 10)
-                    } else if goto_pos.x < offset.x {
+                    } else if goto_pos.x < offset.shift_left {
                         goto_pos.x
-                    } else if goto_pos.x >= offset.x.saturating_add((width * 11) / 10) {
+                    } else if goto_pos.x >= offset.shift_left.saturating_add((width * 11) / 10) {
                         goto_pos.x.saturating_sub(width * 8 / 10)
-                    } else if goto_pos.x >= offset.x.saturating_add(width) {
+                    } else if goto_pos.x >= offset.shift_left.saturating_add(width) {
                         goto_pos.x.saturating_sub(width) + 1
                     } else {
-                        offset.x
+                        offset.shift_left
                     };
 
                     self.set_offset((nox, noy));
@@ -2605,7 +2622,7 @@ impl TextAreaState {
                         0,
                         offset.y.saturating_sub(page),
                         3 * page,
-                        TextPosition::new(offset.sub_x, offset.y),
+                        TextPosition::new(offset.sub_row_offset, offset.y),
                     ) {
                         if let Some(goto_pos_row) = self.stc_screen_row(
                             0,
@@ -3453,7 +3470,9 @@ mod test {
                 s.value.len_lines(),
             );
 
-        let mut it = s.glyphs2(offset.x, offset.sub_x, page_rows).expect("valid");
+        let mut it = s
+            .glyphs2(offset.shift_left, offset.sub_row_offset, page_rows)
+            .expect("valid");
         assert_eq!(it.next(), None);
     }
 
@@ -3473,7 +3492,9 @@ mod test {
 
         assert_eq!(s.len_lines(), 1);
 
-        let mut it = s.glyphs2(offset.x, offset.sub_x, page_rows).expect("valid");
+        let mut it = s
+            .glyphs2(offset.shift_left, offset.sub_row_offset, page_rows)
+            .expect("valid");
         assert_eq!(it.next().expect("glyph").pos(), TextPosition::new(0, 0));
         // assert_eq!(it.next().expect("glyph").pos(), TextPosition::new(1, 0));
         assert_eq!(it.next(), None);
