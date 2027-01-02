@@ -1,5 +1,5 @@
 use crate::core::core_op;
-use crate::text_area::TextAreaState;
+use crate::text_area::{TextAreaState, TextOffset};
 use crate::{Cursor, TextError, TextPosition, TextRange, upos_type};
 use regex_cursor::engines::dfa::{Regex, find_iter};
 use regex_cursor::{Input, RopeyCursor};
@@ -438,13 +438,20 @@ pub fn move_down(state: &mut TextAreaState, n: u16, extend_selection: bool) -> b
 /// Returns true if there was any real change.
 pub fn move_to_line_start(state: &mut TextAreaState, extend_selection: bool) -> bool {
     let cursor = state.cursor();
-
     let mut line_start = state.pos_to_line_start(cursor);
+
+    let tmp_offset = TextOffset {
+        shift_left: 0,
+        sub_row_offset: line_start.x,
+        y: line_start.y,
+        limit_y: state.len_lines(),
+    };
+
     for g in state
         .glyphs2(
-            0,
-            line_start.x,
-            line_start.y..min(line_start.y + 1, state.len_lines()),
+            tmp_offset.shift_left,
+            tmp_offset.sub_row_offset,
+            tmp_offset.y..tmp_offset.y2(1),
         )
         .expect("valid-pos")
     {

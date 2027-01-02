@@ -541,7 +541,11 @@ fn render_text_area(
 
     let mut screen_pos = (0, 0);
     let glyphs = state
-        .glyphs2(offset.shift_left, offset.sub_row_offset, page_rows)
+        .glyphs2(
+            offset.shift_left,
+            offset.sub_row_offset,
+            offset.y..offset.y2(state.rendered.height as upos_type),
+        )
         .expect("valid_offset");
     for g in glyphs {
         // relative screen-pos of the glyph
@@ -2181,11 +2185,20 @@ impl TextAreaState {
         start_pos_x: upos_type,
         scr_pos_x: u16,
     ) -> Option<TextPosition> {
-        let min_row = pos_y;
-        let max_row = min(pos_y + 1, self.len_lines());
+        let tmp_offset = TextOffset {
+            shift_left,
+            sub_row_offset,
+            y: pos_y,
+            limit_y: self.len_lines(),
+        };
+
         let mut next_pos_x = start_pos_x;
         for g in self
-            .glyphs2(shift_left, sub_row_offset, min_row..max_row)
+            .glyphs2(
+                tmp_offset.shift_left,
+                tmp_offset.sub_row_offset,
+                tmp_offset.y..tmp_offset.y2(1),
+            )
             .expect("valid-rows")
         {
             if g.contains_screen_x(scr_pos_x) {
@@ -2316,13 +2329,20 @@ impl TextAreaState {
         start_pos_x: upos_type,
         pos_x: upos_type,
     ) -> u16 {
+        let tmp_offset = TextOffset {
+            shift_left,
+            sub_row_offset,
+            y: pos_y,
+            limit_y: self.len_lines(),
+        };
+
         let mut next_pos_x = start_pos_x;
         let mut next_screen_x = 0;
         for g in self
             .glyphs2(
-                shift_left,
-                sub_row_offset,
-                pos_y..min(pos_y + 1, self.len_lines()),
+                tmp_offset.shift_left,
+                tmp_offset.sub_row_offset,
+                tmp_offset.y..tmp_offset.y2(1),
             )
             .expect("valid-row")
         {
@@ -3423,7 +3443,6 @@ mod test {
     use crate::text_area::{TextAreaState, TextWrap};
     use crate::{TextPosition, upos_type};
     use ratatui_core::layout::Size;
-    use std::cmp::min;
 
     #[test]
     fn test_glyph1() {
@@ -3432,14 +3451,12 @@ mod test {
         s.text_wrap = TextWrap::Shift;
 
         let offset = s.clean_offset();
-        let page_rows = offset.y
-            ..min(
-                offset.y + s.rendered.height as upos_type,
-                s.value.len_lines(),
-            );
-
         let mut it = s
-            .glyphs2(offset.shift_left, offset.sub_row_offset, page_rows)
+            .glyphs2(
+                offset.shift_left,
+                offset.sub_row_offset,
+                offset.y..offset.y2(s.rendered.height as upos_type),
+            )
             .expect("valid");
         assert_eq!(it.next(), None);
     }
@@ -3452,16 +3469,13 @@ mod test {
         s.text_wrap = TextWrap::Shift;
 
         let offset = s.clean_offset();
-        let page_rows = offset.y
-            ..min(
-                offset.y + s.rendered.height as upos_type,
-                s.value.len_lines(),
-            );
-
         assert_eq!(s.len_lines(), 1);
-
         let mut it = s
-            .glyphs2(offset.shift_left, offset.sub_row_offset, page_rows)
+            .glyphs2(
+                offset.shift_left,
+                offset.sub_row_offset,
+                offset.y..offset.y2(s.rendered.height as upos_type),
+            )
             .expect("valid");
         assert_eq!(it.next().expect("glyph").pos(), TextPosition::new(0, 0));
         // assert_eq!(it.next().expect("glyph").pos(), TextPosition::new(1, 0));
