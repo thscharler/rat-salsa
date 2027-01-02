@@ -26,6 +26,7 @@ pub fn repeat_prepend_line(mut mul: u32, state: &mut TextAreaState, vi: &mut VI)
     if mul > 0 {
         vi.finds.sync = Synchronize::FromTextArea;
         vi.matches.sync = Synchronize::FromTextArea;
+        vi.marks.sync = Synchronize::FromTextArea;
     }
     let insert = mem::take(&mut vi.insert.insert_text);
     while mul > 0 {
