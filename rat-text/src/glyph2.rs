@@ -269,10 +269,6 @@ where
 
         Ok(())
     }
-
-    pub(crate) fn next_pos(&self) -> TextPosition {
-        self.next_pos
-    }
 }
 
 impl<'a, Graphemes> Iterator for GlyphIter2<'a, Graphemes>
