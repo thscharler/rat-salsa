@@ -50,8 +50,6 @@ pub struct VI {
     pub cmd_executed: Vim,
     /// Is there a text change with the last execute cmd.
     pub cmd_text_change: bool,
-    /// Timers collects
-    pub cmd_timers: Vec<(&'static str, Duration)>,
 
     /// Last repeatable command.
     pub repeat_cmd: Vim,
@@ -74,6 +72,9 @@ pub struct VI {
 
     /// Vec of temp strings.
     pub tmp: Tmp,
+
+    /// Timers collected
+    pub timers: Vec<(&'static str, Duration)>,
 }
 
 impl HasScreenCursor for VI {
@@ -124,16 +125,6 @@ impl VI {
             Mode::Visual => execute_visual(cmd, Completed, state, self),
         }
     }
-
-    /// After updating the text in the TextArea, you may want
-    /// to sync VI state to visual ranges in the TextArea.
-    pub fn sync(&mut self, state: &mut TextAreaState) {
-        self.finds.sync = Synchronize::ToTextArea;
-        self.matches.sync = Synchronize::ToTextArea;
-        self.marks.sync = Synchronize::ToTextArea;
-        self.visual.sync = Synchronize::ToTextArea;
-        sync_styles::sync_styles(state, self);
-    }
 }
 
 impl VI {
@@ -146,7 +137,7 @@ impl VI {
         if let Some(timer) = self.tmp.tmp_timer.pop() {
             let d = timer.elapsed().unwrap_or_default();
             debug!("T {} = {:?}", name, d);
-            self.cmd_timers.push((name, d));
+            self.timers.push((name, d));
         }
     }
 
@@ -155,13 +146,6 @@ impl VI {
     pub(crate) fn set_last_exec(&mut self, new: Vim) {
         let cmd = mem::replace(&mut self.cmd_executed, new);
         self.free_cmd_vim(cmd);
-    }
-
-    /// Set an unknown cmd_str.
-    #[inline]
-    pub(crate) fn set_cmd_unknown(&mut self, new: String) {
-        let cmd = mem::replace(&mut self.cmd_unknown, new);
-        self.tmp.free_str(cmd);
     }
 
     /// Move out the current cmd, either set_cmd() or reclaim_cmd() after use.
@@ -182,6 +166,13 @@ impl VI {
     #[inline]
     pub(crate) fn free_cmd_str(&mut self, tmp: String) {
         self.tmp.free_str(tmp);
+    }
+
+    /// Set an unknown cmd_str.
+    #[inline]
+    pub(crate) fn set_cmd_unknown(&mut self, new: String) {
+        let cmd = mem::replace(&mut self.cmd_unknown, new);
+        self.tmp.free_str(cmd);
     }
 
     #[inline]
