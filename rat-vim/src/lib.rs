@@ -56,7 +56,7 @@ pub struct VI {
     /// Last repeatable command.
     pub repeat_cmd: Vim,
     /// Text inserted with the last insert.
-    pub repeat_insert_text: String,
+    pub insert: Insert,
 
     /// f and t matches
     pub finds: Finds,
@@ -93,7 +93,7 @@ impl VI {
         self.cmd_parsed = CommandState::None;
         self.cmd_executed = Vim::None;
         self.repeat_cmd = Vim::None;
-        self.repeat_insert_text.clear();
+        self.insert.clear();
         self.finds.clear();
         self.matches.clear();
         self.marks.clear();
@@ -260,6 +260,17 @@ pub mod vim_data {
             completeness: Completeness,
         ) -> Result<Option<(Vim, Completeness)>, ParseResult> {
             Ok(Some((self, completeness)))
+        }
+    }
+
+    #[derive(Debug, Default)]
+    pub struct Insert {
+        pub insert_text: String,
+    }
+
+    impl Insert {
+        pub fn clear(&mut self) {
+            self.insert_text.clear();
         }
     }
 

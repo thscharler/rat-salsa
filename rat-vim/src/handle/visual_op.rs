@@ -128,7 +128,7 @@ pub fn end_visual_change(state: &mut TextAreaState, vi: &mut VI) -> bool {
     let mut r = false;
     let cursor = q_cursor(state);
 
-    let insert = mem::take(&mut vi.repeat_insert_text);
+    let insert = mem::take(&mut vi.insert.insert_text);
     let mut tmp_style = mem::take(&mut vi.tmp.tmp_style);
     state.styles_in_match(0..state.len_bytes(), STYLE_INSERT, &mut tmp_style);
 
@@ -142,7 +142,7 @@ pub fn end_visual_change(state: &mut TextAreaState, vi: &mut VI) -> bool {
 
     state.remove_style_fully(STYLE_INSERT);
     vi.tmp.tmp_style = tmp_style;
-    vi.repeat_insert_text = insert;
+    vi.insert.insert_text = insert;
 
     r |= q_set_cursor(cursor, state);
 

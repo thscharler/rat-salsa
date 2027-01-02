@@ -27,12 +27,12 @@ pub fn repeat_prepend_line(mut mul: u32, state: &mut TextAreaState, vi: &mut VI)
         vi.finds.sync = Synchronize::FromTextArea;
         vi.matches.sync = Synchronize::FromTextArea;
     }
-    let insert = mem::take(&mut vi.repeat_insert_text);
+    let insert = mem::take(&mut vi.insert.insert_text);
     while mul > 0 {
         r |= q_prepend_line_str(&insert, state, vi);
         mul -= 1;
     }
-    vi.repeat_insert_text = insert;
+    vi.insert.insert_text = insert;
     r
 }
 
@@ -59,12 +59,12 @@ pub fn repeat_append_line(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) 
         vi.matches.sync = Synchronize::FromTextArea;
         vi.marks.sync = Synchronize::FromTextArea;
     }
-    let insert = mem::take(&mut vi.repeat_insert_text);
+    let insert = mem::take(&mut vi.insert.insert_text);
     while mul > 0 {
         r |= q_append_line_str(&insert, state, vi);
         mul -= 1;
     }
-    vi.repeat_insert_text = insert;
+    vi.insert.insert_text = insert;
     r
 }
 
@@ -76,12 +76,12 @@ pub fn repeat_append(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) -> bo
         vi.matches.sync = Synchronize::FromTextArea;
         vi.marks.sync = Synchronize::FromTextArea;
     }
-    let insert = mem::take(&mut vi.repeat_insert_text);
+    let insert = mem::take(&mut vi.insert.insert_text);
     while mul > 0 {
         r |= q_append_str(&insert, state, vi);
         mul -= 1;
     }
-    vi.repeat_insert_text = insert;
+    vi.insert.insert_text = insert;
     r
 }
 
@@ -93,12 +93,12 @@ pub fn repeat_insert(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) -> bo
         vi.matches.sync = Synchronize::FromTextArea;
         vi.marks.sync = Synchronize::FromTextArea;
     }
-    let insert = mem::take(&mut vi.repeat_insert_text);
+    let insert = mem::take(&mut vi.insert.insert_text);
     while mul > 0 {
         r |= q_insert_str(&insert, state, vi);
         mul -= 1;
     }
-    vi.repeat_insert_text = insert;
+    vi.insert.insert_text = insert;
     r
 }
 
@@ -109,7 +109,7 @@ pub fn insert_str(s: &str, state: &mut TextAreaState, vi: &mut VI) -> bool {
     vi.matches.sync = Synchronize::FromTextArea;
     vi.marks.sync = Synchronize::FromTextArea;
 
-    vi.repeat_insert_text.push_str(s);
+    vi.insert.insert_text.push_str(s);
     r |= q_insert_str(s, state, vi);
 
     r
@@ -122,8 +122,8 @@ pub fn insert_char(cc: char, state: &mut TextAreaState, vi: &mut VI) -> bool {
     vi.marks.sync = Synchronize::FromTextArea;
 
     match cc {
-        ctrl::BS => _ = vi.repeat_insert_text.pop(),
-        cc => vi.repeat_insert_text.push(cc),
+        ctrl::BS => _ = vi.insert.insert_text.pop(),
+        cc => vi.insert.insert_text.push(cc),
     };
 
     q_insert_char(cc, state, vi)
@@ -269,8 +269,8 @@ pub fn paste_text(
             }
         }
         Register::Insert => {
-            if !vi.repeat_insert_text.is_empty() {
-                let text = [vi.repeat_insert_text.clone()];
+            if !vi.insert.insert_text.is_empty() {
+                let text = [vi.insert.insert_text.clone()];
                 let r = paste(&text, mul, cur, opt, state, vi);
                 Ok(r)
             } else {
