@@ -154,10 +154,8 @@ pub fn parse_motion(
                 '\'' | '`' => {
                     Vim::Move(1, Motion::ToMark(Mark::Jump, MarkOpt::Position)).completed()
                 }
-                '[' => {
-                    Vim::Move(1, Motion::ToMark(Mark::ChangeStart, MarkOpt::Position)).completed()
-                }
-                ']' => Vim::Move(1, Motion::ToMark(Mark::ChangeEnd, MarkOpt::Position)).completed(),
+                '[' => Vim::Move(1, Motion::ToMark(Mark::Change, MarkOpt::Position)).completed(),
+                ']' => Vim::Move(1, Motion::ToMark(Mark::Change, MarkOpt::Position)).completed(),
                 '<' => {
                     Vim::Move(1, Motion::ToMark(Mark::VisualAnchor, MarkOpt::Position)).completed()
                 }
@@ -175,8 +173,8 @@ pub fn parse_motion(
                     Vim::Move(1, Motion::ToMark(Mark::Char(tok), MarkOpt::Line)).completed()
                 }
                 '\'' | '`' => Vim::Move(1, Motion::ToMark(Mark::Jump, MarkOpt::Line)).completed(),
-                '[' => Vim::Move(1, Motion::ToMark(Mark::ChangeStart, MarkOpt::Line)).completed(),
-                ']' => Vim::Move(1, Motion::ToMark(Mark::ChangeEnd, MarkOpt::Line)).completed(),
+                '[' => Vim::Move(1, Motion::ToMark(Mark::Change, MarkOpt::Line)).completed(),
+                ']' => Vim::Move(1, Motion::ToMark(Mark::Change, MarkOpt::Line)).completed(),
                 '<' => Vim::Move(1, Motion::ToMark(Mark::VisualAnchor, MarkOpt::Line)).completed(),
                 '>' => Vim::Move(1, Motion::ToMark(Mark::VisualLead, MarkOpt::Line)).completed(),
                 '^' => Vim::Move(1, Motion::ToMark(Mark::Insert, MarkOpt::Line)).completed(),

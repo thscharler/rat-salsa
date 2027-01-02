@@ -57,6 +57,7 @@ pub fn repeat_append_line(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) 
     if mul > 0 {
         vi.finds.sync = Synchronize::FromTextArea;
         vi.matches.sync = Synchronize::FromTextArea;
+        vi.marks.sync = Synchronize::FromTextArea;
     }
     let insert = mem::take(&mut vi.repeat_insert_text);
     while mul > 0 {
@@ -73,6 +74,7 @@ pub fn repeat_append(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) -> bo
     if mul > 0 {
         vi.finds.sync = Synchronize::FromTextArea;
         vi.matches.sync = Synchronize::FromTextArea;
+        vi.marks.sync = Synchronize::FromTextArea;
     }
     let insert = mem::take(&mut vi.repeat_insert_text);
     while mul > 0 {
@@ -89,6 +91,7 @@ pub fn repeat_insert(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) -> bo
     if mul > 0 {
         vi.finds.sync = Synchronize::FromTextArea;
         vi.matches.sync = Synchronize::FromTextArea;
+        vi.marks.sync = Synchronize::FromTextArea;
     }
     let insert = mem::take(&mut vi.repeat_insert_text);
     while mul > 0 {
@@ -104,6 +107,7 @@ pub fn insert_str(s: &str, state: &mut TextAreaState, vi: &mut VI) -> bool {
     let mut r = false;
     vi.finds.sync = Synchronize::FromTextArea;
     vi.matches.sync = Synchronize::FromTextArea;
+    vi.marks.sync = Synchronize::FromTextArea;
 
     vi.repeat_insert_text.push_str(s);
     r |= q_insert_str(s, state, vi);
@@ -115,6 +119,7 @@ pub fn insert_str(s: &str, state: &mut TextAreaState, vi: &mut VI) -> bool {
 pub fn insert_char(cc: char, state: &mut TextAreaState, vi: &mut VI) -> bool {
     vi.finds.sync = Synchronize::FromTextArea;
     vi.matches.sync = Synchronize::FromTextArea;
+    vi.marks.sync = Synchronize::FromTextArea;
 
     match cc {
         ctrl::BS => _ = vi.repeat_insert_text.pop(),
@@ -132,11 +137,12 @@ pub fn replace_text(
     vi: &mut VI,
 ) -> Result<bool, VimError> {
     if let Some(range) = motion_as_change(mul, &Motion::Right, state, vi)? {
-        q_set_mark(Mark::ChangeStart, range.start, vi);
-        q_set_mark(Mark::ChangeEnd, range.end, vi);
+        q_set_mark(Mark::Change, range, state, vi);
 
         vi.finds.sync = Synchronize::FromTextArea;
         vi.matches.sync = Synchronize::FromTextArea;
+        vi.marks.sync = Synchronize::FromTextArea;
+
         q_begin_undo(state);
         q_delete_range(range, state, vi);
         while mul > 0 {
@@ -162,6 +168,7 @@ pub fn change_text(
     if let Some(range) = motion_as_change(mul, motion, state, vi)? {
         vi.finds.sync = Synchronize::FromTextArea;
         vi.matches.sync = Synchronize::FromTextArea;
+        vi.marks.sync = Synchronize::FromTextArea;
 
         let deleted = q_range_str(range.clone(), state);
         yank_str(&deleted, register, true, state, vi)?;
@@ -182,11 +189,11 @@ pub fn delete_text(
     vi: &mut VI,
 ) -> Result<bool, VimError> {
     if let Some(range) = motion_as_deletion(mul, motion, state, vi)? {
-        q_set_mark(Mark::ChangeStart, range.start, vi);
-        q_set_mark(Mark::ChangeEnd, range.end, vi);
+        q_set_mark(Mark::Change, range, state, vi);
 
         vi.finds.sync = Synchronize::FromTextArea;
         vi.matches.sync = Synchronize::FromTextArea;
+        vi.marks.sync = Synchronize::FromTextArea;
 
         let deleted = q_range_str(range.clone(), state);
         yank_str(&deleted, register, true, state, vi)?;
@@ -304,8 +311,6 @@ fn paste(
             PastePos::AfterChar => q_move_right(1, state),
         };
 
-        q_set_mark(Mark::ChangeStart, start, vi);
-
         q_begin_undo(state);
         q_set_cursor(start, state);
         for _ in 0..mul {
@@ -322,7 +327,7 @@ fn paste(
         }
         q_end_undo(state);
 
-        q_set_mark(Mark::ChangeEnd, q_cursor(state), vi);
+        q_set_mark(Mark::Change, start..q_cursor(state), state, vi);
 
         true
     } else if text[0].contains('\n') {
@@ -332,8 +337,6 @@ fn paste(
             PastePos::BeforeChar => q_start_of_line(state),
             PastePos::AfterChar => q_start_of_next_line(1, state),
         };
-
-        q_set_mark(Mark::ChangeStart, start, vi);
 
         q_begin_undo(state);
         q_set_cursor(start, state);
@@ -348,11 +351,11 @@ fn paste(
         }
         q_end_undo(state);
 
-        q_set_mark(Mark::ChangeEnd, q_cursor(state), vi);
+        q_set_mark(Mark::Change, start..q_cursor(state), state, vi);
 
         true
     } else if !text[0].is_empty() {
-        q_set_mark(Mark::ChangeStart, q_cursor(state), vi);
+        let start = q_cursor(state);
 
         let cursor = q_cursor(state);
         for _ in 0..mul {
@@ -362,7 +365,7 @@ fn paste(
             q_set_cursor(cursor, state);
         }
 
-        q_set_mark(Mark::ChangeEnd, q_cursor(state), vi);
+        q_set_mark(Mark::Change, start..q_cursor(state), state, vi);
 
         true
     } else {
@@ -376,8 +379,9 @@ pub fn join_line(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) -> bool {
 
     vi.finds.sync = Synchronize::FromTextArea;
     vi.matches.sync = Synchronize::FromTextArea;
+    vi.marks.sync = Synchronize::FromTextArea;
 
-    q_set_mark(Mark::ChangeStart, q_cursor(state), vi);
+    let start = q_cursor(state);
 
     while mul > 0 {
         let range = q_line_break_and_leading_space(state);
@@ -389,7 +393,7 @@ pub fn join_line(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) -> bool {
         mul -= 1;
     }
 
-    q_set_mark(Mark::ChangeEnd, q_cursor(state), vi);
+    q_set_mark(Mark::Change, start..q_cursor(state), state, vi);
 
     r
 }
@@ -400,6 +404,7 @@ pub fn undo(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) -> bool {
 
     vi.finds.sync = Synchronize::FromTextArea;
     vi.matches.sync = Synchronize::FromTextArea;
+    vi.marks.sync = Synchronize::FromTextArea;
 
     while mul > 0 {
         if !state.value.undo() {
@@ -420,6 +425,7 @@ pub fn redo(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) -> bool {
 
     vi.finds.sync = Synchronize::FromTextArea;
     vi.matches.sync = Synchronize::FromTextArea;
+    vi.marks.sync = Synchronize::FromTextArea;
 
     while mul > 0 {
         if !state.value.redo() {

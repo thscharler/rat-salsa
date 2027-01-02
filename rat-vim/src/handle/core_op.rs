@@ -12,29 +12,31 @@ use regex_cursor::{Input, RopeyCursor};
 
 /// Set the position of the given mark.
 #[inline]
-pub fn q_set_mark(mark: Mark, pos: TextPosition, vi: &mut VI) {
+pub fn q_set_mark(mark: Mark, range: impl Into<TextRange>, state: &TextAreaState, vi: &mut VI) {
+    q_set_mark_impl(mark, range.into(), state, vi)
+}
+
+/// Set the position of the given mark.
+#[inline]
+fn q_set_mark_impl(mark: Mark, range: TextRange, state: &TextAreaState, vi: &mut VI) {
     match mark {
         Mark::Char(c) => {
             if c >= 'a' && c <= 'z' {
-                vi.marks.list[c as usize - 'a' as usize] = Some(pos);
+                let bytes = state.bytes_at_range(range);
+                vi.marks.list[c as usize - 'a' as usize] = Some(bytes);
             }
         }
         Mark::Insert => {
-            vi.marks.insert = Some(pos);
+            vi.marks.insert = Some(range.start);
         }
-        Mark::ChangeStart => {
+        Mark::Change => {
             if let Some(idx) = vi.marks.change_idx {
                 if idx <= vi.marks.change.len() {
                     _ = vi.marks.change.drain(idx..);
                 }
             }
-            vi.marks.change.push((pos, pos));
+            vi.marks.change.push(range);
             vi.marks.change_idx = Some(vi.marks.change.len());
-        }
-        Mark::ChangeEnd => {
-            if let Some(last) = vi.marks.change.last_mut() {
-                last.1 = pos;
-            }
         }
         Mark::Jump => {
             if let Some(idx) = vi.marks.jump_idx {
@@ -42,7 +44,7 @@ pub fn q_set_mark(mark: Mark, pos: TextPosition, vi: &mut VI) {
                     _ = vi.marks.jump.drain(idx..);
                 }
             }
-            vi.marks.jump.push(pos);
+            vi.marks.jump.push(range.start);
             vi.marks.jump_idx = Some(vi.marks.jump.len());
         }
         Mark::VisualAnchor | Mark::VisualLead => {}

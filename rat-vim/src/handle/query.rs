@@ -256,7 +256,11 @@ pub fn q_mark(
     let mark_pos = match mark {
         Mark::Char(c) => {
             if c >= 'a' && c <= 'z' {
-                vi.marks.list[c as usize - 'a' as usize]
+                if let Some(bytes) = &vi.marks.list[c as usize - 'a' as usize] {
+                    Some(state.byte_pos(bytes.start))
+                } else {
+                    None
+                }
             } else {
                 None
             }
@@ -273,20 +277,11 @@ pub fn q_mark(
             opt = MarkOpt::Position;
             Some(vi.visual.last_lead)
         }
-        Mark::ChangeStart => {
+        Mark::Change => {
             opt = MarkOpt::Position;
             if !vi.marks.change.is_empty() {
                 vi.marks.change_idx = Some(vi.marks.change.len());
-                vi.marks.change.last().cloned().map(|(v, _)| v)
-            } else {
-                None
-            }
-        }
-        Mark::ChangeEnd => {
-            opt = MarkOpt::Position;
-            if !vi.marks.change.is_empty() {
-                vi.marks.change_idx = Some(vi.marks.change.len());
-                vi.marks.change.last().cloned().map(|(_, v)| v)
+                vi.marks.change.last().cloned().map(|v| v.start)
             } else {
                 None
             }

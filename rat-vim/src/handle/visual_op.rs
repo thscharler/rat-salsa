@@ -61,8 +61,7 @@ pub fn visual_delete(
     // undo of deleted text would restore these.
     state.remove_style_fully(STYLE_VISUAL);
 
-    q_set_mark(Mark::ChangeStart, vi.visual.anchor, vi);
-    q_set_mark(Mark::ChangeEnd, vi.visual.anchor, vi);
+    q_set_mark(Mark::Change, vi.visual.anchor..vi.visual.lead, state, vi);
 
     let mut deleted = Vec::with_capacity(vi.visual.list.len());
 

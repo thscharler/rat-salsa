@@ -11,7 +11,6 @@ use crate::parser::{Completeness, ParseResult, ctrl};
 use crate::vim_data::{
     History, Mark, Motion, PasteOpt, PastePos, Register, Scrolling, Vim, VisualSelect,
 };
-use log::debug;
 
 #[inline]
 pub fn parse_normal(
@@ -24,8 +23,7 @@ pub fn parse_normal(
         ('0', _) => return Vim::Move(1, Motion::StartOfLine).completed(),
         _ => {}
     }
-    let r = if let Some(r) = parse_mark(cmd)? {
-        debug!("mark {:?}", r);
+    if let Some(r) = parse_mark(cmd)? {
         Ok(Some(r))
     } else if let Some(r) = parse_visual(cmd)? {
         Ok(Some(r))
@@ -45,10 +43,11 @@ pub fn parse_normal(
         Ok(Some(r))
     } else if let Some(r) = parse_jump(cmd, vi)? {
         Ok(Some(r))
-    } else {
+    } else if cmd.is_empty() {
         Ok(None)
-    };
-    r
+    } else {
+        Err(ParseResult::Invalid)
+    }
 }
 
 #[inline]
@@ -289,19 +288,16 @@ fn parse_mark(cmd: &mut &str) -> Result<Option<(Vim, Completeness)>, ParseResult
     match tok {
         'm' => {
             *cmd = rest;
-            debug!("parse_mark {:?}", cmd);
-            let r = match tokenf(cmd)? {
+            match tokenf(cmd)? {
                 tok @ 'a'..='z' => Vim::Mark(Mark::Char(tok)).completed(),
                 '\'' | '`' => Vim::Mark(Mark::Jump).completed(),
-                '[' => Vim::Mark(Mark::ChangeStart).completed(),
-                ']' => Vim::Mark(Mark::ChangeEnd).completed(),
+                '[' => Vim::Mark(Mark::Change).completed(),
+                ']' => Vim::Mark(Mark::Change).completed(),
                 '<' => Vim::Mark(Mark::VisualAnchor).completed(),
                 '>' => Vim::Mark(Mark::VisualLead).completed(),
                 '^' => Vim::Mark(Mark::Insert).completed(),
                 _ => Err(ParseResult::Invalid),
-            };
-            debug!("=> mark {:?}", r);
-            r
+            }
         }
         _ => Ok(None),
     }

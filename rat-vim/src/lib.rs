@@ -29,6 +29,11 @@ pub const STYLE_VISUAL: usize = rat_widget::text::STYLE_SELECT;
 /// Reserved styles: `0x1_0000_0100..=0x1_0000_01FF`
 pub const STYLE_INSERT: usize = 0x1_0000_0102;
 
+/// Display styles for marks.
+pub const STYLE_MARK_A: usize = 0x1_0000_0200;
+/// Display styles for marks.
+pub const STYLE_MARK_Z: usize = 0x1_0000_021A;
+
 /// State for the VI editing mode.
 #[derive(Debug, Default)]
 pub struct VI {
@@ -200,7 +205,7 @@ pub mod vim_data {
     //!
 
     use crate::parser::{Completeness, ParseResult};
-    use rat_widget::text::{TextPosition, upos_type};
+    use rat_widget::text::{TextPosition, TextRange, upos_type};
     use std::ops::Range;
     use std::time::SystemTime;
 
@@ -427,12 +432,12 @@ pub mod vim_data {
     #[derive(Debug)]
     pub struct Marks {
         /// a-z marks
-        pub list: [Option<TextPosition>; 26],
+        pub list: [Option<Range<usize>>; 26],
 
         /// last insert position
         pub insert: Option<TextPosition>,
         /// last change
-        pub change: Vec<(TextPosition, TextPosition)>,
+        pub change: Vec<(TextRange)>,
         /// index into changes.
         pub change_idx: Option<usize>,
         /// last jump
@@ -441,7 +446,7 @@ pub mod vim_data {
         pub jump_idx: Option<usize>,
 
         /// sync
-        pub sync: Synchronize, //todo: not working yet
+        pub sync: Synchronize,
     }
 
     impl Marks {
@@ -633,10 +638,8 @@ pub mod vim_data {
         VisualAnchor,
         /// Last visual lead.
         VisualLead,
-        /// Last change start.
-        ChangeStart,
-        /// Last change end.
-        ChangeEnd,
+        /// Full change range.
+        Change,
         /// Last jump.
         Jump,
     }

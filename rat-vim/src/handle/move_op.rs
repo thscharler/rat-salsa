@@ -17,7 +17,8 @@ pub fn move_cursor(
     let npos = motion_as_move(mul, motion, state, vi)?;
     let r = if let Some(npos) = npos {
         if is_motion_a_jump(motion) {
-            q_set_mark(Mark::Jump, q_cursor(state), vi);
+            let pos = q_cursor(state);
+            q_set_mark(Mark::Jump, pos..pos, state, vi);
         }
         let r = q_set_cursor(npos.start, state);
         Ok(r)
@@ -66,5 +67,5 @@ pub fn jump_change(mul: i32, state: &mut TextAreaState, vi: &mut VI) -> bool {
     );
     vi.marks.change_idx = Some(new_idx);
 
-    q_set_cursor(vi.marks.change[new_idx].0, state)
+    q_set_cursor(vi.marks.change[new_idx].start, state)
 }

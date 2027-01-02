@@ -10,6 +10,7 @@ pub fn sync_styles(state: &mut TextAreaState, vi: &mut VI) -> bool {
     r |= sync_matches(state, vi);
     r |= sync_finds(state, vi);
     r |= sync_visual(state, vi);
+    r |= sync_marks(state, vi);
     vi.marks.sync = Synchronize::None;
     r
 }
@@ -51,6 +52,43 @@ fn sync_finds(state: &mut TextAreaState, vi: &mut VI) -> bool {
             vi.finds.sync = Synchronize::None;
             vi.finds.list.clear();
             state.styles_in_match(0..state.len_bytes(), STYLE_FIND, &mut vi.finds.list);
+            false
+        }
+    }
+}
+
+/// Synchronize marks.
+fn sync_marks(state: &mut TextAreaState, vi: &mut VI) -> bool {
+    match vi.marks.sync {
+        Synchronize::None => false,
+        Synchronize::ToTextArea => {
+            vi.marks.sync = Synchronize::None;
+            for s in STYLE_MARK_A..=STYLE_MARK_Z {
+                state.remove_style_fully(s);
+            }
+            for (n, pos) in vi.marks.list.iter().enumerate() {
+                if let Some(range) = pos {
+                    state.add_style(range.clone(), STYLE_MARK_A + n)
+                }
+            }
+            true
+        }
+        Synchronize::FromTextArea => {
+            vi.marks.sync = Synchronize::None;
+
+            for n in STYLE_MARK_A..=STYLE_MARK_Z {
+                state.styles_in_match(
+                    0..state.len_bytes(),
+                    STYLE_MARK_A + n,
+                    &mut vi.tmp.tmp_style,
+                );
+                if let Some((range, _)) = vi.tmp.tmp_style.first() {
+                    vi.marks.list[n] = Some(range.clone());
+                } else {
+                    vi.marks.list[n] = None;
+                }
+                vi.tmp.tmp_style.clear();
+            }
             false
         }
     }
