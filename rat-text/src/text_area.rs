@@ -1066,31 +1066,6 @@ struct TextOffset {
     y: upos_type,
 }
 
-// Screen definition.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct ScreenBounds {
-    /// start x for wrap
-    sub_x: upos_type,
-    /// row range
-    y: upos_type,
-    /// page def
-    page_height: upos_type,
-}
-
-impl ScreenBounds {
-    fn start_pos(&self) -> TextPosition {
-        TextPosition::new(self.sub_x, self.y)
-    }
-
-    fn end_pos(&self) -> TextPosition {
-        TextPosition::new(0, self.y + self.page_height)
-    }
-
-    fn y2(&self, max: upos_type) -> upos_type {
-        min(self.y + self.page_height, max)
-    }
-}
-
 impl TextAreaState {
     /// Current offset for scrolling.
     #[inline]
@@ -1995,16 +1970,22 @@ impl TextAreaState {
     // requires: stc_fill_screen_cache for this `scr` value.
     //
     // * scr: (sub_row_offset, offset_row, page_len)
-    fn stc_screen_row(&self, scr: ScreenBounds, pos: TextPosition) -> Option<upos_type> {
-        if pos < scr.start_pos() {
+    fn stc_screen_row(
+        &self,
+        sub_row_offset: upos_type,
+        y: upos_type,
+        height: upos_type,
+        pos: TextPosition,
+    ) -> Option<upos_type> {
+        if pos < TextPosition::new(sub_row_offset, y) {
             return None;
         }
 
         let line_break = self.value.cache().line_break.borrow();
-        let start_range = scr.start_pos();
-        let end_range = scr.end_pos();
+        let start_range = TextPosition::new(sub_row_offset, y);
+        let end_range = TextPosition::new(0, y + height);
 
-        let mut start_pos = TextPosition::new(scr.sub_x, scr.y);
+        let mut start_pos = start_range;
         let mut scr_row = 0;
         for (_key, cache) in line_break.range(start_range..end_range) {
             if pos < cache.start_pos {
@@ -2030,20 +2011,22 @@ impl TextAreaState {
     // * scr: (sub_row_offset, offset_row, page_len)
     fn stc_sub_row_offset(
         &self,
-        scr: ScreenBounds,
+        sub_row_offset: upos_type,
+        y: upos_type,
+        height: upos_type,
         mut scr_row: upos_type,
-    ) -> (upos_type, upos_type) {
+    ) -> TextPosition {
         let line_break = self.value.cache().line_break.borrow();
-        let start_range = scr.start_pos();
-        let end_range = scr.end_pos();
+        let start_range = TextPosition::new(sub_row_offset, y);
+        let end_range = TextPosition::new(0, y + height);
 
-        let mut start_pos = (scr.sub_x, scr.y);
+        let mut start_pos = start_range;
         for (_key, cache) in line_break.range(start_range..end_range) {
             if scr_row == 0 {
                 return start_pos;
             }
             scr_row -= 1;
-            start_pos = (cache.start_pos.x, cache.start_pos.y);
+            start_pos = TextPosition::new(cache.start_pos.x, cache.start_pos.y);
         }
 
         // actual data is shorter than expected.
@@ -2270,20 +2253,26 @@ impl TextAreaState {
                 }
 
                 let page_height = self.rendered.height as upos_type;
-                let scr = ScreenBounds {
-                    sub_x: offset.sub_x,
-                    y: offset.y,
-                    page_height,
-                };
+                // let scr = ScreenBounds {
+                //     sub_x: offset.sub_x,
+                //     y: offset.y,
+                //     page_height,
+                // };
 
-                self.fill_cache(scr.sub_x, scr.y..scr.y2(self.len_lines()));
+                self.fill_cache(
+                    offset.sub_x,
+                    offset.y..min(offset.y + page_height, self.len_lines()),
+                );
 
-                let (screen_y, start_pos) = if let Some(pos_row) = self.stc_screen_row(scr, pos) {
+                let (screen_y, start_pos) = if let Some(pos_row) =
+                    self.stc_screen_row(offset.sub_x, offset.y, page_height, pos)
+                {
                     if pos_row >= page_height {
                         // beyond page
                         return None;
                     }
-                    let start_pos = self.stc_sub_row_offset(scr, pos_row);
+                    let start_pos =
+                        self.stc_sub_row_offset(offset.sub_x, offset.y, page_height, pos_row);
                     (pos_row, start_pos)
                 } else {
                     // out of bounds
@@ -2291,7 +2280,7 @@ impl TextAreaState {
                 };
 
                 let screen_x =
-                    self.pos_to_screen_x(0, start_pos.0, start_pos.1, start_pos.0, pos.x);
+                    self.pos_to_screen_x(0, start_pos.x, start_pos.y, start_pos.x, pos.x);
 
                 assert!(screen_x <= self.rendered.width);
 
@@ -2596,34 +2585,60 @@ impl TextAreaState {
                     let offset = old_offset;
                     let page = self.rendered.height as upos_type;
 
-                    // on visible or close by
-                    let scr = ScreenBounds {
-                        sub_x: 0,
-                        y: offset.y.saturating_sub(page),
-                        page_height: 3 * page,
-                    };
+                    // // on visible or close by
+                    // let scr = ScreenBounds {
+                    //     sub_x: 0,
+                    //     y: offset.y.saturating_sub(page),
+                    //     page_height: 3 * page,
+                    // };
 
-                    self.fill_cache(scr.sub_x, scr.y..scr.y2(self.len_lines()));
+                    self.fill_cache(
+                        0,
+                        offset.y.saturating_sub(page)
+                            ..min(
+                                offset.y.saturating_sub(page).saturating_add(3 * page),
+                                self.len_lines(),
+                            ),
+                    );
 
-                    if let Some(off_row) =
-                        self.stc_screen_row(scr, TextPosition::new(offset.sub_x, offset.y))
-                    {
-                        if let Some(goto_pos_row) = self.stc_screen_row(scr, goto_pos) {
+                    if let Some(off_row) = self.stc_screen_row(
+                        0,
+                        offset.y.saturating_sub(page),
+                        3 * page,
+                        TextPosition::new(offset.sub_x, offset.y),
+                    ) {
+                        if let Some(goto_pos_row) = self.stc_screen_row(
+                            0,
+                            offset.y.saturating_sub(page),
+                            3 * page,
+                            goto_pos,
+                        ) {
                             if goto_pos_row < off_row
                                 && goto_pos_row >= off_row.saturating_sub(page)
                             {
-                                let noff_row = goto_pos_row;
-                                let (nsub_row_offset, noy) = self.stc_sub_row_offset(scr, noff_row);
-                                self.set_offset((0, noy));
-                                self.set_sub_row_offset(nsub_row_offset);
+                                let n_offset_row = goto_pos_row;
+                                let n_offset = self.stc_sub_row_offset(
+                                    0,
+                                    offset.y.saturating_sub(page),
+                                    3 * page,
+                                    n_offset_row,
+                                );
+                                self.set_offset((0, n_offset.y));
+                                self.set_sub_row_offset(n_offset.x);
                                 break 'f;
                             } else if goto_pos_row >= off_row + page
                                 && goto_pos_row < off_row + 2 * page
                             {
-                                let noff_row = goto_pos_row.saturating_sub(page.saturating_sub(1));
-                                let (nsub_row_offset, noy) = self.stc_sub_row_offset(scr, noff_row);
-                                self.set_offset((0, noy));
-                                self.set_sub_row_offset(nsub_row_offset);
+                                let n_offset_row =
+                                    goto_pos_row.saturating_sub(page.saturating_sub(1));
+                                let n_offset = self.stc_sub_row_offset(
+                                    0,
+                                    offset.y.saturating_sub(page),
+                                    3 * page,
+                                    n_offset_row,
+                                );
+                                self.set_offset((0, n_offset.y));
+                                self.set_sub_row_offset(n_offset.x);
                                 break 'f;
                             } else if goto_pos_row >= off_row && goto_pos_row < off_row + page {
                                 break 'f;
@@ -2631,20 +2646,35 @@ impl TextAreaState {
                         }
                     }
 
-                    // long jump. center position.
-                    let alt_scr = ScreenBounds {
-                        sub_x: 0,
-                        y: goto_pos.y.saturating_sub(page),
-                        page_height: 3 * page,
-                    };
+                    // long jump outside 3 full pages. center position.
 
-                    self.fill_cache(alt_scr.sub_x, alt_scr.y..alt_scr.y2(self.len_lines()));
+                    // let alt_scr = ScreenBounds {
+                    //     sub_x: 0,
+                    //     y: goto_pos.y.saturating_sub(page),
+                    //     page_height: 3 * page,
+                    // };
 
-                    if let Some(alt_goto_pos_row) = self.stc_screen_row(alt_scr, goto_pos) {
-                        let noff_row = alt_goto_pos_row.saturating_sub(page * 5 / 10);
-                        let (nsub_row_offset, noy) = self.stc_sub_row_offset(alt_scr, noff_row);
-                        self.set_offset((0, noy));
-                        self.set_sub_row_offset(nsub_row_offset);
+                    self.fill_cache(
+                        0,
+                        goto_pos.y.saturating_sub(page)
+                            ..min(
+                                goto_pos.y.saturating_sub(page).saturating_add(3 * page),
+                                self.len_lines(),
+                            ),
+                    );
+
+                    if let Some(alt_goto_pos_row) =
+                        self.stc_screen_row(0, goto_pos.y.saturating_sub(page), 3 * page, goto_pos)
+                    {
+                        let n_offset_row = alt_goto_pos_row.saturating_sub(page * 5 / 10);
+                        let n_offset = self.stc_sub_row_offset(
+                            0,
+                            goto_pos.y.saturating_sub(page),
+                            3 * page,
+                            n_offset_row,
+                        );
+                        self.set_offset((0, n_offset.y));
+                        self.set_sub_row_offset(n_offset.x);
                     } else {
                         self.set_offset((0, goto_pos.y));
                         self.set_sub_row_offset(0);
