@@ -2095,12 +2095,17 @@ impl TextAreaState {
                     // that again.
 
                     // estimate start row
-                    let ry = offset.y.saturating_add_signed(scr_pos.1 as ipos_type - 1);
-                    self.fill_cache(0, ry..offset.y);
+                    let alt_offset = TextOffset {
+                        shift_left: 0,
+                        sub_row_offset: 0,
+                        y: offset.y.saturating_add_signed(scr_pos.1 as ipos_type - 1),
+                        ..offset
+                    };
+                    self.fill_cache(0, alt_offset.y..offset.y);
 
                     let n_start_pos = 'f: {
                         let line_break = self.value.cache().line_break.borrow();
-                        let start_range = TextPosition::new(0, ry);
+                        let start_range = TextPosition::new(0, alt_offset.y);
                         let end_range = TextPosition::new(offset.sub_row_offset, offset.y);
 
                         let mut nrows = scr_pos.1.unsigned_abs();
@@ -2110,7 +2115,7 @@ impl TextAreaState {
                             }
                             nrows -= 1;
                         }
-                        TextPosition::new(0, ry)
+                        TextPosition::new(0, alt_offset.y)
                     };
 
                     // left oob
@@ -2130,7 +2135,6 @@ impl TextAreaState {
 
                     let n_start_pos = 'f: {
                         // start at the offset and find the screen-position.
-                        // todo: max(1) ???
                         self.fill_cache(
                             offset.sub_row_offset,
                             offset.y..offset.y2(max(1, scr_pos.1)),
@@ -2544,7 +2548,7 @@ impl TextAreaState {
     pub fn scroll_to_pos(&mut self, pos: impl Into<TextPosition>) -> bool {
         let old_offset = self.clean_offset();
 
-        let goto_pos = pos.into();
+        let goto = pos.into();
 
         'f: {
             match self.text_wrap {
@@ -2559,26 +2563,26 @@ impl TextAreaState {
                         width
                     };
 
-                    let noy = if goto_pos.y < offset.y.saturating_sub(height) {
-                        goto_pos.y.saturating_sub(height * 4 / 10)
-                    } else if goto_pos.y < offset.y {
-                        goto_pos.y
-                    } else if goto_pos.y >= offset.y + 2 * height {
-                        goto_pos.y.saturating_sub(height * 6 / 10)
-                    } else if goto_pos.y >= offset.y + height {
-                        goto_pos.y.saturating_sub(height.saturating_sub(1))
+                    let noy = if goto.y < offset.y.saturating_sub(height) {
+                        goto.y.saturating_sub(height * 4 / 10)
+                    } else if goto.y < offset.y {
+                        goto.y
+                    } else if goto.y >= offset.y + 2 * height {
+                        goto.y.saturating_sub(height * 6 / 10)
+                    } else if goto.y >= offset.y + height {
+                        goto.y.saturating_sub(height.saturating_sub(1))
                     } else {
                         offset.y
                     };
 
-                    let nox = if goto_pos.x < offset.shift_left.saturating_sub(width / 10) {
-                        goto_pos.x.saturating_sub(width * 2 / 10)
-                    } else if goto_pos.x < offset.shift_left {
-                        goto_pos.x
-                    } else if goto_pos.x >= offset.shift_left.saturating_add((width * 11) / 10) {
-                        goto_pos.x.saturating_sub(width * 8 / 10)
-                    } else if goto_pos.x >= offset.shift_left.saturating_add(width) {
-                        goto_pos.x.saturating_sub(width) + 1
+                    let nox = if goto.x < offset.shift_left.saturating_sub(width / 10) {
+                        goto.x.saturating_sub(width * 2 / 10)
+                    } else if goto.x < offset.shift_left {
+                        goto.x
+                    } else if goto.x >= offset.shift_left.saturating_add((width * 11) / 10) {
+                        goto.x.saturating_sub(width * 8 / 10)
+                    } else if goto.x >= offset.shift_left.saturating_add(width) {
+                        goto.x.saturating_sub(width) + 1
                     } else {
                         offset.shift_left
                     };
@@ -2597,55 +2601,37 @@ impl TextAreaState {
                     //     page_height: 3 * page,
                     // };
 
-                    self.fill_cache(
-                        0,
-                        offset.y.saturating_sub(page)
-                            ..min(
-                                offset.y.saturating_sub(page).saturating_add(3 * page),
-                                self.len_lines(),
-                            ),
-                    );
+                    let alt_offset = TextOffset {
+                        shift_left: 0,
+                        sub_row_offset: 0,
+                        y: offset.y.saturating_sub(page),
+                        ..offset
+                    };
+
+                    self.fill_cache(0, alt_offset.y..alt_offset.y2(3 * page));
 
                     if let Some(off_row) = self.stc_screen_row(
                         0,
-                        offset.y.saturating_sub(page),
+                        alt_offset.y,
                         3 * page,
                         TextPosition::new(offset.sub_row_offset, offset.y),
                     ) {
-                        if let Some(goto_pos_row) = self.stc_screen_row(
-                            0,
-                            offset.y.saturating_sub(page),
-                            3 * page,
-                            goto_pos,
-                        ) {
-                            if goto_pos_row < off_row
-                                && goto_pos_row >= off_row.saturating_sub(page)
-                            {
-                                let n_offset_row = goto_pos_row;
-                                let n_offset = self.stc_sub_row_offset(
-                                    0,
-                                    offset.y.saturating_sub(page),
-                                    3 * page,
-                                    n_offset_row,
-                                );
-                                self.set_offset((0, n_offset.y));
-                                self.set_sub_row_offset(n_offset.x);
+                        if let Some(goto_row) = self.stc_screen_row(0, alt_offset.y, 3 * page, goto)
+                        {
+                            if goto_row < off_row && goto_row >= off_row.saturating_sub(page) {
+                                let goto_offset =
+                                    self.stc_sub_row_offset(0, alt_offset.y, 3 * page, goto_row);
+                                self.set_offset((0, goto_offset.y));
+                                self.set_sub_row_offset(goto_offset.x);
                                 break 'f;
-                            } else if goto_pos_row >= off_row + page
-                                && goto_pos_row < off_row + 2 * page
-                            {
-                                let n_offset_row =
-                                    goto_pos_row.saturating_sub(page.saturating_sub(1));
-                                let n_offset = self.stc_sub_row_offset(
-                                    0,
-                                    offset.y.saturating_sub(page),
-                                    3 * page,
-                                    n_offset_row,
-                                );
-                                self.set_offset((0, n_offset.y));
-                                self.set_sub_row_offset(n_offset.x);
+                            } else if goto_row >= off_row + page && goto_row < off_row + 2 * page {
+                                let goto_row = goto_row.saturating_sub(page.saturating_sub(1));
+                                let goto_offset =
+                                    self.stc_sub_row_offset(0, alt_offset.y, 3 * page, goto_row);
+                                self.set_offset((0, goto_offset.y));
+                                self.set_sub_row_offset(goto_offset.x);
                                 break 'f;
-                            } else if goto_pos_row >= off_row && goto_pos_row < off_row + page {
+                            } else if goto_row >= off_row && goto_row < off_row + page {
                                 break 'f;
                             }
                         }
@@ -2659,29 +2645,23 @@ impl TextAreaState {
                     //     page_height: 3 * page,
                     // };
 
-                    self.fill_cache(
-                        0,
-                        goto_pos.y.saturating_sub(page)
-                            ..min(
-                                goto_pos.y.saturating_sub(page).saturating_add(3 * page),
-                                self.len_lines(),
-                            ),
-                    );
+                    let alt_offset = TextOffset {
+                        shift_left: 0,
+                        sub_row_offset: 0,
+                        y: goto.y.saturating_sub(page),
+                        ..offset
+                    };
 
-                    if let Some(alt_goto_pos_row) =
-                        self.stc_screen_row(0, goto_pos.y.saturating_sub(page), 3 * page, goto_pos)
-                    {
-                        let n_offset_row = alt_goto_pos_row.saturating_sub(page * 5 / 10);
-                        let n_offset = self.stc_sub_row_offset(
-                            0,
-                            goto_pos.y.saturating_sub(page),
-                            3 * page,
-                            n_offset_row,
-                        );
-                        self.set_offset((0, n_offset.y));
-                        self.set_sub_row_offset(n_offset.x);
+                    self.fill_cache(0, alt_offset.y..alt_offset.y2(3 * page));
+
+                    if let Some(goto_row) = self.stc_screen_row(0, alt_offset.y, 3 * page, goto) {
+                        let goto_row = goto_row.saturating_sub(page * 5 / 10);
+                        let goto_offset =
+                            self.stc_sub_row_offset(0, alt_offset.y, 3 * page, goto_row);
+                        self.set_offset((0, goto_offset.y));
+                        self.set_sub_row_offset(goto_offset.x);
                     } else {
-                        self.set_offset((0, goto_pos.y));
+                        self.set_offset((0, goto.y));
                         self.set_sub_row_offset(0);
                     }
                 }
