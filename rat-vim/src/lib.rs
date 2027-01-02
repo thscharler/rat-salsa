@@ -403,6 +403,8 @@ pub mod vim_data {
             self.sync = Synchronize::ToTextArea;
             self.drag_start = Default::default();
             self.mode = Default::default();
+            self.last_anchor = self.anchor;
+            self.last_lead = self.lead;
             self.anchor = Default::default();
             self.lead = Default::default();
             self.list.clear();
