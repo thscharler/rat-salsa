@@ -1928,6 +1928,10 @@ impl TextAreaState {
 
     // Fill the cache for the given rows.
     // Build up the complete information for the given rows.
+    //
+    // __Caution__
+    //
+    // height > 0 required
     fn fill_cache(&self, off: TextOffset, height: upos_type) {
         let wrap_bounds = self.wrap_bounds(0);
         self.value
@@ -2138,15 +2142,21 @@ impl TextAreaState {
                     let scr_pos = (max(0, scr_pos.0) as upos_type, scr_pos.1 as upos_type);
 
                     let n_start_pos = 'f: {
-                        // start at the offset and find the screen-position.
-                        self.fill_cache(offset, max(1, scr_pos.1));
-
-                        let line_break = self.value.cache().line_break.borrow();
                         let start_range = TextPosition::new(offset.sub_row_offset, offset.y);
                         let end_range = TextPosition::new(0, self.len_lines());
 
+                        // row 0 can skip all this. also: fill_cache needs at least 1 line.
+                        if scr_pos.1 == 0 {
+                            break 'f start_range;
+                        }
+
+                        // start at the offset and find the screen-position.
+                        self.fill_cache(offset, scr_pos.1);
+
+                        let line_break = self.value.cache().line_break.borrow();
+
                         let mut nrows = scr_pos.1;
-                        let mut start_pos = TextPosition::new(offset.sub_row_offset, offset.y);
+                        let mut start_pos = start_range;
                         for (_break_pos, cache) in line_break.range(start_range..=end_range) {
                             if nrows == 0 {
                                 break 'f start_pos;
@@ -2214,6 +2224,8 @@ impl TextAreaState {
     /// this will return None.
     pub fn pos_to_relative_screen(&self, pos: impl Into<TextPosition>) -> Option<(i16, i16)> {
         let pos = pos.into();
+        let rendered_height = self.rendered.height as upos_type;
+
         match self.text_wrap {
             TextWrap::Shift => {
                 let offset = self.clean_offset();
@@ -2227,7 +2239,7 @@ impl TextAreaState {
                 if pos.y > self.len_lines() {
                     return None;
                 }
-                if pos.y - offset.y >= self.rendered.height as u32 {
+                if pos.y - offset.y >= rendered_height {
                     return None;
                 }
 
@@ -2254,17 +2266,19 @@ impl TextAreaState {
                 if pos.y > self.len_lines() {
                     return None;
                 }
+                if rendered_height == 0 {
+                    return None;
+                }
 
-                let height = self.rendered.height as upos_type;
-                self.fill_cache(offset, height);
+                self.fill_cache(offset, rendered_height);
 
                 let (screen_y, start_pos) =
-                    if let Some(pos_row) = self.stc_screen_row(offset, height, pos) {
-                        if pos_row >= height {
+                    if let Some(pos_row) = self.stc_screen_row(offset, rendered_height, pos) {
+                        if pos_row >= rendered_height {
                             // beyond page
                             return None;
                         }
-                        let start_pos = self.stc_sub_row_offset(offset, height, pos_row);
+                        let start_pos = self.stc_sub_row_offset(offset, rendered_height, pos_row);
                         (pos_row, start_pos)
                     } else {
                         // out of bounds
@@ -2547,6 +2561,12 @@ impl TextAreaState {
 
         let goto = pos.into();
 
+        if self.rendered.height == 0 {
+            self.set_offset((0, goto.y));
+            self.set_sub_row_offset(0);
+            return old_offset != self.clean_offset();
+        }
+
         'f: {
             match self.text_wrap {
                 TextWrap::Shift => {
@@ -2592,7 +2612,6 @@ impl TextAreaState {
                     let page = self.rendered.height as upos_type;
 
                     // on visible page or close by
-
                     let alt_offset = TextOffset {
                         shift_left: 0,
                         sub_row_offset: 0,
