@@ -42,6 +42,8 @@ impl HandleEvent<Event, &mut VI, Result<VimOutcome, VimError>> for TextAreaState
             return Ok(VimOutcome::Unchanged);
         }
 
+        vi.meta_change = 0;
+
         if self.is_focused() {
             if event.is_key_press() || event.is_key_repeat() {
                 vi.timers.clear();

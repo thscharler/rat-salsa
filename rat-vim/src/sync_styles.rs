@@ -84,7 +84,7 @@ fn sync_marks(state: &mut TextAreaState, vi: &mut VI) -> bool {
             vi.meta_change |= META_MARKS;
             vi.marks.sync = Synchronize::None;
 
-            for n in STYLE_MARK_A..=STYLE_MARK_Z {
+            for n in 0..26 {
                 state.styles_in_match(
                     0..state.len_bytes(),
                     STYLE_MARK_A + n,
