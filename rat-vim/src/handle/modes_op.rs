@@ -52,7 +52,7 @@ pub fn end_visual(_state: &mut TextAreaState, vi: &mut VI) -> bool {
 /// Start insert mode.
 pub fn begin_insert(state: &mut TextAreaState, vi: &mut VI) -> bool {
     vi.mode = Mode::Insert;
-    vi.repeat_insert_text.clear();
+    vi.insert.insert_text.clear();
     let pos = q_cursor(state);
     q_set_mark(Mark::Insert, pos..pos, state, vi);
     q_set_mark(Mark::Change, pos..pos, state, vi);
