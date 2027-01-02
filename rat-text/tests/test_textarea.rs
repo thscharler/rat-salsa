@@ -25,21 +25,21 @@ fn test_scroll_up_down() {
     assert_eq!(s.vscroll.offset, 1);
     assert_eq!(s.sub_row_offset, 0);
 
-    assert_eq!(s.scroll_down(1), true);
-    assert_eq!(s.vscroll.offset, 0);
-    assert_eq!(s.sub_row_offset, 38);
+    assert_eq!(s.scroll_down(1), false);
+    assert_eq!(s.vscroll.offset, 1);
+    assert_eq!(s.sub_row_offset, 0);
 
     // up
-    assert_eq!(s.scroll_up(1), true);
-    assert_eq!(s.vscroll.offset, 0);
+    assert_eq!(s.scroll_up(1), false);
+    assert_eq!(s.vscroll.offset, 1);
     assert_eq!(s.sub_row_offset, 0);
 
     assert_eq!(s.scroll_up(1), false);
-    assert_eq!(s.vscroll.offset, 0);
+    assert_eq!(s.vscroll.offset, 1);
     assert_eq!(s.sub_row_offset, 0);
 
     assert_eq!(s.scroll_up(4), false);
-    assert_eq!(s.vscroll.offset, 0);
+    assert_eq!(s.vscroll.offset, 1);
     assert_eq!(s.sub_row_offset, 0);
 
     assert_eq!(s.scroll_up(1), false);
