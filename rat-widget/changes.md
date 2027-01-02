@@ -1,3 +1,47 @@
+# 4.2.0-beta
+
+* feat: add LineNumbers2 widget. LineNumbers is irredeemably broken.
+* feat: add `Split::hidden(N, true)` to create initially hidden splits.
+    - You can still use `SplitState::area_lengths()` and
+      `SplitState::hidden_lenghts()` to save settings and
+      `SplitState::restore_lengths()` to restore
+      them.
+* feat: add `StatusLineStacked::start_idx()` and
+  `StatusLineStacked::end_idx()`.
+    - They give you an index for the item just added. This is the index
+      into the `[Rect]` that `StatusLineStacke::layout()` returns.
+      Comes in if you need to access any of the areas, since it has no
+      state where it would be stored otherwise.
+
+## TextArea
+
+Revisit EOF handling from the ground up. Removed all special casing
+but retained the auto-insert of a newline at `(0, len_rows)`.
+Most of the work went into rebuilding screen_to_pos and pos_to_screen
+and everything that runs with it.
+
+* feat: add a feature 'rendered_cursor' that will switch
+  cursor rendering for text-widgets to a rendered one instead of
+  the terminal cursor.
+  `set_cursor_type()` still works.
+* feat: add TextRange::new_ordered(). Will use the given positions and
+  reorder them that `start<=end`. Sometimes useful.
+* feat: make MATCH_STYLE more prominent.
+  Yes there is builtin regex search, but there is no builtin UI for it.
+* fix: `0x7F` needs to be treated as a control character. ratatui
+  panics if it sees it.
+* feat: scroll_to_pos now also does a bigger skip horizontally when the
+  x pos is outside a band. This ensures 1) that there is always some
+  surrounding text and 2) a bit less scrolling, maybe.
+* feat: make TextOffset pub.
+* feat: cache bytes_at_range()
+* feat: add cache for byte_at() and byte_pos()
+* feat: add caching for byte_range too. This completes the ensemble.
+
+* feat: add LineNumbers2 widget to get over the shortcomings of the first
+  one. The first one is such a poor and broken thing, I don't see a
+  non-breaking path forward.
+
 # 4.1.0
 
 * feat: add StatusLineStacked::layout()

@@ -174,7 +174,7 @@ fn render(
         format!("cmd.stt  {:?}", state.textarea_vim.cmd_parsed),
         format!("exec     {:#?}", state.textarea_vim.cmd_executed),
         format!("rpt      {:#?}", state.textarea_vim.repeat_cmd),
-        format!("rpt.tx   {:?}", state.textarea_vim.repeat_insert_text),
+        format!("rpt.tx   {:?}", state.textarea_vim.insert.insert_text),
         format!("fnd      {:#?}", state.textarea_vim.finds.find),
         format!("fnd.term {:#?}", state.textarea_vim.finds.term),
         format!("fnd.row  {:#?}", state.textarea_vim.finds.row),

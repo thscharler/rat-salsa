@@ -1,3 +1,68 @@
+# 4.1.0-beta
+
+* refactoring:
+
+* feat: add a feature 'rendered_cursor' that will switch
+  cursor rendering for text-widgets to a rendered one instead of
+  the terminal cursor.
+  `set_cursor_type()` still works.
+* feat: add TextRange::new_ordered(). Will use the given positions and
+  reorder them that `start<=end`. Sometimes useful.
+* feat: make MATCH_STYLE more prominent.
+  Yes there is builtin regex search, but there is no builtin UI for it.
+* fix: `0x7F` needs to be treated as a control character. ratatui
+  panics if it sees it.
+* feat: scroll_to_pos now also does a bigger skip horizontally when the
+  x pos is outside a band. This ensures 1) that there is always some
+  surrounding text and 2) a bit less scrolling, maybe.
+* feat: make TextOffset pub.
+* feat: cache bytes_at_range()
+* feat: add cache for byte_at() and byte_pos()
+* feat: add caching for byte_range too. This completes the ensemble.
+
+* feat: add LineNumbers2 widget to get over the shortcomings of the first
+  one. The first one is such a poor and broken thing, I don't see a
+  non-breaking path forward.
+
+## Rebuild
+
+Revisit EOF handling from the ground up. Removed all special casing
+but retained the auto-insert of a newline at `(0, len_rows)`.
+
+Most of the work went into rebuilding screen_to_pos and pos_to_screen
+and everything that runs with it.
+
+* fix: need to fill full_line_break for synthetic new-lines too.
+* fix: next_pos.y doesn't increase before the synthetic breaks.
+* fix: can skip prepare completely when everything is cached.
+* fix: switch to panicking ropey functions. need to check bounds anyway.
+* fix: remove any special terminal-newline handling. still `rows<=row_len`
+  and `cols<=col_width(row)`.
+* refactor: stop emitting synthetic glyphs at the very end. also removes
+  the need for was_lf
+* refactor: add terminal position of the full buffer. we only need an extra
+  entry at the very end, everything else is confusing.
+* fix: fill in the synthetic line-break to the same rules as other
+  line-breaks. break at pos, new start pos advances by 1. don't duplicate
+  with last_was_nl.
+* refactor: stc_screen_row from break-cache.
+* refactor: stc_sub_row_offset one bounds check changed.
+* refactor: relative_screen_to_pos, fix glyph-loop for Shift.
+  Can extract common path for wrap and use the same logic.
+* refactor: pos_to_relative screen uses more or less the same glyph-loop.
+* refactor: pos_to_line_start/end. cleanup, possible border case.
+* fix: line_at() and lines_at() must allow row=len()
+* fix: move_to_end() was overcomplicated.
+* refactor: text_graphemes() can be simplified.
+* defeat: build a screen-cache and throw it away.
+* fix: relative_screen_to_pos special case `scr_pos.1 == 0`
+* fix: pos_to_relative_screen check for `rendered_height == 0`
+* fix: scroll_to_pos check for `rendered_height == 0`
+* fix: oob screen_x_to_pos
+* fix: relative_screen_to_pos:
+  When trying to find a screen-position beyond the end always refer to the
+  end.
+
 # 4.0.3
 
 * feat: Add STYLE_SELECT constant.
