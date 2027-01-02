@@ -51,6 +51,7 @@ use std::cmp::min;
 ///
 #[derive(Debug, Default, Clone)]
 pub struct LineNumbers2<'a> {
+    collapse: bool,
     relative: bool,
     style: Style,
     cursor_style: Option<Style>,
@@ -64,6 +65,12 @@ pub type LineNumbers2Style = LineNumberStyle;
 impl<'a> LineNumbers2<'a> {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Collapse the LineNumbers to nothing.
+    pub fn collapse(mut self, collapse: bool) -> Self {
+        self.collapse = collapse;
+        self
     }
 
     /// Numbering relative to cursor
@@ -133,6 +140,14 @@ impl<'a> LineNumbers2<'a> {
     /// Returns Rects for `(linenr, linenr_inner, textarea)`.
     /// * linenr and textarea include any borders.
     fn layout_impl(&mut self, area: Rect, state: &TextAreaState) -> (Rect, Rect, Rect) {
+        if self.collapse {
+            return (
+                Rect::new(area.x, area.y, 0, area.height),
+                Rect::new(area.x, area.y, 0, area.height),
+                area,
+            );
+        }
+
         let padding = block_padding(&self.block);
         let inner = self.block.inner_if_some(area);
 
@@ -186,6 +201,9 @@ impl StatefulWidget for LineNumbers2<'_> {
         let Some((area, inner)) = self.areas else {
             unreachable!();
         };
+        if area.is_empty() {
+            return;
+        }
 
         let format = {
             let mut f = "#".repeat(inner.width.saturating_sub(1) as usize);
