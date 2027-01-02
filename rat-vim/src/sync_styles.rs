@@ -1,5 +1,8 @@
 use crate::vim_data::Synchronize;
-use crate::{STYLE_FIND, STYLE_MATCHES, STYLE_VISUAL, VI};
+use crate::{
+    META_FINDS, META_MARKS, META_MATCHES, META_VISUAL, STYLE_FIND, STYLE_MARK_A, STYLE_MARK_Z,
+    STYLE_MATCHES, STYLE_VISUAL, VI,
+};
 use rat_widget::textarea::TextAreaState;
 
 /// Synchronizes styles for Matches, Finds and the Visual selection.
@@ -11,7 +14,6 @@ pub fn sync_styles(state: &mut TextAreaState, vi: &mut VI) -> bool {
     r |= sync_finds(state, vi);
     r |= sync_visual(state, vi);
     r |= sync_marks(state, vi);
-    vi.marks.sync = Synchronize::None;
     r
 }
 
@@ -20,6 +22,7 @@ fn sync_matches(state: &mut TextAreaState, vi: &mut VI) -> bool {
     match vi.matches.sync {
         Synchronize::None => false,
         Synchronize::ToTextArea => {
+            vi.meta_change |= META_MATCHES;
             vi.matches.sync = Synchronize::None;
             state.remove_style_fully(STYLE_MATCHES);
             for r in &vi.matches.list {
@@ -28,6 +31,7 @@ fn sync_matches(state: &mut TextAreaState, vi: &mut VI) -> bool {
             true
         }
         Synchronize::FromTextArea => {
+            vi.meta_change |= META_MATCHES;
             vi.matches.sync = Synchronize::None;
             vi.matches.list.clear();
             state.styles_in_match(0..state.len_bytes(), STYLE_MATCHES, &mut vi.matches.list);
@@ -41,6 +45,7 @@ fn sync_finds(state: &mut TextAreaState, vi: &mut VI) -> bool {
     match vi.finds.sync {
         Synchronize::None => false,
         Synchronize::ToTextArea => {
+            vi.meta_change |= META_FINDS;
             vi.finds.sync = Synchronize::None;
             state.remove_style_fully(STYLE_FIND);
             for r in &vi.finds.list {
@@ -49,6 +54,7 @@ fn sync_finds(state: &mut TextAreaState, vi: &mut VI) -> bool {
             true
         }
         Synchronize::FromTextArea => {
+            vi.meta_change |= META_FINDS;
             vi.finds.sync = Synchronize::None;
             vi.finds.list.clear();
             state.styles_in_match(0..state.len_bytes(), STYLE_FIND, &mut vi.finds.list);
@@ -62,6 +68,7 @@ fn sync_marks(state: &mut TextAreaState, vi: &mut VI) -> bool {
     match vi.marks.sync {
         Synchronize::None => false,
         Synchronize::ToTextArea => {
+            vi.meta_change |= META_MARKS;
             vi.marks.sync = Synchronize::None;
             for s in STYLE_MARK_A..=STYLE_MARK_Z {
                 state.remove_style_fully(s);
@@ -74,6 +81,7 @@ fn sync_marks(state: &mut TextAreaState, vi: &mut VI) -> bool {
             true
         }
         Synchronize::FromTextArea => {
+            vi.meta_change |= META_MARKS;
             vi.marks.sync = Synchronize::None;
 
             for n in STYLE_MARK_A..=STYLE_MARK_Z {
@@ -99,6 +107,7 @@ fn sync_visual(state: &mut TextAreaState, vi: &mut VI) -> bool {
     match vi.visual.sync {
         Synchronize::None => false,
         Synchronize::ToTextArea => {
+            vi.meta_change |= META_VISUAL;
             vi.visual.sync = Synchronize::None;
             state.remove_style_fully(STYLE_VISUAL);
             for r in &vi.visual.list {

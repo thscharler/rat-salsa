@@ -4,7 +4,7 @@ use crate::handle::core_op::*;
 use crate::handle::motion_op::*;
 use crate::handle::query::*;
 use crate::vim_data::{Mark, Motion, Register, Synchronize, VisualSelect};
-use crate::{STYLE_INSERT, VI};
+use crate::{META_VISUAL, STYLE_INSERT, VI};
 use crate::{STYLE_VISUAL, TextPosition};
 use rat_widget::textarea::TextAreaState;
 use std::cmp::min;
@@ -19,6 +19,7 @@ pub fn visual_move(
 ) -> Result<bool, VimError> {
     if let Some(npos) = motion_as_move(mul, motion, state, vi)? {
         let mut r = false;
+        vi.meta_change |= META_VISUAL;
         vi.visual.lead = npos.start;
         build_visual_selection(state, vi);
         r |= state.scroll_to_pos(npos.end);
@@ -34,6 +35,7 @@ pub fn visual_swap_diagonal(state: &mut TextAreaState, vi: &mut VI) -> bool {
     let anchor = vi.visual.anchor;
     let lead = vi.visual.lead;
 
+    vi.meta_change |= META_VISUAL;
     vi.visual.anchor = TextPosition::new(lead.x, anchor.y);
     vi.visual.lead = TextPosition::new(anchor.x, lead.y);
     build_visual_selection(state, vi);
@@ -45,6 +47,7 @@ pub fn visual_swap_lead(state: &mut TextAreaState, vi: &mut VI) -> bool {
     let anchor = vi.visual.anchor;
     let lead = vi.visual.lead;
 
+    vi.meta_change |= META_VISUAL;
     vi.visual.anchor = lead;
     vi.visual.lead = anchor;
     build_visual_selection(state, vi);
@@ -59,6 +62,7 @@ pub fn visual_delete(
 ) -> Result<bool, VimError> {
     let mut r = false;
     // undo of deleted text would restore these.
+    vi.meta_change |= META_VISUAL;
     state.remove_style_fully(STYLE_VISUAL);
 
     q_set_mark(Mark::Change, vi.visual.anchor..vi.visual.lead, state, vi);

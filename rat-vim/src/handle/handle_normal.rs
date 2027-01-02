@@ -26,6 +26,9 @@ pub fn handle_normal(
     state: &mut TextAreaState,
     vi: &mut VI,
 ) -> Result<VimOutcome, VimError> {
+    vi.timers.clear();
+    vi.meta_change = 0;
+
     match event {
         ct_event!(keycode press Esc) | ct_event!(key press CONTROL-'c') => event_flow!({
             vi.cmd_text_change = false;
@@ -221,31 +224,37 @@ fn parse_and_execute_normal(
     vi: &mut VI,
 ) -> Result<VimOutcome, VimError> {
     let cmd_str = vi.take_cmd_str();
-    let cmd_displayed = cmd_str.len() > 1;
 
-    vi.set_cmd_unknown(String::default());
+    vi.set_timer();
+    let cmd = parse_normal(&cmd_str, vi);
+    vi.timing("p_norm");
 
-    let r = match parse_normal(&cmd_str, vi) {
+    let r = match cmd {
         Ok(Some((cmd, Preliminary))) => {
             vi.set_cmd_str(cmd_str);
+            vi.set_cmd_unknown(String::default());
             vi.cmd_parsed = CommandState::Preliminary;
-            to_change(execute_normal(cmd, Preliminary, state, vi)? || cmd_displayed)
+            to_change(execute_normal(cmd, Preliminary, state, vi)?)
         }
         Ok(Some((cmd, Completed))) => {
             vi.free_cmd_str(cmd_str);
+            vi.set_cmd_unknown(String::default());
             vi.cmd_parsed = CommandState::Execute;
             to_change(execute_normal(cmd, Completed, state, vi)?)
         }
-        Ok(None) | Err(ParseResult::Invalid) => {
+        Ok(None) => {
+            VimOutcome::Unchanged //
+        }
+        Err(ParseResult::Invalid) => {
             vi.set_cmd_unknown(cmd_str);
             vi.cmd_parsed = CommandState::Unknown;
-            vi.cmd_executed = Vim::None;
+            vi.set_last_exec(Vim::None);
             VimOutcome::Invalid
         }
         Err(ParseResult::Incomplete) => {
             vi.set_cmd_str(cmd_str);
             vi.cmd_parsed = CommandState::Incomplete;
-            vi.cmd_executed = Vim::None;
+            vi.set_last_exec(Vim::None);
             VimOutcome::Incomplete
         }
     };
@@ -260,6 +269,8 @@ pub fn execute_normal(
     state: &mut TextAreaState,
     vi: &mut VI,
 ) -> Result<bool, VimError> {
+    vi.set_timer();
+
     vi.cmd_text_change = false;
     if is_normal_memo(&cmd) {
         vi.repeat_cmd = cmd.clone();
@@ -295,9 +306,13 @@ pub fn execute_normal(
             execute_preliminary_normal(&cmd, state, vi)
         }
     };
+    vi.timing("x_norm");
 
     vi.set_last_exec(cmd);
+
+    vi.set_timer();
     let s = sync_styles(state, vi);
+    vi.timing("sync_styles");
 
     Ok(max(r?, s))
 }

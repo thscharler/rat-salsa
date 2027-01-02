@@ -1,7 +1,7 @@
-use crate::VI;
 use crate::error::VimError;
 use crate::handle::core_op::*;
 use crate::vim_data::*;
+use crate::{META_FINDS, META_MARKS, META_MATCHES, VI};
 use crate::{TextPosition, upos_type};
 use rat_widget::text::clipboard::Clipboard;
 use rat_widget::text::core::{TextRope, TextStore};
@@ -280,6 +280,7 @@ pub fn q_mark(
         Mark::Change => {
             opt = MarkOpt::Position;
             if !vi.marks.change.is_empty() {
+                vi.meta_change |= META_MARKS;
                 vi.marks.change_idx = Some(vi.marks.change.len());
                 vi.marks.change.last().cloned().map(|v| v.start)
             } else {
@@ -289,6 +290,7 @@ pub fn q_mark(
         Mark::Jump => {
             opt = MarkOpt::Position;
             if !vi.marks.jump.is_empty() {
+                vi.meta_change |= META_MARKS;
                 vi.marks.jump_idx = Some(vi.marks.jump.len());
                 vi.marks.jump.last().cloned()
             } else {
@@ -893,6 +895,7 @@ pub fn q_find_fwd(
     state: &TextAreaState,
     vi: &mut VI,
 ) -> Option<TextPosition> {
+    vi.meta_change |= META_FINDS;
     q_find(&mut vi.finds, term, Direction::Forward, Find::Find, state);
     q_find_idx(&mut vi.finds, mul, Direction::Forward, state);
 
@@ -912,6 +915,7 @@ pub fn q_find_back(
     state: &TextAreaState,
     vi: &mut VI,
 ) -> Option<TextPosition> {
+    vi.meta_change |= META_FINDS;
     q_find(&mut vi.finds, term, Direction::Backward, Find::Find, state);
     q_find_idx(&mut vi.finds, mul, Direction::Forward, state);
 
@@ -931,6 +935,7 @@ pub fn q_till_fwd(
     state: &TextAreaState,
     vi: &mut VI,
 ) -> Option<TextPosition> {
+    vi.meta_change |= META_FINDS;
     q_find(&mut vi.finds, term, Direction::Forward, Find::Till, state);
     q_find_idx(&mut vi.finds, mul, Direction::Forward, state);
 
@@ -950,6 +955,7 @@ pub fn q_till_back(
     state: &TextAreaState,
     vi: &mut VI,
 ) -> Option<TextPosition> {
+    vi.meta_change |= META_FINDS;
     q_find(&mut vi.finds, term, Direction::Backward, Find::Till, state);
     q_find_idx(&mut vi.finds, mul, Direction::Forward, state);
 
@@ -971,6 +977,7 @@ pub fn q_find_repeat_fwd(mul: u32, state: &TextAreaState, vi: &mut VI) -> Option
     let last_dir = vi.finds.dir;
     let last_find = vi.finds.find;
 
+    vi.meta_change |= META_FINDS;
     q_find(&mut vi.finds, last_term, last_dir, last_find, state);
     q_find_idx(&mut vi.finds, mul, Direction::Forward, state);
 
@@ -1042,6 +1049,7 @@ pub fn q_search_word_fwd(
     let end = qq_word_end(state);
     let term = q_range_str(TextRange::from(start..end), state);
 
+    vi.meta_change |= META_MATCHES;
     q_search(&mut vi.matches, &term, Direction::Forward, false, state)?;
     q_search_idx(&mut vi.matches, mul, Direction::Forward, state);
     Ok(q_current_search_idx(state, vi))
@@ -1058,6 +1066,7 @@ pub fn q_search_word_back(
     let end = qq_word_end(state);
     let term = q_range_str(TextRange::from(start..end), state);
 
+    vi.meta_change |= META_MATCHES;
     q_search(&mut vi.matches, &term, Direction::Backward, false, state)?;
     q_search_idx(&mut vi.matches, mul, Direction::Forward, state);
     Ok(q_current_search_idx(state, vi))
@@ -1110,6 +1119,7 @@ pub fn q_search_back(
     state: &TextAreaState,
     vi: &mut VI,
 ) -> Result<Option<TextRange>, VimError> {
+    vi.meta_change |= META_MATCHES;
     q_search(&mut vi.matches, term, Direction::Backward, tmp, state)?;
     q_search_idx(&mut vi.matches, mul, Direction::Forward, state);
     Ok(q_current_search_idx(state, vi))
@@ -1124,6 +1134,7 @@ pub fn q_search_fwd(
     state: &TextAreaState,
     vi: &mut VI,
 ) -> Result<Option<TextRange>, VimError> {
+    vi.meta_change |= META_MATCHES;
     q_search(&mut vi.matches, term, Direction::Forward, tmp, state)?;
     q_search_idx(&mut vi.matches, mul, Direction::Forward, state);
     Ok(q_current_search_idx(state, vi))
@@ -1135,6 +1146,7 @@ pub fn q_search_repeat_back(mul: u32, state: &TextAreaState, vi: &mut VI) -> Opt
     if vi.matches.term.is_none() {
         return None;
     }
+    vi.meta_change |= META_MATCHES;
     q_search_idx(&mut vi.matches, mul, Direction::Backward, state);
     q_current_search_idx(state, vi)
 }
@@ -1145,6 +1157,7 @@ pub fn q_search_repeat_fwd(mul: u32, state: &TextAreaState, vi: &mut VI) -> Opti
     if vi.matches.term.is_none() {
         return None;
     }
+    vi.meta_change |= META_MATCHES;
     q_search_idx(&mut vi.matches, mul, Direction::Forward, state);
     q_current_search_idx(state, vi)
 }

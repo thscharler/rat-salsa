@@ -1,4 +1,3 @@
-use crate::VI;
 use crate::error::VimError;
 use crate::event::VimOutcome;
 use crate::handle::core_op::*;
@@ -6,6 +5,7 @@ use crate::handle::modes_op::*;
 use crate::handle::visual_op::*;
 use crate::sync_styles::*;
 use crate::vim_data::{Mode, VisualSelect};
+use crate::{META_VISUAL, VI};
 use rat_widget::event::crossterm::event::KeyModifiers;
 use rat_widget::event::{HandleEvent, MouseOnly, ScrollOutcome, ct_event};
 use rat_widget::focus::HasFocus;
@@ -256,6 +256,7 @@ fn normal_click(mx: u16, my: u16, state: &mut TextAreaState, vi: &mut VI) -> boo
     let cy = (my - state.inner.y) as i16;
 
     if let Some(pos) = state.relative_screen_to_pos((cx, cy)) {
+        vi.meta_change |= META_VISUAL;
         vi.visual.drag_start = Some(pos);
         q_set_cursor(pos, state)
     } else {
@@ -265,6 +266,7 @@ fn normal_click(mx: u16, my: u16, state: &mut TextAreaState, vi: &mut VI) -> boo
 
 fn normal_drag(block: VisualSelect, state: &mut TextAreaState, vi: &mut VI) -> bool {
     if let Some(drag_start) = vi.visual.drag_start {
+        vi.meta_change |= META_VISUAL;
         vi.visual.anchor = drag_start;
         vi.visual.drag_start = None;
         begin_visual(block, state, vi);
@@ -294,6 +296,7 @@ fn visual_drag(mx: u16, my: u16, state: &mut TextAreaState, vi: &mut VI) -> bool
     let cy = my as i16 - state.inner.y as i16;
 
     if let Some(pos) = state.relative_screen_to_pos((cx, cy)) {
+        vi.meta_change |= META_VISUAL;
         vi.visual.lead = pos;
         build_visual_selection(state, vi);
         q_set_cursor(pos, state)

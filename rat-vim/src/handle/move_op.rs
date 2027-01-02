@@ -1,9 +1,9 @@
-use crate::VI;
 use crate::error::VimError;
 use crate::handle::core_op::*;
 use crate::handle::motion_op::*;
 use crate::handle::query::*;
 use crate::vim_data::{Mark, Motion};
+use crate::{META_MARKS, VI};
 use rat_widget::textarea::TextAreaState;
 use std::cmp::min;
 
@@ -30,6 +30,8 @@ pub fn move_cursor(
 
 /// Jump around in the jump history.
 pub fn jump_history(mul: i32, state: &mut TextAreaState, vi: &mut VI) -> bool {
+    vi.meta_change |= META_MARKS;
+
     if vi.marks.jump.is_empty() {
         vi.marks.jump_idx = None;
         return false;
@@ -51,6 +53,8 @@ pub fn jump_history(mul: i32, state: &mut TextAreaState, vi: &mut VI) -> bool {
 
 /// Jump around in the change history.
 pub fn jump_change(mul: i32, state: &mut TextAreaState, vi: &mut VI) -> bool {
+    vi.meta_change |= META_MARKS;
+
     if vi.marks.change.is_empty() {
         vi.marks.change_idx = None;
         return false;

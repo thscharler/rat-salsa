@@ -34,11 +34,24 @@ pub const STYLE_MARK_A: usize = 0x1_0000_0200;
 /// Display styles for marks.
 pub const STYLE_MARK_Z: usize = 0x1_0000_021A;
 
+/// Any of the cmd_xxx values changed.
+pub const META_CMD: u32 = 0x0000_0001;
+pub const META_MODE: u32 = 0x0000_0002;
+pub const META_MATCHES: u32 = 0x0000_0004;
+pub const META_FINDS: u32 = 0x0000_0008;
+pub const META_MARKS: u32 = 0x0000_0010;
+pub const META_VISUAL: u32 = 0x0000_0020;
+pub const META_INSERT: u32 = 0x0000_0040;
+pub const META_YANK: u32 = 0x0000_0080;
+
 /// State for the VI editing mode.
 #[derive(Debug, Default)]
 pub struct VI {
     /// VI  mode
     pub mode: Mode,
+
+    /// Record metadata changes. Bitmap.
+    pub meta_change: u32,
 
     /// Current command as a string.
     pub cmd_str: String,
@@ -89,6 +102,7 @@ impl VI {
     /// Clear.
     pub fn clear(&mut self) {
         self.mode = Mode::Normal;
+        self.meta_change = 0;
         self.cmd_str.clear();
         self.cmd_unknown.clear();
         self.cmd_parsed = CommandState::None;
@@ -158,6 +172,7 @@ impl VI {
     /// Set as active cmd, can be edited.
     #[inline]
     pub(crate) fn set_cmd_str(&mut self, cmd: String) {
+        self.meta_change |= META_CMD;
         let tmp_str = mem::replace(&mut self.cmd_str, cmd);
         self.tmp.free_str(tmp_str);
     }
@@ -165,12 +180,14 @@ impl VI {
     /// Free the cmd String and reuse the buffer.
     #[inline]
     pub(crate) fn free_cmd_str(&mut self, tmp: String) {
+        self.meta_change |= META_CMD;
         self.tmp.free_str(tmp);
     }
 
     /// Set an unknown cmd_str.
     #[inline]
     pub(crate) fn set_cmd_unknown(&mut self, new: String) {
+        self.meta_change |= META_CMD;
         let cmd = mem::replace(&mut self.cmd_unknown, new);
         self.tmp.free_str(cmd);
     }

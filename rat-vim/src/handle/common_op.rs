@@ -1,7 +1,7 @@
-use crate::VI;
 use crate::error::VimError;
 use crate::handle::query::q_clipboard;
 use crate::vim_data::Register;
+use crate::{META_YANK, VI};
 use rat_widget::textarea::TextAreaState;
 
 pub fn yank_str(
@@ -11,6 +11,7 @@ pub fn yank_str(
     state: &TextAreaState,
     vi: &mut VI,
 ) -> Result<(), VimError> {
+    vi.meta_change |= META_YANK;
     match register {
         Register::Default => {
             if deletion {
@@ -76,6 +77,7 @@ pub fn yank_vec(
     state: &mut TextAreaState,
     vi: &mut VI,
 ) -> Result<(), VimError> {
+    vi.meta_change |= META_YANK;
     match register {
         Register::Default => {
             if deletion {
