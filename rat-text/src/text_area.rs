@@ -2387,7 +2387,14 @@ impl TextAreaState {
                 TextPosition::new(0, pos.y)
             }
             TextWrap::Hard | TextWrap::Word(_) => {
-                self.fill_cache(0, pos.y..min(pos.y + 1, self.len_lines()));
+                let tmp_offset = TextOffset {
+                    shift_left: 0,
+                    sub_row_offset: 0,
+                    y: pos.y,
+                    limit_y: self.len_lines(),
+                };
+
+                self.fill_cache(0, tmp_offset.y..tmp_offset.y2(1));
 
                 let line_break = self.value.cache().line_break.borrow();
                 let start_range = TextPosition::new(0, pos.y);
@@ -2409,7 +2416,14 @@ impl TextAreaState {
     pub fn pos_to_line_end(&self, pos: impl Into<TextPosition>) -> TextPosition {
         let pos = pos.into();
 
-        self.fill_cache(0, pos.y..min(pos.y + 1, self.len_lines()));
+        let tmp_offset = TextOffset {
+            shift_left: 0,
+            sub_row_offset: 0,
+            y: pos.y,
+            limit_y: self.len_lines(),
+        };
+
+        self.fill_cache(0, tmp_offset.y..tmp_offset.y2(1));
 
         let line_break = self.value.cache().line_break.borrow();
         let start_range = TextPosition::new(0, pos.y);
