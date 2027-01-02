@@ -2156,7 +2156,7 @@ impl TextAreaState {
                         let line_break = self.value.cache().line_break.borrow();
 
                         let mut nrows = scr_pos.1;
-                        let mut start_pos = start_range;
+                        let mut start_pos = end_range;
                         for (_break_pos, cache) in line_break.range(start_range..=end_range) {
                             if nrows == 0 {
                                 break 'f start_pos;
