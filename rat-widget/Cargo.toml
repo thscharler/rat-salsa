@@ -53,7 +53,7 @@ fern = "0.7"
 format_num_pattern = { workspace = true }
 pure-rust-locales = { workspace = true }
 rand = "0.10"
-#rat-theme4 = { workspace = true, features = ["rat-widget"] }
+rat-theme4 = { workspace = true, features = ["rat-widget"] }
 sys-locale = "0.3"
 
 [lints]
