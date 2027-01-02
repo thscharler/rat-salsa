@@ -2191,6 +2191,10 @@ impl TextAreaState {
         start_pos_x: upos_type,
         scr_pos_x: u16,
     ) -> Option<TextPosition> {
+        if off.y > off.limit_y {
+            return None;
+        }
+
         let mut next_pos_x = start_pos_x;
         for g in self.glyphs2(off, 1).expect("valid-rows") {
             if g.contains_screen_x(scr_pos_x) {
