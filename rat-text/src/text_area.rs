@@ -528,11 +528,7 @@ fn render_text_area(
     }
 
     let offset = state.clean_offset();
-    let page_rows = offset.y
-        ..min(
-            offset.y + state.inner.height as upos_type,
-            state.value.len_lines(),
-        );
+    let page_rows = offset.y..offset.y2(state.inner.height as upos_type);
     let page_bytes = state
         .try_bytes_at_range(TextRange::new(
             (offset.sub_row_offset, page_rows.start),
@@ -1058,13 +1054,21 @@ impl TextAreaState {
 
 // vmark
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct TextOffset {
-    /// x offset from scroll
-    shift_left: upos_type,
-    /// start x for wrap
-    sub_row_offset: upos_type,
-    /// y offset from scroll
-    y: upos_type,
+pub struct TextOffset {
+    /// x offset from horizontal scroll
+    pub shift_left: upos_type,
+    /// start x within row when wrapping.
+    pub sub_row_offset: upos_type,
+    /// y offset from vertical scroll
+    pub y: upos_type,
+    /// limit for y, inclusive.
+    pub limit_y: upos_type,
+}
+
+impl TextOffset {
+    pub fn y2(&self, rel_y: upos_type) -> upos_type {
+        min(self.y + rel_y, self.limit_y)
+    }
 }
 
 impl TextAreaState {
@@ -1127,41 +1131,27 @@ impl TextAreaState {
     /// all trimmed to upos_type. sub_row_offset will only have a value if
     /// there is some text-wrapping active. hscroll.offset will only have
     /// an offset if there is *no* text-wrapping active.
-    fn clean_offset(&self) -> TextOffset {
-        let mut offset = TextOffset {
-            shift_left: 0,
-            sub_row_offset: 0,
-            y: 0,
-        };
-
-        offset.shift_left = self.hscroll.offset as upos_type;
-        offset.y = self.vscroll.offset as upos_type;
-
-        // reset invalid offset
-        if offset.y >= self.len_lines() {
-            offset.y = 0;
-        }
+    #[inline]
+    pub fn clean_offset(&self) -> TextOffset {
+        let limit_y = self.len_lines();
+        let offset_x = self.hscroll.offset as upos_type;
+        let offset_y = self.vscroll.offset as upos_type;
+        let sub_row_offset = self.sub_row_offset;
 
         match self.text_wrap {
             TextWrap::Shift => TextOffset {
-                shift_left: offset.shift_left,
+                shift_left: offset_x,
                 sub_row_offset: 0,
-                y: offset.y,
+                y: offset_y,
+                limit_y,
             },
             TextWrap::Hard | TextWrap::Word(_) => {
-                // sub_row_offset can be any value. limit somewhat.
-                if let Ok(max_col) = self.try_line_width(offset.y) {
-                    TextOffset {
-                        shift_left: 0,
-                        y: offset.y,
-                        sub_row_offset: min(self.sub_row_offset, max_col),
-                    }
-                } else {
-                    TextOffset {
-                        shift_left: 0,
-                        y: offset.y,
-                        sub_row_offset: 0,
-                    }
+                let line_width = self.try_line_width(offset_y).unwrap_or_default();
+                TextOffset {
+                    shift_left: 0,
+                    sub_row_offset: min(sub_row_offset, line_width),
+                    y: offset_y,
+                    limit_y,
                 }
             }
         }
@@ -2140,9 +2130,10 @@ impl TextAreaState {
 
                     let n_start_pos = 'f: {
                         // start at the offset and find the screen-position.
+                        // todo: max(1) ???
                         self.fill_cache(
                             offset.sub_row_offset,
-                            offset.y..min(offset.y + max(1, scr_pos.1), self.len_lines()),
+                            offset.y..offset.y2(max(1, scr_pos.1)),
                         );
 
                         let line_break = self.value.cache().line_break.borrow();
@@ -2272,10 +2263,7 @@ impl TextAreaState {
                 //     page_height,
                 // };
 
-                self.fill_cache(
-                    offset.sub_row_offset,
-                    offset.y..min(offset.y + page_height, self.len_lines()),
-                );
+                self.fill_cache(offset.sub_row_offset, offset.y..offset.y2(page_height));
 
                 let (screen_y, start_pos) = if let Some(pos_row) =
                     self.stc_screen_row(offset.sub_row_offset, offset.y, page_height, pos)
