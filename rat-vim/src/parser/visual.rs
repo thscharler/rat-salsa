@@ -1,12 +1,17 @@
 use crate::VI;
 use crate::parser::common::{parse_motion_or_textobject, parse_register};
-use crate::parser::core::{peek, token};
+use crate::parser::core::peekf;
 use crate::parser::{Completeness, ParseResult};
 use crate::vim_data::{Motion, Register, Vim};
 
 #[inline]
-pub fn parse_visual(cmd: &str, vi: &mut VI) -> Result<Option<(Vim, Completeness)>, ParseResult> {
-    match peek!(cmd)? {
+pub fn parse_visual(
+    mut cmd: &str,
+    vi: &mut VI,
+) -> Result<Option<(Vim, Completeness)>, ParseResult> {
+    let cmd = &mut cmd;
+
+    match peekf(cmd)? {
         ('0', _) => return Vim::Move(1, Motion::StartOfLine).completed(),
         _ => {}
     }
@@ -18,25 +23,26 @@ pub fn parse_visual(cmd: &str, vi: &mut VI) -> Result<Option<(Vim, Completeness)
         Some(..) => Err(ParseResult::Invalid)?,
         None => {}
     }
-    let (register, mut cmd) = parse_register(cmd)?;
-    match token!(cmd)? {
+    let register = parse_register(cmd)?;
+
+    let (tok, rest) = peekf(cmd)?;
+    *cmd = rest;
+    match tok {
         'o' => {
             if register != Register::Default {
                 Err(ParseResult::Invalid)?;
             }
-            return Vim::VisualSwapLead.completed();
+            Vim::VisualSwapLead.completed()
         }
         'O' => {
             if register != Register::Default {
                 Err(ParseResult::Invalid)?;
             }
-            return Vim::VisualSwapDiagonal.completed();
+            Vim::VisualSwapDiagonal.completed()
         }
-        'd' => return Vim::Delete(1, register, Motion::Visual).completed(),
-        'c' => return Vim::Change(1, register, Motion::Visual).completed(),
-        'y' => return Vim::Yank(1, register, Motion::Visual).completed(),
-        _ => {}
-    };
-
-    Ok(None)
+        'd' => Vim::Delete(1, register, Motion::Visual).completed(),
+        'c' => Vim::Change(1, register, Motion::Visual).completed(),
+        'y' => Vim::Yank(1, register, Motion::Visual).completed(),
+        _ => Ok(None),
+    }
 }

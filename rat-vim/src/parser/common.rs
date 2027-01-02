@@ -1,10 +1,10 @@
 use crate::VI;
-use crate::parser::core::{ch_next, peek, token};
+use crate::parser::core::{ch_next, peekf, tokenf};
 use crate::parser::{Completeness, ParseResult, ctrl};
 use crate::vim_data::{Mark, MarkOpt, Motion, Register, TxtObj, Vim};
 
 #[inline]
-pub fn parse_multiplier<'a>(mut cmd: &'a str, vi: &mut VI) -> (Option<u32>, &'a str) {
+pub fn parse_multiplier<'a>(cmd: &mut &'a str, vi: &mut VI) -> Option<u32> {
     let mut mul = vi.tmp.alloc_str();
 
     loop {
@@ -12,7 +12,7 @@ pub fn parse_multiplier<'a>(mut cmd: &'a str, vi: &mut VI) -> (Option<u32>, &'a 
             break;
         };
         if tok.is_ascii_digit() {
-            cmd = rest;
+            *cmd = rest;
             mul.push(tok);
         } else {
             break;
@@ -23,14 +23,14 @@ pub fn parse_multiplier<'a>(mut cmd: &'a str, vi: &mut VI) -> (Option<u32>, &'a 
 
     vi.tmp.free_str(mul);
 
-    (mul_u32, cmd)
+    mul_u32
 }
 
-pub fn parse_register(mut cmd: &str) -> Result<(Register, &str), ParseResult> {
-    match peek!(cmd)? {
+pub fn parse_register(cmd: &mut &str) -> Result<Register, ParseResult> {
+    match peekf(cmd)? {
         ('"', rest) => {
-            cmd = rest;
-            let register = match token!(cmd) {
+            *cmd = rest;
+            let register = match tokenf(cmd) {
                 Ok(tok @ 'a'..='z') => Register::Named(tok),
                 Ok(tok @ 'A'..='Z') => Register::Append(tok.to_ascii_lowercase()),
                 Ok(tok @ '0'..='9') => Register::Numbered(tok as u8 - b'0'),
@@ -43,17 +43,17 @@ pub fn parse_register(mut cmd: &str) -> Result<(Register, &str), ParseResult> {
                 Err(e) => Err(e)?,
                 _ => Err(ParseResult::Invalid)?,
             };
-            Ok((register, cmd))
+            Ok(register)
         }
         _ => {
-            Ok((Register::Default, cmd)) //
+            Ok(Register::Default) //
         }
     }
 }
 
 #[inline]
 pub fn parse_motion_or_textobject(
-    cmd: &str,
+    cmd: &mut &str,
     vi: &mut VI,
 ) -> Result<Option<(Vim, Completeness)>, ParseResult> {
     if let Some(r) = parse_motion(cmd, vi)? {
@@ -66,9 +66,12 @@ pub fn parse_motion_or_textobject(
 }
 
 #[inline]
-pub fn parse_object(cmd: &str, vi: &mut VI) -> Result<Option<(Vim, Completeness)>, ParseResult> {
-    let (mul, mut cmd) = parse_multiplier(cmd, vi);
-    match token!(cmd)? {
+pub fn parse_object(
+    cmd: &mut &str,
+    vi: &mut VI,
+) -> Result<Option<(Vim, Completeness)>, ParseResult> {
+    let mul = parse_multiplier(cmd, vi);
+    match tokenf(cmd)? {
         'a' => parse_exact_object(mul, TxtObj::A, cmd),
         'i' => parse_exact_object(mul, TxtObj::I, cmd),
         _ => Ok(None),
@@ -76,9 +79,14 @@ pub fn parse_object(cmd: &str, vi: &mut VI) -> Result<Option<(Vim, Completeness)
 }
 
 #[inline]
-pub fn parse_motion(cmd: &str, vi: &mut VI) -> Result<Option<(Vim, Completeness)>, ParseResult> {
-    let (mul, mut cmd) = parse_multiplier(cmd, vi);
-    match token!(cmd)? {
+pub fn parse_motion(
+    cmd: &mut &str,
+    vi: &mut VI,
+) -> Result<Option<(Vim, Completeness)>, ParseResult> {
+    let mul = parse_multiplier(cmd, vi);
+
+    let (tok, rest) = peekf(cmd)?;
+    match tok {
         'h' => Vim::Move(mul.unwrap_or(1), Motion::Left).completed(),
         'l' => Vim::Move(mul.unwrap_or(1), Motion::Right).completed(),
         '-' | 'k' => Vim::Move(mul.unwrap_or(1), Motion::Up).completed(),
@@ -111,19 +119,23 @@ pub fn parse_motion(cmd: &str, vi: &mut VI) -> Result<Option<(Vim, Completeness)
         }
 
         'f' => {
-            let tok = token!(cmd)?;
+            *cmd = rest;
+            let tok = tokenf(cmd)?;
             Vim::Move(mul.unwrap_or(1), Motion::FindForward(tok)).completed()
         }
         'F' => {
-            let tok = token!(cmd)?;
+            *cmd = rest;
+            let tok = tokenf(cmd)?;
             Vim::Move(mul.unwrap_or(1), Motion::FindBack(tok)).completed()
         }
         't' => {
-            let tok = token!(cmd)?;
+            *cmd = rest;
+            let tok = tokenf(cmd)?;
             Vim::Move(mul.unwrap_or(1), Motion::FindTillForward(tok)).completed()
         }
         'T' => {
-            let tok = token!(cmd)?;
+            *cmd = rest;
+            let tok = tokenf(cmd)?;
             Vim::Move(mul.unwrap_or(1), Motion::FindTillBack(tok)).completed()
         }
         ';' => Vim::Move(mul.unwrap_or(1), Motion::FindRepeatNext).completed(),
@@ -133,50 +145,71 @@ pub fn parse_motion(cmd: &str, vi: &mut VI) -> Result<Option<(Vim, Completeness)
         'n' => Vim::Move(mul.unwrap_or(1), Motion::SearchRepeatNext).completed(),
         'N' => Vim::Move(mul.unwrap_or(1), Motion::SearchRepeatPrev).completed(),
 
-        '\'' => match token!(cmd)? {
-            tok @ 'a'..='z' => {
-                Vim::Move(1, Motion::ToMark(Mark::Char(tok), MarkOpt::Position)).completed()
+        '\'' => {
+            *cmd = rest;
+            match tokenf(cmd)? {
+                tok @ 'a'..='z' => {
+                    Vim::Move(1, Motion::ToMark(Mark::Char(tok), MarkOpt::Position)).completed()
+                }
+                '\'' | '`' => {
+                    Vim::Move(1, Motion::ToMark(Mark::Jump, MarkOpt::Position)).completed()
+                }
+                '[' => {
+                    Vim::Move(1, Motion::ToMark(Mark::ChangeStart, MarkOpt::Position)).completed()
+                }
+                ']' => Vim::Move(1, Motion::ToMark(Mark::ChangeEnd, MarkOpt::Position)).completed(),
+                '<' => {
+                    Vim::Move(1, Motion::ToMark(Mark::VisualAnchor, MarkOpt::Position)).completed()
+                }
+                '>' => {
+                    Vim::Move(1, Motion::ToMark(Mark::VisualLead, MarkOpt::Position)).completed()
+                }
+                '^' => Vim::Move(1, Motion::ToMark(Mark::Insert, MarkOpt::Position)).completed(),
+                _ => Err(ParseResult::Invalid),
             }
-            '\'' | '`' => Vim::Move(1, Motion::ToMark(Mark::Jump, MarkOpt::Position)).completed(),
-            '[' => Vim::Move(1, Motion::ToMark(Mark::ChangeStart, MarkOpt::Position)).completed(),
-            ']' => Vim::Move(1, Motion::ToMark(Mark::ChangeEnd, MarkOpt::Position)).completed(),
-            '<' => Vim::Move(1, Motion::ToMark(Mark::VisualAnchor, MarkOpt::Position)).completed(),
-            '>' => Vim::Move(1, Motion::ToMark(Mark::VisualLead, MarkOpt::Position)).completed(),
-            '^' => Vim::Move(1, Motion::ToMark(Mark::Insert, MarkOpt::Position)).completed(),
-            _ => Err(ParseResult::Invalid),
-        },
-        '`' => match token!(cmd)? {
-            tok @ 'a'..='z' => {
-                Vim::Move(1, Motion::ToMark(Mark::Char(tok), MarkOpt::Line)).completed()
+        }
+        '`' => {
+            *cmd = rest;
+            match tokenf(cmd)? {
+                tok @ 'a'..='z' => {
+                    Vim::Move(1, Motion::ToMark(Mark::Char(tok), MarkOpt::Line)).completed()
+                }
+                '\'' | '`' => Vim::Move(1, Motion::ToMark(Mark::Jump, MarkOpt::Line)).completed(),
+                '[' => Vim::Move(1, Motion::ToMark(Mark::ChangeStart, MarkOpt::Line)).completed(),
+                ']' => Vim::Move(1, Motion::ToMark(Mark::ChangeEnd, MarkOpt::Line)).completed(),
+                '<' => Vim::Move(1, Motion::ToMark(Mark::VisualAnchor, MarkOpt::Line)).completed(),
+                '>' => Vim::Move(1, Motion::ToMark(Mark::VisualLead, MarkOpt::Line)).completed(),
+                '^' => Vim::Move(1, Motion::ToMark(Mark::Insert, MarkOpt::Line)).completed(),
+                _ => Err(ParseResult::Invalid),
             }
-            '\'' | '`' => Vim::Move(1, Motion::ToMark(Mark::Jump, MarkOpt::Line)).completed(),
-            '[' => Vim::Move(1, Motion::ToMark(Mark::ChangeStart, MarkOpt::Line)).completed(),
-            ']' => Vim::Move(1, Motion::ToMark(Mark::ChangeEnd, MarkOpt::Line)).completed(),
-            '<' => Vim::Move(1, Motion::ToMark(Mark::VisualAnchor, MarkOpt::Line)).completed(),
-            '>' => Vim::Move(1, Motion::ToMark(Mark::VisualLead, MarkOpt::Line)).completed(),
-            '^' => Vim::Move(1, Motion::ToMark(Mark::Insert, MarkOpt::Line)).completed(),
-            _ => Err(ParseResult::Invalid),
-        },
+        }
         '/' => 'f: {
+            *cmd = rest;
             let mut buf = vi.tmp.alloc_str();
             loop {
-                let tok = token!(break cmd);
-                if tok == '\n' {
-                    break 'f Vim::Move(mul.unwrap_or(1), Motion::SearchForward(buf)).completed();
-                } else {
-                    buf.push(tok);
+                match tokenf(cmd) {
+                    Ok('\n') => {
+                        break 'f Vim::Move(mul.unwrap_or(1), Motion::SearchForward(buf))
+                            .completed();
+                    }
+                    Ok(tok) => {
+                        buf.push(tok);
+                    }
+                    Err(_) => break,
                 }
             }
             Vim::Move(mul.unwrap_or(1), Motion::SearchForward(buf)).preliminary()
         }
         '?' => 'f: {
+            *cmd = rest;
             let mut buf = vi.tmp.alloc_str();
             loop {
-                let tok = token!(break cmd);
-                if tok == '\n' {
-                    break 'f Vim::Move(mul.unwrap_or(1), Motion::SearchBack(buf)).completed();
-                } else {
-                    buf.push(tok);
+                match tokenf(cmd) {
+                    Ok('\n') => {
+                        break 'f Vim::Move(mul.unwrap_or(1), Motion::SearchBack(buf)).completed();
+                    }
+                    Ok(tok) => buf.push(tok),
+                    Err(_) => break,
                 }
             }
             Vim::Move(mul.unwrap_or(1), Motion::SearchBack(buf)).preliminary()
@@ -189,9 +222,9 @@ pub fn parse_motion(cmd: &str, vi: &mut VI) -> Result<Option<(Vim, Completeness)
 fn parse_exact_object(
     mul: Option<u32>,
     txo: TxtObj,
-    mut cmd: &str,
+    cmd: &mut &str,
 ) -> Result<Option<(Vim, Completeness)>, ParseResult> {
-    match token!(cmd)? {
+    match tokenf(cmd)? {
         'w' => Vim::Move(mul.unwrap_or(1), Motion::Word(txo)).completed(),
         'W' => Vim::Move(mul.unwrap_or(1), Motion::WORD(txo)).completed(),
         's' => Vim::Move(mul.unwrap_or(1), Motion::Sentence(txo)).completed(),

@@ -1,3 +1,5 @@
+use crate::parser::ParseResult;
+use log::debug;
 use std::cmp::min;
 
 #[inline(always)]
@@ -89,46 +91,24 @@ fn from_utf8(code_units: &[u8]) -> char {
     char::from_u32(code_point).expect("invalid UTF-8 code units")
 }
 
-/// Get a token or return as 'incomplete'
-macro_rules! token {
-    (break $cmd:expr) => {{
-        let Some((tok, rest)) = crate::parser::core::ch_next($cmd) else {
-            break;
-        };
-        #[allow(unused_assignments)]
-        {
-            $cmd = rest;
-        }
-        tok
-    }};
-    ($cmd:expr) => {{
-        if let Some((tok, rest)) = crate::parser::core::ch_next($cmd) {
-            #[allow(unused_assignments)]
-            {
-                $cmd = rest;
-            }
-            Ok(tok)
-        } else {
-            Err(crate::parser::ParseResult::Incomplete)
-        }
-    }};
+#[allow(unused)]
+#[inline(always)]
+pub fn tokenf(cmd: &mut &str) -> Result<char, ParseResult> {
+    if let Some((tok, rest)) = ch_next(cmd) {
+        *cmd = rest;
+        debug!("token {:?} {:?}", cmd, tok);
+        Ok(tok)
+    } else {
+        Err(ParseResult::Incomplete)
+    }
 }
 
-macro_rules! peek {
-    (break $cmd:expr) => {{
-        let Some((tok, rest)) = crate::parser::core::ch_next($cmd) else {
-            break;
-        };
-        (tok, rest)
-    }};
-    ($cmd:expr) => {{
-        if let Some((tok, rest)) = crate::parser::core::ch_next($cmd) {
-            Ok((tok, rest))
-        } else {
-            Err(crate::parser::ParseResult::Incomplete)
-        }
-    }};
+#[allow(unused)]
+#[inline(always)]
+pub fn peekf(cmd: &str) -> Result<(char, &str), ParseResult> {
+    if let Some((tok, rest)) = ch_next(cmd) {
+        Ok((tok, rest))
+    } else {
+        Err(ParseResult::Incomplete)
+    }
 }
-
-pub(crate) use peek;
-pub(crate) use token;
