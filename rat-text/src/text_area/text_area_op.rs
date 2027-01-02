@@ -447,14 +447,7 @@ pub fn move_to_line_start(state: &mut TextAreaState, extend_selection: bool) -> 
         limit_y: state.len_lines(),
     };
 
-    for g in state
-        .glyphs2(
-            tmp_offset.shift_left,
-            tmp_offset.sub_row_offset,
-            tmp_offset.y..tmp_offset.y2(1),
-        )
-        .expect("valid-pos")
-    {
+    for g in state.glyphs2(tmp_offset, 1).expect("valid-pos") {
         if g.glyph() != " " && g.glyph() != "\t" {
             if g.pos().x != cursor.x {
                 line_start.x = g.pos().x;
